@@ -1,0 +1,7 @@
+QUEUE DEPTH
+queue           length   trend     workers  workers waiting for
+webhooks-out    38       steady    4        network
+reports-nightly 14320    growing   6        a database connection
+email           2        steady    2        nothing
+
+FINDING: the reports queue grows because its workers wait for database connections. This check does not look at why connections are short.

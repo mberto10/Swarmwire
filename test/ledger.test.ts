@@ -243,3 +243,20 @@ test("a watched question that the record already answers is answered at once and
   assert.deepEqual(w.entries.map((e) => e.label), ["#00001"]);
   assert.equal(ledger.record.size, 1);
 });
+
+test("an agent that joins late hears what was found before it came: Savant looks back once per focus", async () => {
+  const { fake, calls } = fakeSubq(["#00001", "#00002"], (entry, asked) => (/Does this entry answer the question/.test(asked) ? (/pool/.test(entry) ? 0.9 : 0.1) : 0));
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const board = new Board(ledger, { snap: { apiKey: "k", fetch: fake } });
+  ledger.append({ writer: "ben", kind: "finding", text: "E-4471 is the connection pool: max_connections is 5 in the shared pool.conf" });
+  ledger.append({ writer: "cy", kind: "note", text: "lunch is at noon" });
+  await board.route(); // both entries are routed before eli exists
+  board.focus("eli", "The report queue keeps growing; workers stall with E-4471");
+  const first = await board.inbox("eli");
+  assert.deepEqual(first.map((i) => [i.label, i.why, i.entry.writer]), [["#00001", "concerns your work", "ben"]]);
+  const savantCalls = () => calls.filter((c) => c.url.endsWith("/chat/completions")).length;
+  assert.equal(savantCalls(), 1);
+  assert.match(calls.find((c) => c.url.endsWith("/chat/completions"))!.body.messages.at(-1).content, /just started on this work: The report queue keeps growing/);
+  assert.deepEqual(await board.inbox("eli"), []);
+  assert.equal(savantCalls(), 1, "the look back happens once per focus");
+});

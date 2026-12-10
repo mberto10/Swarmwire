@@ -1,0 +1,90 @@
+2026-12-09 14:05:20 INFO auth sign-in ok user=u-2040 node=db-2
+2026-12-09 14:12:25 WARN auth sign-in rejected user=u-7741 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 14:19:03 INFO auth sign-in ok user=u-1182 node=db-1
+2026-12-09 14:26:52 INFO auth sign-in ok user=u-5521 node=db-2
+2026-12-09 14:33:06 INFO auth sign-in ok user=u-3317 node=db-1
+2026-12-09 14:40:37 WARN auth sign-in rejected user=u-1182 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 14:47:58 INFO auth sign-in ok user=u-5521 node=db-2
+2026-12-09 14:54:13 INFO auth sign-in ok user=u-1182 node=db-1
+2026-12-09 15:01:05 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 15:08:26 WARN auth sign-in rejected user=u-1182 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 15:15:15 INFO auth sign-in ok user=u-1182 node=db-1
+2026-12-09 15:22:35 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 15:29:03 INFO auth sign-in ok user=u-5521 node=db-2
+2026-12-09 15:36:07 WARN auth sign-in rejected user=u-2040 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 15:43:40 INFO auth sign-in ok user=u-7741 node=db-1
+2026-12-09 15:50:37 INFO auth sign-in ok user=u-1182 node=db-2
+2026-12-09 15:57:36 INFO auth sign-in ok user=u-5521 node=db-1
+2026-12-09 16:04:25 WARN auth sign-in rejected user=u-1182 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 16:11:14 INFO auth sign-in ok user=u-1182 node=db-2
+2026-12-09 16:18:35 INFO auth sign-in ok user=u-2040 node=db-1
+2026-12-09 16:25:18 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 16:32:09 WARN auth sign-in rejected user=u-5521 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 16:39:07 INFO auth sign-in ok user=u-5521 node=db-1
+2026-12-09 16:46:19 INFO auth sign-in ok user=u-5521 node=db-1
+2026-12-09 16:53:52 INFO auth sign-in ok user=u-7741 node=db-2
+2026-12-09 17:00:11 WARN auth sign-in rejected user=u-1182 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 17:07:37 INFO auth sign-in ok user=u-5521 node=db-1
+2026-12-09 17:14:40 INFO auth sign-in ok user=u-2040 node=db-2
+2026-12-09 17:21:23 INFO auth sign-in ok user=u-1182 node=db-1
+2026-12-09 17:28:35 WARN auth sign-in rejected user=u-7741 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 17:35:04 INFO auth sign-in ok user=u-5521 node=db-2
+2026-12-09 17:42:03 INFO auth sign-in ok user=u-5521 node=db-1
+2026-12-09 17:49:13 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 17:56:43 WARN auth sign-in rejected user=u-5521 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 18:03:27 INFO auth sign-in ok user=u-3317 node=db-1
+2026-12-09 18:10:29 INFO auth sign-in ok user=u-5521 node=db-1
+2026-12-09 18:17:59 INFO auth sign-in ok user=u-0912 node=db-2
+2026-12-09 18:24:23 WARN auth sign-in rejected user=u-3317 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 18:31:15 INFO auth sign-in ok user=u-2040 node=db-1
+2026-12-09 18:38:44 INFO auth sign-in ok user=u-2040 node=db-2
+2026-12-09 18:45:05 INFO auth sign-in ok user=u-5521 node=db-1
+2026-12-09 18:52:19 WARN auth sign-in rejected user=u-5521 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 18:59:31 INFO auth sign-in ok user=u-3317 node=db-2
+2026-12-09 19:06:46 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 19:13:18 INFO auth sign-in ok user=u-5521 node=db-1
+2026-12-09 19:20:04 WARN auth sign-in rejected user=u-1182 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 19:27:32 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 19:34:10 INFO auth sign-in ok user=u-3317 node=db-1
+2026-12-09 19:41:09 INFO auth sign-in ok user=u-0912 node=db-2
+2026-12-09 19:48:26 WARN auth sign-in rejected user=u-1182 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 19:55:42 INFO auth sign-in ok user=u-1182 node=db-1
+2026-12-09 20:02:48 INFO auth sign-in ok user=u-5521 node=db-2
+2026-12-09 20:09:36 INFO auth sign-in ok user=u-3317 node=db-1
+2026-12-09 20:16:21 WARN auth sign-in rejected user=u-7741 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 20:23:22 INFO auth sign-in ok user=u-5521 node=db-2
+2026-12-09 20:30:31 INFO auth sign-in ok user=u-5521 node=db-1
+2026-12-09 20:37:51 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 20:44:04 WARN auth sign-in rejected user=u-1182 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 20:51:17 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 20:58:44 INFO auth sign-in ok user=u-7741 node=db-1
+2026-12-09 21:05:04 INFO auth sign-in ok user=u-1182 node=db-2
+2026-12-09 21:12:46 WARN auth sign-in rejected user=u-7741 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 21:19:19 INFO auth sign-in ok user=u-7741 node=db-1
+2026-12-09 21:26:36 INFO auth sign-in ok user=u-7741 node=db-2
+2026-12-09 21:33:52 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 21:40:18 WARN auth sign-in rejected user=u-7741 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 21:47:24 INFO auth sign-in ok user=u-7741 node=db-2
+2026-12-09 21:54:22 INFO auth sign-in ok user=u-1182 node=db-1
+2026-12-09 22:01:29 INFO auth sign-in ok user=u-3317 node=db-1
+2026-12-09 22:08:10 WARN auth sign-in rejected user=u-5521 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 22:15:07 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 22:22:03 INFO auth sign-in ok user=u-2040 node=db-1
+2026-12-09 22:29:49 INFO auth sign-in ok user=u-3317 node=db-2
+2026-12-09 22:36:08 WARN auth sign-in rejected user=u-7741 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 22:43:15 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 22:50:25 INFO auth sign-in ok user=u-0912 node=db-2
+2026-12-09 22:57:05 INFO auth sign-in ok user=u-2040 node=db-1
+2026-12-09 23:04:28 WARN auth sign-in rejected user=u-0912 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 23:11:35 INFO auth sign-in ok user=u-3317 node=db-2
+2026-12-09 23:18:56 INFO auth sign-in ok user=u-2040 node=db-1
+2026-12-09 23:25:52 INFO auth sign-in ok user=u-0912 node=db-1
+2026-12-09 23:32:55 WARN auth sign-in rejected user=u-5521 node=db-2 code=T-17 detail=validation_failed
+2026-12-09 23:39:17 INFO auth sign-in ok user=u-7741 node=db-1
+2026-12-09 23:46:26 INFO auth sign-in ok user=u-3317 node=db-1
+2026-12-09 23:53:43 INFO auth sign-in ok user=u-0912 node=db-2
+2026-12-10 00:00:14 WARN auth sign-in rejected user=u-2040 node=db-2 code=T-17 detail=validation_failed
+2026-12-10 00:07:05 INFO auth sign-in ok user=u-2040 node=db-1
+2026-12-10 00:14:09 INFO auth sign-in ok user=u-2040 node=db-2
+2026-12-10 00:21:42 INFO auth sign-in ok user=u-2040 node=db-1
+2026-12-10 00:28:00 WARN auth sign-in rejected user=u-0912 node=db-2 code=T-17 detail=validation_failed

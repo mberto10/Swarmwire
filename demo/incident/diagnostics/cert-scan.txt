@@ -1,0 +1,10 @@
+CERT SCAN (internal endpoints)
+auth.internal        valid until 2027-03-02
+checkout.internal    valid until 2027-01-19
+reports.internal     valid until 2027-05-30
+api.internal         valid until 2027-02-11
+events-gw.internal   EXPIRED 2026-12-09 23:59 (auto-renewal job disabled on 2026-11-20)
+
+FINDING: the certificate of events-gw.internal expired at the end of 9 December. Clients that verify it refuse the connection.
+Known signature of this: code H-203 in the webhooks service, a failed handshake to events-gw.internal on every delivery attempt.
+FIX: renew the certificate of events-gw.internal and turn its renewal job back on.

@@ -1,0 +1,3 @@
+GC PROFILE
+auth: pauses p99 12ms   checkout: p99 15ms   reports: p99 22ms   api: p99 9ms   webhooks: p99 11ms
+FINDING: memory and pauses are normal in every service.

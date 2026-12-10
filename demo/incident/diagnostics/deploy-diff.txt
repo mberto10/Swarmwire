@@ -1,0 +1,7 @@
+DEPLOY DIFF (last three days)
+2026-12-08 21:50  kernel patch on db-1, db-2 (reboot)
+2026-12-09 14:02  shared pool.conf: 1 line changed (see pool-audit for the effect on pools)
+2026-12-09 16:30  reports: new column in the nightly export
+2026-12-10 09:12  api: copy change in an error message
+
+FINDING: four changes. This check lists what was rolled out, not what it did.

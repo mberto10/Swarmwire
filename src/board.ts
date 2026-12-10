@@ -7,6 +7,10 @@
 //   close(agent, label)     you have your answer: stop sending entries for this question.
 //   inbox(agent)            the new entries that concern your work, and the answers to your open questions.
 //
+// Looking forward and looking back are done by different models. Forward: each new entry goes to Snap once (below).
+// Back: when an agent states its focus, Savant is asked once which entries already in the record concern that work,
+// so an agent that joins late still hears what was found before it came.
+//
 // Behind it: each new entry goes to Snap once, with one yes/no per agent ("would they want to know?") and one per
 // open question ("does this answer it?"), up to 128 decisions in the request. The cheap model reads everything so
 // that the working agents read only what is theirs.
@@ -21,7 +25,7 @@ import { gate, route, type SnapOptions } from "./snap.ts";
 interface State {
   /** Entries up to this number have been routed (or claimed for routing by some process). */
   routedTo: number;
-  focus: Record<string, { text: string; n: number }>;
+  focus: Record<string, { text: string; n: number; lookedBack?: true }>;
   questions: { n: number; agent: string; text: string; sent: number; closed?: true }[];
   inbox: Record<string, Delivery[]>;
 }
@@ -63,6 +67,11 @@ export class Board {
     const e = this.ledger.append({ writer: agent, kind: "question", text: question });
     this.update((s) => { s.questions.push({ n: e.n, agent, text: question, sent: 0 }); });
     return { answered: false, entries: [], question: label(e.n) };
+  }
+
+  /** Treat everything written so far as already routed: use it when the board is put on a record that has a history. */
+  catchUp(): number {
+    return this.update((s) => { s.routedTo = Math.max(s.routedTo, this.record.size); return s.routedTo; });
   }
 
   /** Stop sending entries for a question you asked. Give the label watch returned. */
@@ -109,6 +118,7 @@ export class Board {
   /** What is new for this agent. Routes anything not yet routed, then hands over and empties the agent's inbox. */
   async inbox(agent: string): Promise<InboxItem[]> {
     await this.route();
+    await this.lookBack(agent);
     const { items, questions } = this.update((s) => { const items = s.inbox[agent] ?? []; s.inbox[agent] = []; return { items, questions: s.questions }; });
     return items.flatMap((d) => {
       const entry = this.record.get(d.n);
@@ -116,6 +126,15 @@ export class Board {
       const q = d.question === undefined ? undefined : questions.find((x) => x.n === d.question)?.text;
       return [{ label: label(d.n), entry, why: d.why === "answer" ? ("may answer your question" as const) : ("concerns your work" as const), ...(q ? { question: q, questionLabel: label(d.question!) } : {}), probability: d.probability }];
     });
+  }
+
+  /** Once per focus: ask Savant which entries already in the record concern this agent's work, and put them in its inbox. */
+  private async lookBack(agent: string): Promise<void> {
+    const mine = this.update((s) => { const f = s.focus[agent]; if (!f || f.lookedBack) return null; f.lookedBack = true; return { ...f }; });
+    if (!mine || this.record.size <= 1) return;
+    const found = await this.ledger.recall(`Someone has just started on this work: ${mine.text}\nWhich earlier entry by someone else reports a finding, a cause or a fix they should know about before they begin?`);
+    const fresh = found.entries.filter((e) => e.entry.writer !== agent && e.entry.n < mine.n && e.entry.kind !== "focus" && e.entry.kind !== "question");
+    if (fresh.length) this.update((s) => { const box = (s.inbox[agent] ??= []); for (const e of fresh) if (!box.some((d) => d.n === e.entry.n)) box.push({ n: e.entry.n, why: "focus", probability: e.probability ?? 1 }); });
   }
 
   /** Who is working on what, and which questions are open. */

@@ -1,0 +1,4 @@
+NET LATENCY
+between nodes: 0.3ms to 0.9ms
+to partners: northpost 41ms, kargo 38ms, litra 96ms (litra is usually 60ms)
+FINDING: nothing between Harbor's own nodes. The partner litra is slower than usual, within its limits.

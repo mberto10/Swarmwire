@@ -1,0 +1,1 @@
+{ "symptom": "S1", "root_cause": "db-2's clock is 39.6s ahead because ntpd was not restarted after the kernel patch on 2026-12-08, so sign-in tokens checked against db-2 are rejected with T-17; fix is to start ntpd on db-2.", "confirmed_by": "Ran ./diag ana clock-check: db-2 offset +39.60s, ntpd INACTIVE; auth.log shows T-17 rejections only with node=db-2." }

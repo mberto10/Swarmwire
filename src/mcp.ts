@@ -7,6 +7,7 @@
 //                                     this machine only and has no sign-in: do not expose it to a network.
 //   SAVANT_LEDGER_DIR  where the record is kept (default ./ledgers/default)
 //   SAVANT_LEDGER_DESCRIBE  one sentence telling Savant what the record is
+//   SAVANT_LEDGER_VOLUME_TOKENS  when a volume closes (default 1,000,000)
 //   SUBQ_API_KEY
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -18,7 +19,7 @@ import { Board } from "./board.ts";
 import { SavantLedger } from "./ledger.ts";
 
 if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env");
-const ledger = new SavantLedger({ dir: process.env.SAVANT_LEDGER_DIR ?? "./ledgers/default", ...(process.env.SAVANT_LEDGER_DESCRIBE ? { describe: process.env.SAVANT_LEDGER_DESCRIBE } : {}) });
+const ledger = new SavantLedger({ dir: process.env.SAVANT_LEDGER_DIR ?? "./ledgers/default", ...(process.env.SAVANT_LEDGER_DESCRIBE ? { describe: process.env.SAVANT_LEDGER_DESCRIBE } : {}), ...(Number(process.env.SAVANT_LEDGER_VOLUME_TOKENS) > 0 ? { volumeTokens: Number(process.env.SAVANT_LEDGER_VOLUME_TOKENS) } : {}) });
 const board = new Board(ledger);
 const show = (text: string) => ({ content: [{ type: "text" as const, text }] });
 

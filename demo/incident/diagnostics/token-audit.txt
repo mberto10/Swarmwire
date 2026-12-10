@@ -1,0 +1,6 @@
+TOKEN AUDIT (rejected sign-in tokens, last 24h)
+rejected: 412   all with code T-17   all checked on node db-2   none on db-1
+token format: valid in every sample
+signing keys: current on all nodes
+
+FINDING: the tokens are well formed. Every rejection happened on db-2. This check does not look at why db-2 rejects them.

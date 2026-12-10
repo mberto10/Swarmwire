@@ -1,0 +1,90 @@
+2026-12-09 14:05:53 ERROR checkout request timed out after 30000ms order=o-87217 code=E-4471
+2026-12-09 14:12:11 INFO checkout order placed o-44438
+2026-12-09 14:19:18 INFO checkout order placed o-10536
+2026-12-09 14:26:09 ERROR checkout request timed out after 30000ms order=o-64912 code=E-4471
+2026-12-09 14:33:34 INFO checkout order placed o-58398
+2026-12-09 14:40:39 INFO checkout order placed o-84231
+2026-12-09 14:47:20 ERROR checkout request timed out after 30000ms order=o-26448 code=E-4471
+2026-12-09 14:54:44 WARN checkout slow request 8200ms order=o-77566
+2026-12-09 15:01:39 INFO checkout order placed o-95847
+2026-12-09 15:08:43 ERROR checkout request timed out after 30000ms order=o-17076 code=E-4471
+2026-12-09 15:15:29 INFO checkout order placed o-99204
+2026-12-09 15:22:51 INFO checkout order placed o-83304
+2026-12-09 15:29:25 ERROR checkout request timed out after 30000ms order=o-62175 code=E-4471
+2026-12-09 15:36:25 INFO checkout order placed o-61658
+2026-12-09 15:43:06 WARN checkout slow request 8200ms order=o-73114
+2026-12-09 15:50:40 ERROR checkout request timed out after 30000ms order=o-62486 code=E-4471
+2026-12-09 15:57:03 INFO checkout order placed o-34983
+2026-12-09 16:04:04 INFO checkout order placed o-37363
+2026-12-09 16:11:28 ERROR checkout request timed out after 30000ms order=o-31273 code=E-4471
+2026-12-09 16:18:07 INFO checkout order placed o-54571
+2026-12-09 16:25:38 INFO checkout order placed o-16891
+2026-12-09 16:32:06 ERROR checkout request timed out after 30000ms order=o-10030 code=E-4471
+2026-12-09 16:39:36 INFO checkout order placed o-29826
+2026-12-09 16:46:34 INFO checkout order placed o-23299
+2026-12-09 16:53:23 ERROR checkout request timed out after 30000ms order=o-90443 code=E-4471
+2026-12-09 17:00:01 INFO checkout order placed o-19216
+2026-12-09 17:07:55 INFO checkout order placed o-37256
+2026-12-09 17:14:39 ERROR checkout request timed out after 30000ms order=o-59313 code=E-4471
+2026-12-09 17:21:09 WARN checkout slow request 8200ms order=o-93153
+2026-12-09 17:28:16 INFO checkout order placed o-55533
+2026-12-09 17:35:38 ERROR checkout request timed out after 30000ms order=o-57731 code=E-4471
+2026-12-09 17:42:30 INFO checkout order placed o-26101
+2026-12-09 17:49:07 INFO checkout order placed o-73972
+2026-12-09 17:56:29 ERROR checkout request timed out after 30000ms order=o-72966 code=E-4471
+2026-12-09 18:03:30 INFO checkout order placed o-50875
+2026-12-09 18:10:05 WARN checkout slow request 8200ms order=o-28889
+2026-12-09 18:17:06 ERROR checkout request timed out after 30000ms order=o-54909 code=E-4471
+2026-12-09 18:24:47 INFO checkout order placed o-44702
+2026-12-09 18:31:30 INFO checkout order placed o-31160
+2026-12-09 18:38:33 ERROR checkout request timed out after 30000ms order=o-13027 code=E-4471
+2026-12-09 18:45:13 INFO checkout order placed o-79239
+2026-12-09 18:52:23 INFO checkout order placed o-29215
+2026-12-09 18:59:44 ERROR checkout request timed out after 30000ms order=o-81194 code=E-4471
+2026-12-09 19:06:58 INFO checkout order placed o-13544
+2026-12-09 19:13:48 INFO checkout order placed o-79220
+2026-12-09 19:20:19 ERROR checkout request timed out after 30000ms order=o-94268 code=E-4471
+2026-12-09 19:27:55 INFO checkout order placed o-21928
+2026-12-09 19:34:44 INFO checkout order placed o-44224
+2026-12-09 19:41:33 ERROR checkout request timed out after 30000ms order=o-58064 code=E-4471
+2026-12-09 19:48:58 WARN checkout slow request 8200ms order=o-31894
+2026-12-09 19:55:22 INFO checkout order placed o-39201
+2026-12-09 20:02:34 ERROR checkout request timed out after 30000ms order=o-80984 code=E-4471
+2026-12-09 20:09:49 INFO checkout order placed o-75889
+2026-12-09 20:16:21 INFO checkout order placed o-93419
+2026-12-09 20:23:14 ERROR checkout request timed out after 30000ms order=o-90377 code=E-4471
+2026-12-09 20:30:51 INFO checkout order placed o-35578
+2026-12-09 20:37:51 WARN checkout slow request 8200ms order=o-41377
+2026-12-09 20:44:52 ERROR checkout request timed out after 30000ms order=o-62518 code=E-4471
+2026-12-09 20:51:47 INFO checkout order placed o-39719
+2026-12-09 20:58:12 INFO checkout order placed o-77847
+2026-12-09 21:05:31 ERROR checkout request timed out after 30000ms order=o-56604 code=E-4471
+2026-12-09 21:12:46 INFO checkout order placed o-13798
+2026-12-09 21:19:01 INFO checkout order placed o-46623
+2026-12-09 21:26:30 ERROR checkout request timed out after 30000ms order=o-43970 code=E-4471
+2026-12-09 21:33:12 INFO checkout order placed o-89316
+2026-12-09 21:40:22 INFO checkout order placed o-68619
+2026-12-09 21:47:51 ERROR checkout request timed out after 30000ms order=o-55812 code=E-4471
+2026-12-09 21:54:23 INFO checkout order placed o-20556
+2026-12-09 22:01:14 INFO checkout order placed o-23389
+2026-12-09 22:08:14 ERROR checkout request timed out after 30000ms order=o-71614 code=E-4471
+2026-12-09 22:15:12 WARN checkout slow request 8200ms order=o-54267
+2026-12-09 22:22:13 INFO checkout order placed o-73262
+2026-12-09 22:29:39 ERROR checkout request timed out after 30000ms order=o-89988 code=E-4471
+2026-12-09 22:36:53 INFO checkout order placed o-10250
+2026-12-09 22:43:30 INFO checkout order placed o-95587
+2026-12-09 22:50:22 ERROR checkout request timed out after 30000ms order=o-94296 code=E-4471
+2026-12-09 22:57:05 INFO checkout order placed o-96584
+2026-12-09 23:04:07 WARN checkout slow request 8200ms order=o-60926
+2026-12-09 23:11:50 ERROR checkout request timed out after 30000ms order=o-36125 code=E-4471
+2026-12-09 23:18:30 INFO checkout order placed o-33399
+2026-12-09 23:25:27 INFO checkout order placed o-93341
+2026-12-09 23:32:21 ERROR checkout request timed out after 30000ms order=o-21370 code=E-4471
+2026-12-09 23:39:51 INFO checkout order placed o-61883
+2026-12-09 23:46:29 INFO checkout order placed o-62610
+2026-12-09 23:53:47 ERROR checkout request timed out after 30000ms order=o-21130 code=E-4471
+2026-12-10 00:00:46 INFO checkout order placed o-30821
+2026-12-10 00:07:10 INFO checkout order placed o-26651
+2026-12-10 00:14:01 ERROR checkout request timed out after 30000ms order=o-29811 code=E-4471
+2026-12-10 00:21:37 INFO checkout order placed o-70994
+2026-12-10 00:28:51 INFO checkout order placed o-95964

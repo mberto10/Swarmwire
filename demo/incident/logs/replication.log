@@ -1,0 +1,90 @@
+2026-12-09 14:05:02 INFO replication applied batch 8316 node=db-2
+2026-12-09 14:12:45 WARN replication lag alarm ON node=db-2 lag_estimate=-37s code=R-09
+2026-12-09 14:19:07 WARN replication lag alarm ON node=db-2 lag_estimate=-37s code=R-09
+2026-12-09 14:26:16 INFO replication lag alarm OFF node=db-2
+2026-12-09 14:33:03 INFO replication applied batch 5483 node=db-2
+2026-12-09 14:40:12 INFO replication applied batch 6555 node=db-2
+2026-12-09 14:47:40 WARN replication lag alarm ON node=db-2 lag_estimate=-38s code=R-09
+2026-12-09 14:54:33 WARN replication lag alarm ON node=db-2 lag_estimate=-37s code=R-09
+2026-12-09 15:01:18 INFO replication lag alarm OFF node=db-2
+2026-12-09 15:08:28 INFO replication applied batch 8096 node=db-2
+2026-12-09 15:15:43 INFO replication applied batch 5457 node=db-2
+2026-12-09 15:22:17 WARN replication lag alarm ON node=db-2 lag_estimate=-38s code=R-09
+2026-12-09 15:29:51 WARN replication lag alarm ON node=db-2 lag_estimate=-36s code=R-09
+2026-12-09 15:36:16 INFO replication lag alarm OFF node=db-2
+2026-12-09 15:43:02 INFO replication applied batch 4125 node=db-2
+2026-12-09 15:50:01 INFO replication applied batch 8142 node=db-2
+2026-12-09 15:57:35 WARN replication lag alarm ON node=db-2 lag_estimate=-37s code=R-09
+2026-12-09 16:04:32 WARN replication lag alarm ON node=db-2 lag_estimate=-39s code=R-09
+2026-12-09 16:11:15 INFO replication lag alarm OFF node=db-2
+2026-12-09 16:18:59 INFO replication applied batch 7662 node=db-2
+2026-12-09 16:25:06 INFO replication applied batch 7540 node=db-2
+2026-12-09 16:32:42 WARN replication lag alarm ON node=db-2 lag_estimate=-39s code=R-09
+2026-12-09 16:39:34 WARN replication lag alarm ON node=db-2 lag_estimate=-39s code=R-09
+2026-12-09 16:46:32 INFO replication lag alarm OFF node=db-2
+2026-12-09 16:53:19 INFO replication applied batch 5762 node=db-2
+2026-12-09 17:00:14 INFO replication applied batch 6807 node=db-2
+2026-12-09 17:07:12 WARN replication lag alarm ON node=db-2 lag_estimate=-41s code=R-09
+2026-12-09 17:14:46 WARN replication lag alarm ON node=db-2 lag_estimate=-41s code=R-09
+2026-12-09 17:21:08 INFO replication lag alarm OFF node=db-2
+2026-12-09 17:28:25 INFO replication applied batch 6847 node=db-2
+2026-12-09 17:35:03 INFO replication applied batch 5063 node=db-2
+2026-12-09 17:42:00 WARN replication lag alarm ON node=db-2 lag_estimate=-36s code=R-09
+2026-12-09 17:49:40 WARN replication lag alarm ON node=db-2 lag_estimate=-41s code=R-09
+2026-12-09 17:56:56 INFO replication lag alarm OFF node=db-2
+2026-12-09 18:03:16 INFO replication applied batch 7528 node=db-2
+2026-12-09 18:10:10 INFO replication applied batch 4453 node=db-2
+2026-12-09 18:17:05 WARN replication lag alarm ON node=db-2 lag_estimate=-41s code=R-09
+2026-12-09 18:24:53 WARN replication lag alarm ON node=db-2 lag_estimate=-39s code=R-09
+2026-12-09 18:31:55 INFO replication lag alarm OFF node=db-2
+2026-12-09 18:38:32 INFO replication applied batch 6309 node=db-2
+2026-12-09 18:45:38 INFO replication applied batch 5984 node=db-2
+2026-12-09 18:52:44 WARN replication lag alarm ON node=db-2 lag_estimate=-38s code=R-09
+2026-12-09 18:59:02 WARN replication lag alarm ON node=db-2 lag_estimate=-39s code=R-09
+2026-12-09 19:06:11 INFO replication lag alarm OFF node=db-2
+2026-12-09 19:13:10 INFO replication applied batch 6203 node=db-2
+2026-12-09 19:20:28 INFO replication applied batch 4029 node=db-2
+2026-12-09 19:27:16 WARN replication lag alarm ON node=db-2 lag_estimate=-38s code=R-09
+2026-12-09 19:34:21 WARN replication lag alarm ON node=db-2 lag_estimate=-40s code=R-09
+2026-12-09 19:41:20 INFO replication lag alarm OFF node=db-2
+2026-12-09 19:48:15 INFO replication applied batch 4282 node=db-2
+2026-12-09 19:55:56 INFO replication applied batch 6535 node=db-2
+2026-12-09 20:02:13 WARN replication lag alarm ON node=db-2 lag_estimate=-38s code=R-09
+2026-12-09 20:09:11 WARN replication lag alarm ON node=db-2 lag_estimate=-36s code=R-09
+2026-12-09 20:16:21 INFO replication lag alarm OFF node=db-2
+2026-12-09 20:23:24 INFO replication applied batch 4687 node=db-2
+2026-12-09 20:30:30 INFO replication applied batch 6284 node=db-2
+2026-12-09 20:37:32 WARN replication lag alarm ON node=db-2 lag_estimate=-41s code=R-09
+2026-12-09 20:44:12 WARN replication lag alarm ON node=db-2 lag_estimate=-37s code=R-09
+2026-12-09 20:51:32 INFO replication lag alarm OFF node=db-2
+2026-12-09 20:58:49 INFO replication applied batch 4040 node=db-2
+2026-12-09 21:05:05 INFO replication applied batch 6164 node=db-2
+2026-12-09 21:12:52 WARN replication lag alarm ON node=db-2 lag_estimate=-36s code=R-09
+2026-12-09 21:19:09 WARN replication lag alarm ON node=db-2 lag_estimate=-39s code=R-09
+2026-12-09 21:26:37 INFO replication lag alarm OFF node=db-2
+2026-12-09 21:33:02 INFO replication applied batch 7227 node=db-2
+2026-12-09 21:40:01 INFO replication applied batch 6454 node=db-2
+2026-12-09 21:47:19 WARN replication lag alarm ON node=db-2 lag_estimate=-41s code=R-09
+2026-12-09 21:54:14 WARN replication lag alarm ON node=db-2 lag_estimate=-36s code=R-09
+2026-12-09 22:01:37 INFO replication lag alarm OFF node=db-2
+2026-12-09 22:08:33 INFO replication applied batch 5271 node=db-2
+2026-12-09 22:15:42 INFO replication applied batch 8887 node=db-2
+2026-12-09 22:22:24 WARN replication lag alarm ON node=db-2 lag_estimate=-38s code=R-09
+2026-12-09 22:29:46 WARN replication lag alarm ON node=db-2 lag_estimate=-39s code=R-09
+2026-12-09 22:36:09 INFO replication lag alarm OFF node=db-2
+2026-12-09 22:43:18 INFO replication applied batch 5185 node=db-2
+2026-12-09 22:50:02 INFO replication applied batch 8202 node=db-2
+2026-12-09 22:57:40 WARN replication lag alarm ON node=db-2 lag_estimate=-39s code=R-09
+2026-12-09 23:04:46 WARN replication lag alarm ON node=db-2 lag_estimate=-41s code=R-09
+2026-12-09 23:11:51 INFO replication lag alarm OFF node=db-2
+2026-12-09 23:18:32 INFO replication applied batch 5141 node=db-2
+2026-12-09 23:25:58 INFO replication applied batch 8290 node=db-2
+2026-12-09 23:32:48 WARN replication lag alarm ON node=db-2 lag_estimate=-40s code=R-09
+2026-12-09 23:39:36 WARN replication lag alarm ON node=db-2 lag_estimate=-36s code=R-09
+2026-12-09 23:46:52 INFO replication lag alarm OFF node=db-2
+2026-12-09 23:53:43 INFO replication applied batch 8784 node=db-2
+2026-12-10 00:00:51 INFO replication applied batch 5883 node=db-2
+2026-12-10 00:07:05 WARN replication lag alarm ON node=db-2 lag_estimate=-36s code=R-09
+2026-12-10 00:14:02 WARN replication lag alarm ON node=db-2 lag_estimate=-37s code=R-09
+2026-12-10 00:21:40 INFO replication lag alarm OFF node=db-2
+2026-12-10 00:28:23 INFO replication applied batch 4859 node=db-2

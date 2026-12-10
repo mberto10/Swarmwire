@@ -1,0 +1,3 @@
+DISK USAGE
+app-1 41%  app-2 44%  batch-1 63%  edge-1 22%  edge-2 23%  db-1 58%  db-2 57%
+FINDING: no node is short of space.

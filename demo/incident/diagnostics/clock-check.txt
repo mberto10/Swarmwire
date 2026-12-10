@@ -1,0 +1,12 @@
+CLOCK CHECK (all nodes against time source)
+app-1   offset  +0.02s  ntpd active
+app-2   offset  -0.01s  ntpd active
+batch-1 offset  +0.04s  ntpd active
+edge-1  offset  +0.00s  ntpd active
+edge-2  offset  +0.03s  ntpd active
+db-1    offset  +0.01s  ntpd active
+db-2    offset +39.60s  ntpd INACTIVE since 2026-12-08 22:14 (not restarted after the kernel patch)
+
+FINDING: db-2's clock runs 39.6 seconds ahead. Anything that compares a time made on db-2 with a time made elsewhere is off by that much.
+Known signatures of this: sign-in tokens checked against db-2 are rejected with code T-17 (the token looks issued in the future or already expired); replication lag estimates for db-2 come out negative, code R-09, so the lag alarm flaps.
+FIX: start ntpd on db-2.

@@ -1,0 +1,10 @@
+POOL AUDIT (database connection pools)
+service   max_connections  in_use  waiting  source
+auth      40               11      0        auth.conf
+checkout  5                5       212      pool.conf (shared)
+reports   5                5       1840     pool.conf (shared)
+api       5                5       97       pool.conf (shared)
+
+FINDING: the shared pool.conf rolled out on 2026-12-09 14:02 sets max_connections=5. It was 50. Every service that reads the shared pool.conf (checkout, reports, api) runs out of connections under normal load.
+Known signature of this: code E-4471, a request or worker that waited 30000ms for a connection and gave up. In checkout this shows as timeouts, in reports as stalled workers and a growing queue, in the API as 503 from the upstream.
+FIX: set max_connections back to 50 in the shared pool.conf and reload.

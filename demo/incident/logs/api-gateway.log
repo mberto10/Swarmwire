@@ -1,0 +1,90 @@
+2026-12-09 14:05:03 ERROR api 503 route=/v2/orders upstream=checkout code=E-4471
+2026-12-09 14:12:03 ERROR api 503 route=/v2/reports upstream=reports code=E-4471
+2026-12-09 14:19:40 INFO api 200 route=/v2/parcels 83ms
+2026-12-09 14:26:17 INFO api 200 route=/v2/orders 150ms
+2026-12-09 14:33:20 INFO api 200 route=/v2/parcels 115ms
+2026-12-09 14:40:50 INFO api 200 route=/v2/orders 27ms
+2026-12-09 14:47:51 ERROR api 503 route=/v2/reports upstream=reports code=E-4471
+2026-12-09 14:54:58 ERROR api 503 route=/v2/reports upstream=checkout code=E-4471
+2026-12-09 15:01:46 INFO api 200 route=/v2/parcels 32ms
+2026-12-09 15:08:59 INFO api 200 route=/v2/track 125ms
+2026-12-09 15:15:28 INFO api 200 route=/v2/track 55ms
+2026-12-09 15:22:41 INFO api 200 route=/v2/orders 144ms
+2026-12-09 15:29:03 ERROR api 503 route=/v2/reports upstream=checkout code=E-4471
+2026-12-09 15:36:10 ERROR api 503 route=/v2/orders upstream=reports code=E-4471
+2026-12-09 15:43:21 INFO api 200 route=/v2/orders 96ms
+2026-12-09 15:50:16 INFO api 200 route=/v2/track 86ms
+2026-12-09 15:57:25 INFO api 200 route=/v2/track 81ms
+2026-12-09 16:04:19 INFO api 200 route=/v2/orders 162ms
+2026-12-09 16:11:42 ERROR api 503 route=/v2/orders upstream=checkout code=E-4471
+2026-12-09 16:18:10 ERROR api 503 route=/v2/reports upstream=checkout code=E-4471
+2026-12-09 16:25:04 INFO api 200 route=/v2/parcels 148ms
+2026-12-09 16:32:57 INFO api 200 route=/v2/orders 160ms
+2026-12-09 16:39:14 INFO api 200 route=/v2/orders 105ms
+2026-12-09 16:46:48 INFO api 200 route=/v2/orders 129ms
+2026-12-09 16:53:08 ERROR api 503 route=/v2/reports upstream=checkout code=E-4471
+2026-12-09 17:00:15 ERROR api 503 route=/v2/parcels upstream=checkout code=E-4471
+2026-12-09 17:07:21 INFO api 200 route=/v2/track 43ms
+2026-12-09 17:14:20 INFO api 200 route=/v2/parcels 114ms
+2026-12-09 17:21:16 INFO api 200 route=/v2/track 71ms
+2026-12-09 17:28:56 INFO api 200 route=/v2/parcels 125ms
+2026-12-09 17:35:24 ERROR api 503 route=/v2/orders upstream=checkout code=E-4471
+2026-12-09 17:42:24 ERROR api 503 route=/v2/orders upstream=reports code=E-4471
+2026-12-09 17:49:48 INFO api 200 route=/v2/parcels 147ms
+2026-12-09 17:56:17 INFO api 200 route=/v2/track 112ms
+2026-12-09 18:03:08 INFO api 200 route=/v2/track 148ms
+2026-12-09 18:10:33 INFO api 200 route=/v2/track 75ms
+2026-12-09 18:17:05 ERROR api 503 route=/v2/orders upstream=checkout code=E-4471
+2026-12-09 18:24:24 ERROR api 503 route=/v2/orders upstream=reports code=E-4471
+2026-12-09 18:31:27 INFO api 200 route=/v2/orders 25ms
+2026-12-09 18:38:08 INFO api 200 route=/v2/parcels 128ms
+2026-12-09 18:45:45 INFO api 200 route=/v2/orders 170ms
+2026-12-09 18:52:31 INFO api 200 route=/v2/parcels 38ms
+2026-12-09 18:59:25 ERROR api 503 route=/v2/reports upstream=reports code=E-4471
+2026-12-09 19:06:28 ERROR api 503 route=/v2/parcels upstream=checkout code=E-4471
+2026-12-09 19:13:14 INFO api 200 route=/v2/parcels 58ms
+2026-12-09 19:20:33 INFO api 200 route=/v2/track 47ms
+2026-12-09 19:27:52 INFO api 200 route=/v2/track 137ms
+2026-12-09 19:34:05 INFO api 200 route=/v2/track 30ms
+2026-12-09 19:41:00 ERROR api 503 route=/v2/parcels upstream=checkout code=E-4471
+2026-12-09 19:48:36 ERROR api 503 route=/v2/parcels upstream=reports code=E-4471
+2026-12-09 19:55:08 INFO api 200 route=/v2/track 84ms
+2026-12-09 20:02:33 INFO api 200 route=/v2/track 131ms
+2026-12-09 20:09:44 INFO api 200 route=/v2/parcels 45ms
+2026-12-09 20:16:04 INFO api 200 route=/v2/orders 154ms
+2026-12-09 20:23:37 ERROR api 503 route=/v2/parcels upstream=reports code=E-4471
+2026-12-09 20:30:16 ERROR api 503 route=/v2/parcels upstream=checkout code=E-4471
+2026-12-09 20:37:00 INFO api 200 route=/v2/track 97ms
+2026-12-09 20:44:29 INFO api 200 route=/v2/orders 100ms
+2026-12-09 20:51:41 INFO api 200 route=/v2/parcels 141ms
+2026-12-09 20:58:33 INFO api 200 route=/v2/parcels 160ms
+2026-12-09 21:05:15 ERROR api 503 route=/v2/parcels upstream=reports code=E-4471
+2026-12-09 21:12:45 ERROR api 503 route=/v2/reports upstream=reports code=E-4471
+2026-12-09 21:19:03 INFO api 200 route=/v2/parcels 69ms
+2026-12-09 21:26:31 INFO api 200 route=/v2/track 127ms
+2026-12-09 21:33:05 INFO api 200 route=/v2/orders 78ms
+2026-12-09 21:40:42 INFO api 200 route=/v2/orders 114ms
+2026-12-09 21:47:14 ERROR api 503 route=/v2/orders upstream=checkout code=E-4471
+2026-12-09 21:54:44 ERROR api 503 route=/v2/orders upstream=reports code=E-4471
+2026-12-09 22:01:23 INFO api 200 route=/v2/track 121ms
+2026-12-09 22:08:12 INFO api 200 route=/v2/parcels 94ms
+2026-12-09 22:15:47 INFO api 200 route=/v2/track 37ms
+2026-12-09 22:22:13 INFO api 200 route=/v2/orders 71ms
+2026-12-09 22:29:19 ERROR api 503 route=/v2/parcels upstream=checkout code=E-4471
+2026-12-09 22:36:29 ERROR api 503 route=/v2/parcels upstream=reports code=E-4471
+2026-12-09 22:43:48 INFO api 200 route=/v2/orders 47ms
+2026-12-09 22:50:39 INFO api 200 route=/v2/orders 176ms
+2026-12-09 22:57:11 INFO api 200 route=/v2/parcels 144ms
+2026-12-09 23:04:26 INFO api 200 route=/v2/track 34ms
+2026-12-09 23:11:38 ERROR api 503 route=/v2/parcels upstream=reports code=E-4471
+2026-12-09 23:18:03 ERROR api 503 route=/v2/parcels upstream=checkout code=E-4471
+2026-12-09 23:25:38 INFO api 200 route=/v2/parcels 126ms
+2026-12-09 23:32:03 INFO api 200 route=/v2/track 35ms
+2026-12-09 23:39:11 INFO api 200 route=/v2/orders 135ms
+2026-12-09 23:46:57 INFO api 200 route=/v2/track 100ms
+2026-12-09 23:53:46 ERROR api 503 route=/v2/parcels upstream=checkout code=E-4471
+2026-12-10 00:00:59 ERROR api 503 route=/v2/parcels upstream=reports code=E-4471
+2026-12-10 00:07:12 INFO api 200 route=/v2/parcels 154ms
+2026-12-10 00:14:47 INFO api 200 route=/v2/orders 28ms
+2026-12-10 00:21:19 INFO api 200 route=/v2/track 116ms
+2026-12-10 00:28:53 INFO api 200 route=/v2/orders 104ms

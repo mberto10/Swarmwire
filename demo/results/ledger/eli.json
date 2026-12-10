@@ -1,0 +1,1 @@
+{ "symptom": "S5", "root_cause": "The shared pool.conf rolled out 2026-12-09 14:02 cut max_connections from 50 to 5, so reports workers stall waiting 30000ms for a DB connection (E-4471) and the queue grows.", "confirmed_by": "ben's ledger finding #04035 (pool-audit: pool exhausted, same cause affects reports); my logs/reports.log holds the error code E-4471 it names." }

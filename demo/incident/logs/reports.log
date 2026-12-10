@@ -1,0 +1,90 @@
+2026-12-09 14:05:24 WARN reports worker stalled job=j-8395 waited=30000ms code=E-4471
+2026-12-09 14:12:35 WARN reports worker stalled job=j-1831 waited=30000ms code=E-4471
+2026-12-09 14:19:40 INFO reports queue length 9122
+2026-12-09 14:26:01 WARN reports worker stalled job=j-9707 waited=30000ms code=E-4471
+2026-12-09 14:33:43 WARN reports worker stalled job=j-5006 waited=30000ms code=E-4471
+2026-12-09 14:40:31 INFO reports queue length 9305
+2026-12-09 14:47:16 WARN reports worker stalled job=j-1054 waited=30000ms code=E-4471
+2026-12-09 14:54:29 WARN reports worker stalled job=j-2148 waited=30000ms code=E-4471
+2026-12-09 15:01:47 INFO reports queue length 9488
+2026-12-09 15:08:59 WARN reports worker stalled job=j-9240 waited=30000ms code=E-4471
+2026-12-09 15:15:57 WARN reports worker stalled job=j-9768 waited=30000ms code=E-4471
+2026-12-09 15:22:05 INFO reports queue length 9671
+2026-12-09 15:29:42 WARN reports worker stalled job=j-9617 waited=30000ms code=E-4471
+2026-12-09 15:36:04 WARN reports worker stalled job=j-8763 waited=30000ms code=E-4471
+2026-12-09 15:43:16 INFO reports queue length 9854
+2026-12-09 15:50:51 WARN reports worker stalled job=j-2219 waited=30000ms code=E-4471
+2026-12-09 15:57:54 WARN reports worker stalled job=j-5350 waited=30000ms code=E-4471
+2026-12-09 16:04:15 INFO reports queue length 10037
+2026-12-09 16:11:46 WARN reports worker stalled job=j-4362 waited=30000ms code=E-4471
+2026-12-09 16:18:14 WARN reports worker stalled job=j-8542 waited=30000ms code=E-4471
+2026-12-09 16:25:31 INFO reports queue length 10220
+2026-12-09 16:32:54 WARN reports worker stalled job=j-7267 waited=30000ms code=E-4471
+2026-12-09 16:39:04 WARN reports worker stalled job=j-8848 waited=30000ms code=E-4471
+2026-12-09 16:46:58 INFO reports queue length 10403
+2026-12-09 16:53:43 WARN reports worker stalled job=j-5707 waited=30000ms code=E-4471
+2026-12-09 17:00:49 WARN reports worker stalled job=j-1765 waited=30000ms code=E-4471
+2026-12-09 17:07:39 INFO reports queue length 10586
+2026-12-09 17:14:40 WARN reports worker stalled job=j-4248 waited=30000ms code=E-4471
+2026-12-09 17:21:04 WARN reports worker stalled job=j-3415 waited=30000ms code=E-4471
+2026-12-09 17:28:21 INFO reports queue length 10769
+2026-12-09 17:35:16 WARN reports worker stalled job=j-5987 waited=30000ms code=E-4471
+2026-12-09 17:42:39 WARN reports worker stalled job=j-3186 waited=30000ms code=E-4471
+2026-12-09 17:49:00 INFO reports queue length 10952
+2026-12-09 17:56:30 WARN reports worker stalled job=j-1993 waited=30000ms code=E-4471
+2026-12-09 18:03:31 WARN reports worker stalled job=j-5403 waited=30000ms code=E-4471
+2026-12-09 18:10:43 INFO reports queue length 11135
+2026-12-09 18:17:06 WARN reports worker stalled job=j-4566 waited=30000ms code=E-4471
+2026-12-09 18:24:43 WARN reports worker stalled job=j-9021 waited=30000ms code=E-4471
+2026-12-09 18:31:18 INFO reports queue length 11318
+2026-12-09 18:38:45 WARN reports worker stalled job=j-9462 waited=30000ms code=E-4471
+2026-12-09 18:45:18 WARN reports worker stalled job=j-8613 waited=30000ms code=E-4471
+2026-12-09 18:52:29 INFO reports queue length 11501
+2026-12-09 18:59:29 WARN reports worker stalled job=j-2941 waited=30000ms code=E-4471
+2026-12-09 19:06:57 WARN reports worker stalled job=j-9996 waited=30000ms code=E-4471
+2026-12-09 19:13:12 INFO reports queue length 11684
+2026-12-09 19:20:19 WARN reports worker stalled job=j-2406 waited=30000ms code=E-4471
+2026-12-09 19:27:59 WARN reports worker stalled job=j-8748 waited=30000ms code=E-4471
+2026-12-09 19:34:01 INFO reports queue length 11867
+2026-12-09 19:41:18 WARN reports worker stalled job=j-8519 waited=30000ms code=E-4471
+2026-12-09 19:48:04 WARN reports worker stalled job=j-9300 waited=30000ms code=E-4471
+2026-12-09 19:55:28 INFO reports queue length 12050
+2026-12-09 20:02:17 WARN reports worker stalled job=j-7338 waited=30000ms code=E-4471
+2026-12-09 20:09:13 WARN reports worker stalled job=j-4452 waited=30000ms code=E-4471
+2026-12-09 20:16:04 INFO reports queue length 12233
+2026-12-09 20:23:37 WARN reports worker stalled job=j-2479 waited=30000ms code=E-4471
+2026-12-09 20:30:09 WARN reports worker stalled job=j-9586 waited=30000ms code=E-4471
+2026-12-09 20:37:16 INFO reports queue length 12416
+2026-12-09 20:44:23 WARN reports worker stalled job=j-3172 waited=30000ms code=E-4471
+2026-12-09 20:51:38 WARN reports worker stalled job=j-9335 waited=30000ms code=E-4471
+2026-12-09 20:58:17 INFO reports queue length 12599
+2026-12-09 21:05:56 WARN reports worker stalled job=j-2846 waited=30000ms code=E-4471
+2026-12-09 21:12:45 WARN reports worker stalled job=j-6983 waited=30000ms code=E-4471
+2026-12-09 21:19:14 INFO reports queue length 12782
+2026-12-09 21:26:31 WARN reports worker stalled job=j-8964 waited=30000ms code=E-4471
+2026-12-09 21:33:25 WARN reports worker stalled job=j-1406 waited=30000ms code=E-4471
+2026-12-09 21:40:10 INFO reports queue length 12965
+2026-12-09 21:47:00 WARN reports worker stalled job=j-9055 waited=30000ms code=E-4471
+2026-12-09 21:54:43 WARN reports worker stalled job=j-8385 waited=30000ms code=E-4471
+2026-12-09 22:01:25 INFO reports queue length 13148
+2026-12-09 22:08:19 WARN reports worker stalled job=j-3305 waited=30000ms code=E-4471
+2026-12-09 22:15:26 WARN reports worker stalled job=j-6635 waited=30000ms code=E-4471
+2026-12-09 22:22:24 INFO reports queue length 13331
+2026-12-09 22:29:20 WARN reports worker stalled job=j-2980 waited=30000ms code=E-4471
+2026-12-09 22:36:53 WARN reports worker stalled job=j-6428 waited=30000ms code=E-4471
+2026-12-09 22:43:00 INFO reports queue length 13514
+2026-12-09 22:50:20 WARN reports worker stalled job=j-6542 waited=30000ms code=E-4471
+2026-12-09 22:57:53 WARN reports worker stalled job=j-7525 waited=30000ms code=E-4471
+2026-12-09 23:04:07 INFO reports queue length 13697
+2026-12-09 23:11:59 WARN reports worker stalled job=j-4207 waited=30000ms code=E-4471
+2026-12-09 23:18:45 WARN reports worker stalled job=j-1192 waited=30000ms code=E-4471
+2026-12-09 23:25:57 INFO reports queue length 13880
+2026-12-09 23:32:47 WARN reports worker stalled job=j-5748 waited=30000ms code=E-4471
+2026-12-09 23:39:16 WARN reports worker stalled job=j-7098 waited=30000ms code=E-4471
+2026-12-09 23:46:04 INFO reports queue length 14063
+2026-12-09 23:53:25 WARN reports worker stalled job=j-7392 waited=30000ms code=E-4471
+2026-12-10 00:00:55 WARN reports worker stalled job=j-2251 waited=30000ms code=E-4471
+2026-12-10 00:07:23 INFO reports queue length 14246
+2026-12-10 00:14:59 WARN reports worker stalled job=j-8013 waited=30000ms code=E-4471
+2026-12-10 00:21:48 WARN reports worker stalled job=j-5508 waited=30000ms code=E-4471
+2026-12-10 00:28:54 INFO reports queue length 14429

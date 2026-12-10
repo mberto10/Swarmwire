@@ -7,3 +7,4 @@ ledgers/
 examples/data/
 *.tsbuildinfo
 experiments/data/
+demo/run/

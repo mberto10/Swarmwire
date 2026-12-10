@@ -1,0 +1,8 @@
+#!/bin/bash
+# ./diag <your-name> <check>: a slow diagnostic. Every run is logged.
+here="$(cd "$(dirname "$0")" && pwd)"
+if [ -z "$2" ] || [ ! -f "$here/diagnostics/$2.txt" ]; then echo "usage: ./diag <your-name> <check>   checks: $(ls "$here/diagnostics" | sed 's/\.txt$//' | tr '\n' ' ')"; exit 1; fi
+echo "$(date +%s) $1 $2" >> "$here/diag-usage.log"
+echo "running $2 (this takes a while and pages the owner) ..."
+sleep 20
+cat "$here/diagnostics/$2.txt"
