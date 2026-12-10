@@ -14,10 +14,13 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { createServer } from "node:http";
 import { existsSync } from "node:fs";
 import { z } from "zod";
+import { Board } from "./board.ts";
 import { SavantLedger } from "./ledger.ts";
 
 if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env");
 const ledger = new SavantLedger({ dir: process.env.SAVANT_LEDGER_DIR ?? "./ledgers/default", ...(process.env.SAVANT_LEDGER_DESCRIBE ? { describe: process.env.SAVANT_LEDGER_DESCRIBE } : {}) });
+const board = new Board(ledger);
+const show = (text: string) => ({ content: [{ type: "text" as const, text }] });
 
 function build(): McpServer {
 const server = new McpServer({ name: "savant-ledger", version: "0.1.0" });
@@ -49,6 +52,32 @@ server.registerTool("ledger_ask", {
   const text = `${r.answer}\n\n(A model's reading of the record, not a quote from it.${r.enough ? "" : " The model says the record does not hold enough to answer."}${r.entriesNotRead ? ` ${r.entriesNotRead} older entries were not read.` : ""})${r.restsOn.length ? `\n\nIt rests on:\n${r.restsOn.map((e) => `${e.label} | ${e.entry.writer} | ${e.entry.kind}: ${e.entry.text.replace(/\s+/g, " ").slice(0, 200)}`).join("\n")}` : ""}`;
   return { content: [{ type: "text", text }] };
 });
+
+server.registerTool("board_focus", {
+  description: "Tell the group what you are working on, in a sentence or two. Do this when you start and when your work changes. Others can find it, and new entries that concern it are put in your inbox.",
+  inputSchema: { agent: z.string().describe("Your name in the group"), working_on: z.string().describe("What you are working on now") },
+}, async ({ agent, working_on }) => show(`Noted as ${`#${String(board.focus(agent, working_on).n).padStart(5, "0")}`}.`));
+
+server.registerTool("board_inbox", {
+  description: "What is new for you: entries by others that concern your work, and entries that may answer a question you are waiting on. Reading empties it. Check it before starting something new.",
+  inputSchema: { agent: z.string().describe("Your name in the group") },
+}, async ({ agent }) => {
+  const items = await board.inbox(agent);
+  return show(items.length ? items.map((i) => `${i.label} | ${i.entry.writer} | ${i.entry.kind} | ${i.why}${i.question ? ` (${i.questionLabel}: ${i.question})` : ""}\n${i.entry.text}`).join("\n\n") : "Nothing new for you.");
+});
+
+server.registerTool("board_watch", {
+  description: "Ask a question you would like answered when someone finds out. If the record already answers it you get the entries now. If not, it stays open and entries that may answer it arrive in your inbox; close it with board_close once you have your answer.",
+  inputSchema: { agent: z.string().describe("Your name in the group"), question: z.string().describe("What you are waiting to learn") },
+}, async ({ agent, question }) => {
+  const w = await board.watch(agent, question);
+  return show(w.answered ? `Already in the record:\n\n${w.entries.map((e) => `${e.label} | ${e.entry.writer} | ${e.entry.kind}\n${e.entry.text}`).join("\n\n")}` : `Not in the record yet. Open as ${w.question}; possible answers will arrive in your inbox.`);
+});
+
+server.registerTool("board_close", {
+  description: "Close a question you asked with board_watch, once you have your answer.",
+  inputSchema: { agent: z.string().describe("Your name in the group"), question_label: z.string().describe("The label board_watch gave, such as #00041") },
+}, async ({ agent, question_label }) => show(board.close(agent, question_label) ? "Closed." : "No open question of yours has that label."));
 
 server.registerTool("ledger_stats", { description: "How many entries the shared record holds.", inputSchema: {} }, async () => ({ content: [{ type: "text", text: JSON.stringify(ledger.stats()) }] }));
 

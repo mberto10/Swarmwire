@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { messages, segments } from "../src/context.ts";
+import { Board } from "../src/board.ts";
 import { SavantLedger } from "../src/ledger.ts";
 import { wordSearch } from "../src/measure.ts";
 import { label, LedgerRecord, parseLabel, render } from "../src/record.ts";
@@ -74,7 +75,7 @@ test("the scheduler holds requests back under both limits", async () => {
 });
 
 // A stand-in for SubQ: Savant names what the test tells it to, Snap gives each entry the probability the test sets.
-function fakeSubq(named: string[], fits: (entryText: string) => number, picks: Record<string, number> = {}) {
+function fakeSubq(named: string[], fits: (state: string, instructions: string) => number, picks: Record<string, number> = {}) {
   const calls: { url: string; body: any }[] = [];
   const fake = (async (url: string, init: { body: string }) => {
     const body = JSON.parse(init.body);
@@ -87,7 +88,7 @@ function fakeSubq(named: string[], fits: (entryText: string) => number, picks: R
     }
     const answers: Record<string, unknown> = {};
     for (const [id, q] of Object.entries(body.questions as Record<string, { type: string; criteria: Record<string, unknown> }>)) {
-      if (q.type === "noul") answers[id] = { type: "noul", noul: fits(body.state) };
+      if (q.type === "noul") answers[id] = { type: "noul", noul: fits(body.state, (q as any).instructions) };
       else { const choice = Object.keys(q.criteria).find((k) => picks[k] !== undefined) ?? "none"; answers[id] = { type: "choice", choice, probabilities: { [choice]: picks[choice] ?? 1 } }; }
     }
     return new Response(JSON.stringify({ answers }), { status: 200 });
@@ -192,4 +193,53 @@ test("several processes writing at once: every entry gets its own number, in ord
   const reader = new LedgerRecord(dir);
   assert.equal(reader.size, 300);
   assert.equal(reader.get(300)!.n, 300);
+});
+
+test("the board routes each new entry to the agents it concerns and to the question it answers", async () => {
+  // Snap stand-in: the parser entry concerns whoever works on the parser, and answers the question about dates.
+  const { fake, calls } = fakeSubq([], (entry, asked) => {
+    if (/working on this: the date parser/.test(asked)) return /date parser/.test(entry) ? 0.9 : 0.1;
+    if (/working on this: the invoice export/.test(asked)) return /invoice/.test(entry) ? 0.9 : 0.05;
+    if (/waiting for an answer to this: Why do the date tests fail/.test(asked)) return /leap year/.test(entry) ? 0.95 : 0.02;
+    if (/Does this entry answer the question/.test(asked)) return /so two tests fail/.test(entry) ? 0.9 : 0.1; // the second check
+    return 0;
+  });
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const board = new Board(ledger, { snap: { apiKey: "k", fetch: fake } });
+  board.focus("ana", "the date parser");
+  board.focus("ben", "the invoice export");
+  const w = await board.watch("ana", "Why do the date tests fail?");
+  assert.equal(w.answered, false);
+  assert.equal(w.question, "#00003");
+  ledger.append({ writer: "cy", kind: "result", text: "the date parser treats 1900 as a leap year, so two tests fail" });
+  ledger.append({ writer: "cy", kind: "note", text: "the invoice total is rounded twice" });
+  ledger.append({ writer: "ana", kind: "note", text: "date parser: I will fix the leap year rule" });
+
+  const ana = await board.inbox("ana");
+  assert.deepEqual(ana.map((i) => [i.label, i.why]), [["#00004", "concerns your work"], ["#00004", "may answer your question"]]);
+  assert.equal(ana[1]!.question, "Why do the date tests fail?");
+  assert.equal(ana[0]!.entry.text, "the date parser treats 1900 as a leap year, so two tests fail");
+  const ben = await board.inbox("ben");
+  assert.deepEqual(ben.map((i) => i.label), ["#00005"], "ben gets the invoice note and not the parser entries; nobody gets their own entry");
+  assert.deepEqual(await board.inbox("ana"), [], "an inbox is emptied when read");
+  assert.equal(ana[1]!.questionLabel, "#00003");
+  assert.deepEqual(board.status().open.map((q) => [q.label, q.sent]), [["#00003", 1]], "the question stays open until the asker closes it");
+  assert.equal(board.close("ben", "#00003"), false, "only the asker can close it");
+  assert.equal(board.close("ana", "#00003"), true);
+  assert.deepEqual(board.status().open, []);
+  assert.deepEqual(board.status().focus, { ana: "the date parser", ben: "the invoice export" });
+  const routed = calls.filter((c) => c.url.endsWith("/systemone") && String(c.body.state).startsWith("A new entry"));
+  assert.equal(routed.length, 6, "one request per entry, whatever the number of agents and questions");
+  assert.equal(calls.filter((c) => c.url.endsWith("/systemone") && String(c.body.state).startsWith("Someone asks")).length, 1, "only the one flagged entry got the second check: ana's own note is never checked against her question");
+  assert.equal((await board.route()).routed, 0, "nothing is routed twice");
+});
+
+test("a watched question that the record already answers is answered at once and not kept open", async () => {
+  const { fake } = fakeSubq(["#00001"], () => 0.9);
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  ledger.append({ writer: "cy", kind: "result", text: "1900 is treated as a leap year" });
+  const w = await new Board(ledger, { snap: { apiKey: "k", fetch: fake } }).watch("ana", "Why do the date tests fail?");
+  assert.equal(w.answered, true);
+  assert.deepEqual(w.entries.map((e) => e.label), ["#00001"]);
+  assert.equal(ledger.record.size, 1);
 });

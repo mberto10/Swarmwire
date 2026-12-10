@@ -6,7 +6,7 @@
 //         one request asking every question as a choice among its entries and "none". No cache is involved.
 import { render, type Entry } from "./record.ts";
 
-export interface SnapOptions { apiKey?: string; baseUrl?: string; model?: string; timeoutMs?: number; fetch?: typeof fetch; parallel?: number }
+export interface SnapOptions { apiKey?: string; baseUrl?: string; model?: string; timeoutMs?: number; fetch?: typeof fetch; parallel?: number; /** Called with the input tokens of each request. */ onUsage?: (inputTokens: number) => void }
 export class SnapError extends Error { constructor(message: string, readonly status = 0) { super(message); this.name = "SnapError"; } }
 
 async function decide(state: string, questions: Record<string, unknown>, options: SnapOptions): Promise<Record<string, any>> {
@@ -19,7 +19,7 @@ async function decide(state: string, questions: Record<string, unknown>, options
       body: JSON.stringify({ model: options.model ?? "subq-snap-1.3", state, questions }),
       signal: AbortSignal.timeout(options.timeoutMs ?? 5 * 60_000),
     });
-    if (res.ok) return ((await res.json()) as { answers: Record<string, any> }).answers;
+    if (res.ok) { const json = (await res.json()) as { answers: Record<string, any>; usage?: { input_tokens?: number } }; options.onUsage?.(json.usage?.input_tokens ?? 0); return json.answers; }
     if ((res.status === 429 || res.status >= 500) && attempt < 3) { await new Promise((r) => setTimeout(r, 5000 * (attempt + 1))); continue; }
     throw new SnapError(`Snap answered ${res.status}: ${(await res.text()).slice(0, 300)}`, res.status);
   }
@@ -60,4 +60,21 @@ export async function scan(questions: readonly string[], entries: readonly Entry
     .map((a) => ({ n: Number(String(a.choice).slice(1)), probability: Number(a.probabilities?.[a.choice] ?? 0) }))
     .filter((c) => c.probability >= (options.atLeast ?? 0.5))
     .sort((x, y) => y.probability - x.probability));
+}
+
+export interface Reader { name: string; workingOn: string }
+export interface Standing { id: string; question: string }
+
+/**
+ * One new entry, many decisions in one request: for each reader, would they want to know about it; for each open
+ * question, does it answer it. Up to 128 decisions per entry.
+ */
+export async function route(entry: Entry, readers: readonly Reader[], standing: readonly Standing[], options: SnapOptions = {}): Promise<{ readers: number[]; standing: number[] }> {
+  if (readers.length + standing.length === 0) return { readers: [], standing: [] };
+  if (readers.length + standing.length > 128) throw new SnapError("Snap takes at most 128 decisions in one request.");
+  const questions: Record<string, unknown> = {};
+  readers.forEach((r, i) => { questions[`r${i}`] = { type: "noul", instructions: `${r.name} is working on this: ${r.workingOn}\nWould ${r.name} want to be told about this entry?`, criteria: { true: "The entry is about the same problem, code or files, reports something this work depends on, or repeats or contradicts it", false: "The entry is about other work" } }; });
+  standing.forEach((q, i) => { questions[`s${i}`] = { type: "noul", instructions: `Someone is waiting for an answer to this: ${q.question}\nDoes this entry answer it?`, criteria: { true: "The entry shows what the question asks about", false: "The entry does not answer the question" } }; });
+  const answers = await decide(`A new entry of a group's shared record:\n\n${render(entry, 4000)}`, questions, options);
+  return { readers: readers.map((_, i) => Number(answers[`r${i}`]?.noul ?? 0)), standing: standing.map((_, i) => Number(answers[`s${i}`]?.noul ?? 0)) };
 }

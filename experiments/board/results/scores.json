@@ -1,0 +1,276 @@
+{
+  "summary": {
+    "entries": 1333,
+    "agents": 48,
+    "snapTokens": 10398789,
+    "snapCostUsd": 0.42,
+    "seconds": 140,
+    "routing": {
+      "at": 0.5,
+      "precision": 0.995,
+      "recall": 0.908,
+      "inboxShareOfEverything": 0.123,
+      "sameTaskShareOfEverything": 0.131,
+      "tokensPerAgent": {
+        "everything": 377302,
+        "inbox": 46505
+      }
+    },
+    "otherThresholds": [
+      {
+        "at": 0.3,
+        "precision": 0.961,
+        "recall": 0.966,
+        "inboxShareOfEverything": 0.13,
+        "sameTaskShareOfEverything": 0.131,
+        "tokensPerAgent": {
+          "everything": 377302,
+          "inbox": 49076
+        }
+      },
+      {
+        "at": 0.7,
+        "precision": 1,
+        "recall": 0.747,
+        "inboxShareOfEverything": 0.105,
+        "sameTaskShareOfEverything": 0.131,
+        "tokensPerAgent": {
+          "everything": 377302,
+          "inbox": 39469
+        }
+      },
+      {
+        "at": 0.9,
+        "precision": 1,
+        "recall": 0.244,
+        "inboxShareOfEverything": 0.05,
+        "sameTaskShareOfEverything": 0.131,
+        "tokensPerAgent": {
+          "everything": 377302,
+          "inbox": 18740
+        }
+      }
+    ],
+    "questions": {
+      "closedByRightEntry": 7,
+      "closedByWrongEntry": [
+        "q01:#359",
+        "q06:#336",
+        "q08:#606",
+        "q09:#559",
+        "q10:#65",
+        "q11:#162",
+        "q13:#595",
+        "q14:#114",
+        "q16:#205",
+        "q17:#58",
+        "q18:#543",
+        "q19:#100",
+        "q20:#72"
+      ],
+      "neverClosed": [],
+      "of": 20,
+      "absentClosed": [],
+      "ofAbsent": 4
+    }
+  },
+  "rules": {
+    "routing": "passed",
+    "reading": "passed",
+    "questions": "failed"
+  },
+  "questions": [
+    {
+      "id": "q01",
+      "hasAnswer": true,
+      "closedBy": 359,
+      "right": false,
+      "firstRightEntry": 1165,
+      "closedBefore": true
+    },
+    {
+      "id": "q02",
+      "hasAnswer": true,
+      "closedBy": 97,
+      "right": true,
+      "firstRightEntry": 97,
+      "closedBefore": false
+    },
+    {
+      "id": "q03",
+      "hasAnswer": true,
+      "closedBy": 483,
+      "right": true,
+      "firstRightEntry": 483,
+      "closedBefore": false
+    },
+    {
+      "id": "q04",
+      "hasAnswer": true,
+      "closedBy": 845,
+      "right": true,
+      "firstRightEntry": 845,
+      "closedBefore": false
+    },
+    {
+      "id": "q05",
+      "hasAnswer": true,
+      "closedBy": 471,
+      "right": true,
+      "firstRightEntry": 471,
+      "closedBefore": false
+    },
+    {
+      "id": "q06",
+      "hasAnswer": true,
+      "closedBy": 336,
+      "right": false,
+      "firstRightEntry": 706,
+      "closedBefore": true
+    },
+    {
+      "id": "q07",
+      "hasAnswer": true,
+      "closedBy": 982,
+      "right": true,
+      "firstRightEntry": 982,
+      "closedBefore": false
+    },
+    {
+      "id": "q08",
+      "hasAnswer": true,
+      "closedBy": 606,
+      "right": false,
+      "firstRightEntry": 1236,
+      "closedBefore": true
+    },
+    {
+      "id": "q09",
+      "hasAnswer": true,
+      "closedBy": 559,
+      "right": false,
+      "firstRightEntry": 1091,
+      "closedBefore": true
+    },
+    {
+      "id": "q10",
+      "hasAnswer": true,
+      "closedBy": 65,
+      "right": false,
+      "firstRightEntry": 66,
+      "closedBefore": true
+    },
+    {
+      "id": "q11",
+      "hasAnswer": true,
+      "closedBy": 162,
+      "right": false,
+      "firstRightEntry": 832,
+      "closedBefore": true
+    },
+    {
+      "id": "q12",
+      "hasAnswer": true,
+      "closedBy": 1234,
+      "right": true,
+      "firstRightEntry": 1234,
+      "closedBefore": false
+    },
+    {
+      "id": "q13",
+      "hasAnswer": true,
+      "closedBy": 595,
+      "right": false,
+      "firstRightEntry": 971,
+      "closedBefore": true
+    },
+    {
+      "id": "q14",
+      "hasAnswer": true,
+      "closedBy": 114,
+      "right": false,
+      "firstRightEntry": 602,
+      "closedBefore": true
+    },
+    {
+      "id": "q15",
+      "hasAnswer": true,
+      "closedBy": 114,
+      "right": true,
+      "firstRightEntry": 114,
+      "closedBefore": false
+    },
+    {
+      "id": "q16",
+      "hasAnswer": true,
+      "closedBy": 205,
+      "right": false,
+      "firstRightEntry": 1288,
+      "closedBefore": true
+    },
+    {
+      "id": "q17",
+      "hasAnswer": true,
+      "closedBy": 58,
+      "right": false,
+      "firstRightEntry": 158,
+      "closedBefore": true
+    },
+    {
+      "id": "q18",
+      "hasAnswer": true,
+      "closedBy": 543,
+      "right": false,
+      "firstRightEntry": 1243,
+      "closedBefore": true
+    },
+    {
+      "id": "q19",
+      "hasAnswer": true,
+      "closedBy": 100,
+      "right": false,
+      "firstRightEntry": 102,
+      "closedBefore": true
+    },
+    {
+      "id": "q20",
+      "hasAnswer": true,
+      "closedBy": 72,
+      "right": false,
+      "firstRightEntry": 268,
+      "closedBefore": true
+    },
+    {
+      "id": "n01",
+      "hasAnswer": false,
+      "closedBy": null,
+      "right": false,
+      "firstRightEntry": null,
+      "closedBefore": false
+    },
+    {
+      "id": "n02",
+      "hasAnswer": false,
+      "closedBy": null,
+      "right": false,
+      "firstRightEntry": null,
+      "closedBefore": false
+    },
+    {
+      "id": "n03",
+      "hasAnswer": false,
+      "closedBy": null,
+      "right": false,
+      "firstRightEntry": null,
+      "closedBefore": false
+    },
+    {
+      "id": "n04",
+      "hasAnswer": false,
+      "closedBy": null,
+      "right": false,
+      "firstRightEntry": null,
+      "closedBefore": false
+    }
+  ]
+}

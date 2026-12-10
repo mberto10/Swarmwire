@@ -1,7 +1,7 @@
 // The record: entries that are appended and never changed. Each has a number that is never reused, and a label
 // made from it ("#00971"). Entries are kept as JSON lines in volumes: when a volume is full a new one is started,
 // and the numbering goes on.
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readSync, rmdirSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface Entry {
@@ -54,8 +54,8 @@ export class LedgerRecord {
     this.refresh();
   }
 
-  /** Run `fn` while holding the folder's lock. A lock left by a process that died is taken over after 10 seconds. */
-  private locked<T>(fn: () => T): T {
+  /** Run `fn` while holding the folder's lock. A lock left by a process that died is taken over after 10 seconds. Not re-entrant. */
+  locked<T>(fn: () => T): T {
     if (!this.dir) return fn();
     const lock = join(this.dir, ".lock");
     for (let waited = 0; ; waited += 5) {
@@ -69,6 +69,18 @@ export class LedgerRecord {
     }
     try { return fn(); } finally { try { rmdirSync(lock); } catch { /* taken over as stale: nothing to release */ } }
   }
+
+  /** A small JSON file kept beside the volumes (the board's state). Read and write it inside `locked`. */
+  readSide<T>(name: string, empty: T): T {
+    if (!this.dir) return (this.side.get(name) as T | undefined) ?? empty;
+    const path = join(this.dir, name);
+    return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : empty;
+  }
+  writeSide(name: string, value: unknown): void {
+    if (!this.dir) { this.side.set(name, value); return; }
+    writeFileSync(join(this.dir, name), JSON.stringify(value));
+  }
+  private side = new Map<string, unknown>();
 
   /** Read what other processes have written since the last look: new lines of known volumes, and new volumes. */
   private refresh(): void {

@@ -100,6 +100,33 @@ The rule fixed beforehand asked that pages with recall beat recall by 3 and do n
 
 So the ledger does not get a page layer. What it does get from this test is a second call, `ask`: a question that needs the whole record, answered by Savant directly and marked as its reading. Run live on a 300K-token record of 16 agents, it named the 8 agents of one task and the 7 agents that had submitted, both exactly, in 15 and 43 seconds.
 
+## 8. Routing new entries works; closing questions automatically does not
+
+The board (`src/board.ts`) sends each new entry to Snap once, with one yes/no per agent ("would they want to be told?") and one per open question ("does this entry answer it?"). Code and results are in `experiments/board`.
+
+The test: the 1,333 entries of 48 agents on 8 tasks, in order. Each agent's focus was the first 220 characters of its issue. Snap was not shown which task an entry belongs to. 24 standing questions were open from the start, 4 of them with no answer in the record. An entry counts as concerning an agent when its writer works on the same task, which is a floor: an entry from another task can be of use and counts as wrong here.
+
+| Routing, at a probability of 0.5 | |
+|---|---|
+| Decisions | 94,643 (71 per entry) |
+| Precision | 99.5% |
+| Recall | 90.8% (96.6% at 0.3, 74.7% at 0.7) |
+| Tokens an agent reads from its inbox | 46,505, against 377,302 for everything: 12.3% |
+| Snap input, cost, time | 10.4M tokens, $0.42, 140 s |
+
+The rules fixed beforehand asked for 80% precision and recall and an inbox of at most a quarter of everything. Both passed.
+
+| Standing questions, at 0.5 | |
+|---|---|
+| Closed by a right entry when the first flagged entry closes the question | 7 of 20 by the pattern tests (about 10 by reading) |
+| Questions without an answer that got any entry | 0 of 4 |
+| Right entries flagged | 113 of 113 |
+| Entries flagged per question | 16.6 on average, about a third of them right |
+
+The rule asked for 16 of 20 and failed. Snap never missed a right entry and never fired on a question without an answer, but it also flags entries that are close, and one of those usually comes first. The board was changed for this: a flagged entry gets a second check (the ledger's gate), is sent as a possible answer, and the question stays open until the asker closes it; after five the question is paused. With the second check, 204 of 332 flagged entries remain, 112 of 113 right ones among them, and a right entry is among the first five sent for 18 of 20 questions (the first sent for 10).
+
+Not measured: routing when agents' work overlaps, and whether agents with an inbox do better work.
+
 ## What we take from it
 
 - On finding and recalling, a capable agent that searches matches or beats a long-context request at every size we tried. A long window that can find but not connect competes with search.

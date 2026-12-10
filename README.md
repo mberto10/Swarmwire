@@ -32,6 +32,41 @@ Agents append every action, result and note to one record. Any of them can ask i
 
 `recall` never lets a model write the answer. `ask` does: use it for questions that three entries cannot answer, and check its answer against the entries it names when it matters. In our test its two wrong answers (a count of 6 for 8, one agent too many in a list) looked as sure as the right ones.
 
+## The board: keeping each other up to date without reading everything
+
+`recall` and `ask` are for when an agent goes looking. The board is for what an agent should hear without asking.
+
+| Call | What it does |
+|---|---|
+| `board.focus(agent, text)` | Say what you are working on. It is written to the record, so it is also a claim others can find. |
+| `board.inbox(agent)` | The new entries by others that concern your work, and entries that may answer a question you are waiting on. |
+| `board.watch(agent, question)` | A standing question. If the record already answers it you get the entries now; if not, it stays open. |
+| `board.close(agent, label)` | You have your answer. |
+
+Behind it, each new entry goes to Snap once, with one yes/no per agent ("would they want to know?") and one per open question ("does this answer it?"), up to 128 decisions in the request. The cheap model reads everything so that the working agents read only what is theirs.
+
+On 1,333 entries from 48 agents working on 8 tasks, with Snap not told which task an entry belongs to:
+
+| | |
+|---|---|
+| Entries put in an inbox that concern the agent | 99.5% |
+| Entries that concern an agent and reached its inbox | 90.8% |
+| What an agent reads | 46,500 tokens, against 377,300 to read everything: 12% |
+| Cost and time for all 94,643 decisions | $0.42, 140 seconds |
+| Questions with no answer in the record that got any entry sent | 0 of 4 |
+
+Standing questions are noisier, and the board is built around that. The first entry Snap flagged was the right one for only 7 of 20 questions, so a flagged entry is checked a second time and sent as a possible answer, and the question stays open until the asker closes it. With both checks, a right entry was among the first five sent for 18 of 20 questions, and 112 of 113 right entries were kept.
+
+```ts
+import { Board, SavantLedger } from "savant-ledger";
+
+const board = new Board(new SavantLedger({ dir: "./ledgers/team" }));
+board.focus("ana", "Fixing the date parser: tests for leap years fail");
+await board.watch("ben", "Has anyone found out why refunds are counted twice?");
+// ... agents append entries ...
+for (const item of await board.inbox("ana")) console.log(item.label, item.why, item.entry.text);
+```
+
 ## Why
 
 Agents working together repeat each other's work and contradict each other, because each sees only its own history. The usual fixes lose information: an orchestrator passes on short messages, and a memory system extracts facts and so decides at write time what later questions will not need. The ledger keeps the raw record and makes it askable. A question nobody anticipated can still be answered, and every answer has an address: a label, a writer, the exact text.
@@ -93,7 +128,7 @@ SAVANT_LEDGER_DIR=./ledgers/team node dist/mcp.js --http 8377
 
 The shared server listens on this machine only and has no sign-in; do not expose it to a network. Agents that each start their own copy over stdio can also write to one folder safely: an append locks the record, reads what others wrote, and only then numbers the entry (five processes writing 300 entries at once got the numbers 1 to 300; before this, 126 different numbers).
 
-It gives the agent four tools: `ledger_append`, `ledger_recall`, `ledger_ask` and `ledger_stats`.
+It gives the agent eight tools: `ledger_append`, `ledger_recall`, `ledger_ask`, `ledger_stats`, and for the board `board_focus`, `board_inbox`, `board_watch` and `board_close`.
 
 A group of agents replayed from public traces, with questions asked while the record grows:
 
@@ -134,6 +169,7 @@ We would rather you know this before you build on it.
 - **`ask` is a model's reading.** It was exactly right on 12 of 14 questions in one test on one record, and a Sonnet sub-agent that wrote a script over the same record was right on all 14. It reads only the current volume.
 - **It does not discover connections.** Neither call answers "what contradicts what?" across a large record.
 - **It is not instant.** A recall takes about 10 to 30 seconds.
+- **The board's routing was tested on agents with clearly separate tasks.** Whether it routes as well when work overlaps, and whether agents with an inbox finish more or repeat less, is not measured yet.
 - **The gate is a filter, not a proof.** It lets through entries that are close but wrong.
 - **The cache expires** after some minutes without a request. The next recall then reads the whole record at the full input price and takes about half a minute at 300K tokens. `ledger.warm()` reads it once.
 - **Many agents asking a large record at once will queue.** At 400K tokens, about four recalls fit at once and about eleven in a minute.
@@ -148,9 +184,11 @@ We would rather you know this before you build on it.
 | `src/snap.ts` | Snap as gate and as scan of closed volumes |
 | `src/scheduler.ts` | Savant's limits, as measured |
 | `src/ledger.ts` | `append`, `recall`, `ask`, `warm`, `stats` |
+| `src/board.ts` | `focus`, `inbox`, `watch`, `close`: routing new entries to the agents they concern |
 | `src/measure.ts` | Plant known notes and report recall, time and cost |
 | `src/mcp.ts`, `src/cli.ts` | The MCP server (stdio, or one shared server over HTTP) and the command line |
 | `examples/replay-swarm.ts` | A group of agents replayed from public traces |
+| `experiments/board` | The test of routing and standing questions |
 | `experiments/dream` | The test of pages written in a background pass, which `ask` came out of |
 
 MIT licence.
