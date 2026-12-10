@@ -15,8 +15,10 @@ export interface Entry {
   /** When it was appended (ISO 8601). */
   at: string;
   meta?: Record<string, string>;
+  /** The number of the entry this one replies to. */
+  re?: number;
 }
-export type NewEntry = Pick<Entry, "writer" | "kind" | "text"> & { meta?: Record<string, string>; at?: string };
+export type NewEntry = Pick<Entry, "writer" | "kind" | "text"> & { meta?: Record<string, string>; at?: string; /** The entry this replies to: its number or its label. */ replyTo?: number | string };
 
 export const label = (n: number) => `#${String(n).padStart(5, "0")}`;
 
@@ -26,11 +28,16 @@ export function parseLabel(x: unknown): number | null {
   return m ? Number(m[1]) : null;
 }
 
-/** An entry as the model reads it. Text longer than `maxChars` is cut for the model only; the record keeps all of it. */
+/**
+ * An entry as the model reads it: label, writer, kind, when it was written (UTC, to the minute), what it replies to.
+ * Text longer than `maxChars` is cut for the model only; the record keeps all of it.
+ */
 export function render(e: Entry, maxChars = 6000): string {
   const meta = e.meta ? Object.entries(e.meta).map(([k, v]) => ` | ${k} ${v}`).join("") : "";
+  const when = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(e.at) ? ` | ${e.at.slice(0, 10)} ${e.at.slice(11, 16)}` : "";
+  const re = e.re ? ` | reply to ${label(e.re)}` : "";
   const text = e.text.trim();
-  return `[${label(e.n)}] ${e.writer} | ${e.kind}${meta}\n${text.length > maxChars ? `${text.slice(0, maxChars)} [cut]` : text}`;
+  return `[${label(e.n)}] ${e.writer} | ${e.kind}${when}${re}${meta}\n${text.length > maxChars ? `${text.slice(0, maxChars)} [cut]` : text}`;
 }
 
 const volumeFile = (v: number) => `volume-${String(v).padStart(4, "0")}.jsonl`;
@@ -115,7 +122,10 @@ export class LedgerRecord {
     if (!input.text?.trim()) throw new Error("An entry needs text.");
     return this.locked(() => {
       this.refresh();
-      const e: Entry = { n: this.volumes.reduce((n, v) => n + v.length, 0) + 1, writer: input.writer, kind: input.kind, text: input.text, at: input.at ?? new Date().toISOString(), ...(input.meta ? { meta: input.meta } : {}) };
+      const n = this.volumes.reduce((count, v) => count + v.length, 0) + 1;
+      const re = input.replyTo === undefined ? null : typeof input.replyTo === "number" ? input.replyTo : parseLabel(input.replyTo);
+      if (input.replyTo !== undefined && (re === null || re < 1 || re >= n)) throw new Error(`There is no entry ${String(input.replyTo)} to reply to.`);
+      const e: Entry = { n, writer: input.writer, kind: input.kind, text: input.text, at: input.at ?? new Date().toISOString(), ...(input.meta ? { meta: input.meta } : {}), ...(re ? { re } : {}) };
       if (this.dir) { appendFileSync(join(this.dir, volumeFile(this.volumes.length)), `${JSON.stringify(e)}\n`); this.refresh(); }
       else this.volumes.at(-1)!.push(e);
       return e;
@@ -127,6 +137,18 @@ export class LedgerRecord {
     this.refresh();
     for (const v of this.volumes) { const first = v[0]?.n; if (first !== undefined && n >= first && n < first + v.length) return v[n - first]; }
     return undefined;
+  }
+
+  /** The thread an entry belongs to: the entry it goes back to, and every reply to it or to one of its replies, in order. */
+  thread(n: number): Entry[] {
+    this.refresh();
+    let root = this.get(n);
+    if (!root) return [];
+    while (root.re) { const up = this.get(root.re); if (!up) break; root = up; }
+    const inThread = new Set([root.n]);
+    const out = [root];
+    for (const v of this.volumes) for (const e of v) if (e.re && inThread.has(e.re)) { inThread.add(e.n); out.push(e); }
+    return out;
   }
 
   /** Close the current volume and start the next. Numbers go on. If another process has just done so, nothing happens. */

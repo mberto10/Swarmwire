@@ -6,7 +6,7 @@
 //     3. Snap gives each named entry the probability that it answers the question; entries under the bar are dropped.
 //     4. Code returns the entries that are left, as they were written. No model writes any part of the answer.
 import { askMessages, CHARS_PER_TOKEN, estimateTokens, messages } from "./context.ts";
-import { label, LedgerRecord, render, type Entry, type NewEntry } from "./record.ts";
+import { label, LedgerRecord, parseLabel, render, type Entry, type NewEntry } from "./record.ts";
 import { point, read, type SavantOptions } from "./savant.ts";
 import { Scheduler, type Limits } from "./scheduler.ts";
 import { gate, scan, type SnapOptions } from "./snap.ts";
@@ -96,6 +96,18 @@ export class SavantLedger {
   append(input: NewEntry): Entry {
     if (this.currentChars() / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? VOLUME_TOKENS)) this.record.startVolume();
     return this.record.append(input);
+  }
+
+  /** The entry with this label or number, exactly as it was written. */
+  get(labelOrNumber: string | number): Entry | undefined {
+    const n = typeof labelOrNumber === "number" ? labelOrNumber : parseLabel(labelOrNumber);
+    return n === null ? undefined : this.record.get(n);
+  }
+
+  /** The whole exchange an entry belongs to: the entry it goes back to and every reply, in order. */
+  thread(labelOrNumber: string | number): Entry[] {
+    const n = typeof labelOrNumber === "number" ? labelOrNumber : parseLabel(labelOrNumber);
+    return n === null ? [] : this.record.thread(n);
   }
 
   /** Ask the record for the entries that answer a question. */

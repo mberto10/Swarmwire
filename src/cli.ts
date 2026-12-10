@@ -1,5 +1,7 @@
 #!/usr/bin/env node
-// savant-ledger append <writer> <kind> <text...>   add an entry
+// savant-ledger append <writer> <kind> <text...>   add an entry (--re <label>: as a reply to that entry)
+// savant-ledger show <label>                       one entry, as it was written
+// savant-ledger thread <label>                     the exchange an entry belongs to
 // savant-ledger recall <question...>               the entries that answer a question
 // savant-ledger ask <question...>                  Savant's answer to a question that needs many entries read together
 // savant-ledger focus <agent> <text...>            say what you are working on
@@ -20,14 +22,22 @@ if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env")
 const args = process.argv.slice(2);
 const at = args.indexOf("--dir");
 const dir = at >= 0 ? args.splice(at, 2)[1]! : "./ledgers/default";
+const reAt = args.indexOf("--re");
+const replyTo = reAt >= 0 ? args.splice(reAt, 2)[1] : undefined;
 const [command, ...rest] = args;
 const ledger = new SavantLedger({ dir, ...(process.env.SAVANT_LEDGER_DESCRIBE ? { describe: process.env.SAVANT_LEDGER_DESCRIBE } : {}), ...(Number(process.env.SAVANT_LEDGER_VOLUME_TOKENS) > 0 ? { volumeTokens: Number(process.env.SAVANT_LEDGER_VOLUME_TOKENS) } : {}) });
 const board = new Board(ledger);
 const shown = (e: { writer: string; kind: string; text: string }) => `${e.writer} | ${e.kind}\n${e.text}`;
 
 if (command === "append" && rest.length >= 3) {
-  const e = ledger.append({ writer: rest[0]!, kind: rest[1]!, text: rest.slice(2).join(" ") });
+  const e = ledger.append({ writer: rest[0]!, kind: rest[1]!, text: rest.slice(2).join(" "), ...(replyTo ? { replyTo } : {}) });
   console.log(`#${String(e.n).padStart(5, "0")}`);
+} else if (command === "show" && rest.length === 1) {
+  const e = ledger.get(rest[0]!);
+  console.log(e ? `#${String(e.n).padStart(5, "0")} | ${e.at.slice(0, 16).replace("T", " ")} | ${shown(e)}` : "No such entry.");
+} else if (command === "thread" && rest.length === 1) {
+  const t = ledger.thread(rest[0]!);
+  console.log(t.length ? t.map((e) => `#${String(e.n).padStart(5, "0")}${e.re ? ` (reply to #${String(e.re).padStart(5, "0")})` : ""} | ${e.at.slice(0, 16).replace("T", " ")} | ${shown(e)}`).join("\n\n") : "No such entry.");
 } else if (command === "recall" && rest.length) {
   const r = await ledger.recall(rest.join(" "));
   if (!r.found) console.log("Not found.");
@@ -59,6 +69,6 @@ if (command === "append" && rest.length >= 3) {
   const { rows: _rows, ...summary } = m;
   console.log(JSON.stringify(summary, null, 2));
 } else {
-  console.log("savant-ledger append <writer> <kind> <text...> | recall <question...> | ask <question...> | focus <agent> <text...> | inbox <agent> | watch <agent> <question...> | close <agent> <label> | board | stats | measure   [--dir <folder>]");
+  console.log("savant-ledger append <writer> <kind> <text...> [--re <label>] | show <label> | thread <label> | recall <question...> | ask <question...> | focus <agent> <text...> | inbox <agent> | watch <agent> <question...> | close <agent> <label> | board | stats | measure   [--dir <folder>]");
   process.exitCode = command ? 1 : 0;
 }

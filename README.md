@@ -44,8 +44,15 @@ Agents append every action, result and note to one record. Any of them can ask i
 | `board.inbox(agent)` | The new entries by others that concern your work, and entries that may answer a question you are waiting on. |
 | `board.watch(agent, question)` | A standing question. If the record already answers it you get the entries now; if not, it stays open. |
 | `board.close(agent, label)` | You have your answer. |
+| `ledger.append({ ..., replyTo })` | A reply. The writer of the entry replied to always finds it in their inbox; no model decides that. |
+| `ledger.get(label)`, `ledger.thread(label)` | One entry as it was written, or the whole exchange it belongs to. |
 
-Behind it, each new entry goes to Snap once, with one yes/no per agent ("would they want to know?") and one per open question ("does this answer it?"), up to 128 decisions in the request. The cheap model reads everything so that the working agents read only what is theirs.
+Behind it, two models look in two directions.
+
+- **Forward, Snap.** Each new entry goes to Snap once, with one yes/no per agent ("would they want to know?") and one per open question ("does this answer it?"). A request takes 128 decisions; a larger group is asked in several. The shared server does this in the background a second after an entry is written. Progress is saved batch by batch, and a batch that a dead process left unfinished is routed again by another.
+- **Back, Savant.** When an agent states its focus, Savant is asked once which entries already in the record concern that work. An agent that joins late still hears what was found before it came.
+
+The cheap model reads everything so that the working agents read only what is theirs.
 
 On 1,333 entries from 48 agents working on 8 tasks, with Snap not told which task an entry belongs to:
 
@@ -130,7 +137,7 @@ SAVANT_LEDGER_DIR=./ledgers/team node dist/mcp.js --http 8377
 
 The shared server listens on this machine only and has no sign-in; do not expose it to a network. Agents that each start their own copy over stdio can also write to one folder safely: an append locks the record, reads what others wrote, and only then numbers the entry (five processes writing 300 entries at once got the numbers 1 to 300; before this, 126 different numbers).
 
-It gives the agent eight tools: `ledger_append`, `ledger_recall`, `ledger_ask`, `ledger_stats`, and for the board `board_focus`, `board_inbox`, `board_watch` and `board_close`.
+It gives the agent nine tools: `ledger_append` (with `reply_to`), `ledger_get`, `ledger_recall`, `ledger_ask`, `ledger_stats`, and for the board `board_focus`, `board_inbox`, `board_watch` and `board_close`.
 
 A group of agents replayed from public traces, with questions asked while the record grows:
 
@@ -145,6 +152,7 @@ Every rule in this package comes from a test. The full account, including the id
 | Rule in the code | What the test showed |
 |---|---|
 | The record is sent as separate messages, question last | With record and question in one message, a changed question got 0 cached tokens. Split, 2,690,176 of 2,690,288 were cached. |
+| The model is shown when each entry was written, and is told the time with the question | Asked for "the latest word" on something said twice, a day apart, it named the later entry; asked what was written in the last hour, it named those two entries and no other. (One live check on a small record.) |
 | Appends only add messages | The cache held through every append: over 99% of input tokens from cache on a record growing from 290K to 300K tokens. |
 | Labels are returned as text | Asked for entry numbers as integers, Savant returned "9, 71" for 971 and "10191" for 1091. Asked to copy "#00971", it did. Right answers rose from 16 to 20 of 20. |
 | A scheduler queues requests | Tokens read from cache count against the per-minute limit. Eight requests of 350K tokens at once were refused; four were not. |

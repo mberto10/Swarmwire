@@ -22,16 +22,31 @@ if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env")
 const ledger = new SavantLedger({ dir: process.env.SAVANT_LEDGER_DIR ?? "./ledgers/default", ...(process.env.SAVANT_LEDGER_DESCRIBE ? { describe: process.env.SAVANT_LEDGER_DESCRIBE } : {}), ...(Number(process.env.SAVANT_LEDGER_VOLUME_TOKENS) > 0 ? { volumeTokens: Number(process.env.SAVANT_LEDGER_VOLUME_TOKENS) } : {}) });
 const board = new Board(ledger);
 const show = (text: string) => ({ content: [{ type: "text" as const, text }] });
+const lab = (n: number) => `#${String(n).padStart(5, "0")}`;
+const line = (e: { n: number; writer: string; kind: string; at: string; re?: number; text: string }) => `${lab(e.n)}${e.re ? ` (reply to ${lab(e.re)})` : ""} | ${e.writer} | ${e.kind} | ${e.at.slice(0, 16).replace("T", " ")}\n${e.text}`;
+
+// New entries are routed to inboxes in the background, shortly after they are written, so no agent waits for it.
+let routing: NodeJS.Timeout | undefined;
+const kick = () => { clearTimeout(routing); routing = setTimeout(() => { void board.route({ waitMs: 0 }).catch((e) => console.error(`savant-ledger: routing failed: ${e instanceof Error ? e.message : e}`)); }, 1000); };
 
 function build(): McpServer {
 const server = new McpServer({ name: "savant-ledger", version: "0.1.0" });
 
 server.registerTool("ledger_append", {
   description: "Write an entry to the shared record: something you did, a result you got, or a note for the others. Entries are never changed. Write what happened in full; do not summarise.",
-  inputSchema: { writer: z.string().describe("Your name in the group"), kind: z.string().describe("What the entry is, such as action, result or note"), text: z.string().describe("The entry, word for word") },
-}, async ({ writer, kind, text }) => {
-  const e = ledger.append({ writer, kind, text });
-  return { content: [{ type: "text", text: `Written as #${String(e.n).padStart(5, "0")}.` }] };
+  inputSchema: { writer: z.string().describe("Your name in the group"), kind: z.string().describe("What the entry is, such as action, result, finding or note"), text: z.string().describe("The entry, word for word"), reply_to: z.string().optional().describe("The label of the entry this replies to, such as #00041. Its writer is told.") },
+}, async ({ writer, kind, text, reply_to }) => {
+  const e = ledger.append({ writer, kind, text, ...(reply_to ? { replyTo: reply_to } : {}) });
+  kick();
+  return show(`Written as ${lab(e.n)}.`);
+});
+
+server.registerTool("ledger_get", {
+  description: "Read one entry by its label, exactly as it was written, or the whole exchange it belongs to (the entry it goes back to and every reply).",
+  inputSchema: { label: z.string().describe("The entry's label, such as #00041"), thread: z.boolean().optional().describe("true: the whole exchange") },
+}, async ({ label, thread }) => {
+  const found = thread ? ledger.thread(label) : [ledger.get(label)].filter((e) => !!e);
+  return show(found.length ? found.map(line).join("\n\n") : "No such entry.");
 });
 
 server.registerTool("ledger_recall", {
@@ -105,4 +120,7 @@ else {
       if (!res.headersSent) res.writeHead(400, { "Content-Type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", error: { code: -32700, message: e instanceof Error ? e.message : "bad request" }, id: null }));
     }
   }).listen(port, "127.0.0.1", () => console.error(`savant-ledger: one shared record at http://127.0.0.1:${port}/mcp`));
+  // Also on a timer: entries written by other processes, and batches a dead process left behind, are picked up.
+  setInterval(kick, 20_000).unref();
+  kick();
 }

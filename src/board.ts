@@ -23,13 +23,20 @@ import { label, type Entry } from "./record.ts";
 import { gate, route, type SnapOptions } from "./snap.ts";
 
 interface State {
-  /** Entries up to this number have been routed (or claimed for routing by some process). */
+  /** Entries up to this number have been routed and delivered. */
   routedTo: number;
+  /** A process is routing the entries after `routedTo` up to `to`. If it has not finished 90 seconds after `at`, it is taken to have died and another process routes them again. */
+  claim?: { to: number; at: number };
   focus: Record<string, { text: string; n: number; lookedBack?: true }>;
   questions: { n: number; agent: string; text: string; sent: number; closed?: true }[];
   inbox: Record<string, Delivery[]>;
 }
-interface Delivery { n: number; why: "focus" | "answer"; question?: number; probability: number }
+interface Delivery { n: number; why: "focus" | "answer" | "reply"; question?: number; probability: number }
+const LEASE_MS = 90_000;
+/** Entries routed under one claim, so progress is saved as it is made. */
+const BATCH = 40;
+/** Decisions per request to Snap (it takes 128). A larger group is asked in several requests. */
+const PER_REQUEST = 120;
 const EMPTY: State = { routedTo: 0, focus: {}, questions: [], inbox: {} };
 const FILE = "board.json";
 
@@ -43,7 +50,7 @@ export interface BoardOptions {
   snap?: SnapOptions;
   parallel?: number;
 }
-export interface InboxItem { label: string; entry: Entry; why: "concerns your work" | "may answer your question"; question?: string; questionLabel?: string; probability: number }
+export interface InboxItem { label: string; entry: Entry; why: "concerns your work" | "may answer your question" | "replies to your entry"; question?: string; questionLabel?: string; probability: number }
 export interface Watch { answered: boolean; entries: Recalled[]; question?: string }
 
 export class Board {
@@ -71,7 +78,7 @@ export class Board {
 
   /** Treat everything written so far as already routed: use it when the board is put on a record that has a history. */
   catchUp(): number {
-    return this.update((s) => { s.routedTo = Math.max(s.routedTo, this.record.size); return s.routedTo; });
+    return this.update((s) => { s.routedTo = Math.max(s.routedTo, this.record.size); delete s.claim; return s.routedTo; });
   }
 
   /** Stop sending entries for a question you asked. Give the label watch returned. */
@@ -79,11 +86,44 @@ export class Board {
     return this.update((s) => { const q = s.questions.find((x) => label(x.n) === questionLabel.trim() && x.agent === agent); if (!q || q.closed) return false; q.closed = true; return true; });
   }
 
-  /** Send every entry that has not been routed yet through Snap. Returns how many were routed. */
-  async route(): Promise<{ routed: number; decisions: number }> {
-    // Claim the range first, so two processes do not route the same entries.
-    const claim = this.update((s) => { const from = s.routedTo + 1, to = this.record.size; s.routedTo = Math.max(s.routedTo, to); return { from, to, focus: { ...s.focus }, questions: s.questions.filter((q) => !q.closed && q.sent < (this.options.maxAnswers ?? 5)) }; });
-    if (claim.to < claim.from) return { routed: 0, decisions: 0 };
+  /**
+   * Send every entry that has not been routed yet through Snap, a batch at a time. Progress is saved after each
+   * batch. If another process is routing, this waits for it (up to `waitMs`, default 20 s) instead of doing the
+   * same work; if that process died, its batch is routed again after 90 seconds.
+   */
+  async route(options: { waitMs?: number } = {}): Promise<{ routed: number; decisions: number }> {
+    let routed = 0, decisions = 0;
+    const giveUp = Date.now() + (options.waitMs ?? 20_000);
+    for (;;) {
+      const claim = this.update((s) => {
+        const size = this.record.size;
+        if (s.routedTo >= size) return "done" as const;
+        if (s.claim && Date.now() - s.claim.at < LEASE_MS) return "busy" as const;
+        const from = s.routedTo + 1, to = Math.min(size, s.routedTo + BATCH);
+        s.claim = { to, at: Date.now() };
+        return { from, to, focus: { ...s.focus }, questions: s.questions.filter((q) => !q.closed && q.sent < (this.options.maxAnswers ?? 5)) };
+      });
+      if (claim === "done") break;
+      if (claim === "busy") { if (Date.now() > giveUp) break; await new Promise((r) => setTimeout(r, 200)); continue; }
+      const batch = await this.routeBatch(claim);
+      decisions += batch.decisions;
+      this.update((s) => {
+        if (s.routedTo >= claim.to) return; // another process took the batch over and finished it
+        for (const { agent, d } of batch.deliveries.sort((a, b) => a.d.n - b.d.n)) {
+          const box = (s.inbox[agent] ??= []);
+          if (box.some((x) => x.n === d.n && x.why === d.why && x.question === d.question)) continue;
+          if (d.why === "answer") { const q = s.questions.find((x) => x.n === d.question); if (!q || q.closed || q.sent >= (this.options.maxAnswers ?? 5)) continue; q.sent++; }
+          box.push(d);
+        }
+        s.routedTo = claim.to;
+        delete s.claim;
+      });
+      routed += claim.to - claim.from + 1;
+    }
+    return { routed, decisions };
+  }
+
+  private async routeBatch(claim: { from: number; to: number; focus: State["focus"]; questions: State["questions"] }): Promise<{ deliveries: { agent: string; d: Delivery }[]; decisions: number }> {
     const pending: Entry[] = [];
     for (let n = claim.from; n <= claim.to; n++) { const e = this.record.get(n); if (e) pending.push(e); }
     const deliveries: { agent: string; d: Delivery }[] = [];
@@ -92,27 +132,30 @@ export class Board {
     await Promise.all(Array.from({ length: this.options.parallel ?? 8 }, async () => {
       for (let i; (i = next++) < pending.length; ) {
         const e = pending[i]!;
+        // A reply always reaches the writer of the entry it replies to. No model decides that.
+        const repliedTo = e.re ? this.record.get(e.re) : undefined;
+        if (repliedTo && repliedTo.writer !== e.writer) deliveries.push({ agent: repliedTo.writer, d: { n: e.n, why: "reply", probability: 1 } });
         // Nobody is told about their own entry; a focus or a question is not an answer to a question.
-        const readers = Object.entries(claim.focus).filter(([name]) => name !== e.writer).map(([name, f]) => ({ name, workingOn: f.text })).slice(0, 100);
-        const standing = e.kind === "question" || e.kind === "focus" ? [] : claim.questions.filter((q) => q.agent !== e.writer && q.n < e.n).slice(0, 128 - readers.length);
-        if (!readers.length && !standing.length) continue;
-        const p = await route(e, readers, standing.map((q) => ({ id: String(q.n), question: q.text })), this.options.snap);
-        decisions += readers.length + standing.length;
-        readers.forEach((r, k) => { if (p.readers[k]! >= concernsAt) deliveries.push({ agent: r.name, d: { n: e.n, why: "focus", probability: p.readers[k]! } }); });
-        // A second, stricter look at each entry the first pass says answers a question.
-        const flagged = standing.filter((_, k) => p.standing[k]! >= answersAt);
-        const second = await Promise.all(flagged.map((q) => gate(q.text, [e], this.options.snap).then((x) => x[0]!)));
-        decisions += flagged.length;
-        flagged.forEach((q, k) => { if (second[k]! >= answersAt) deliveries.push({ agent: q.agent, d: { n: e.n, why: "answer", question: q.n, probability: second[k]! } }); });
+        const readers = Object.entries(claim.focus).filter(([name]) => name !== e.writer && name !== repliedTo?.writer).map(([name, f]) => ({ name, workingOn: f.text }));
+        const standing = e.kind === "question" || e.kind === "focus" ? [] : claim.questions.filter((q) => q.agent !== e.writer && q.n < e.n);
+        // Snap takes 128 decisions in a request: a larger group is asked in several.
+        const asks: { readers: typeof readers; standing: typeof standing }[] = [];
+        for (let k = 0; k < readers.length; k += PER_REQUEST) asks.push({ readers: readers.slice(k, k + PER_REQUEST), standing: [] });
+        for (let k = 0; k < standing.length; k += PER_REQUEST) asks.push({ readers: [], standing: standing.slice(k, k + PER_REQUEST) });
+        if (asks.length === 2 && asks[0]!.readers.length + asks[1]!.standing.length <= PER_REQUEST) asks.splice(0, 2, { readers: asks[0]!.readers, standing: asks[1]!.standing });
+        for (const ask of asks) {
+          const p = await route(e, ask.readers, ask.standing.map((q) => ({ id: String(q.n), question: q.text })), this.options.snap);
+          decisions += ask.readers.length + ask.standing.length;
+          ask.readers.forEach((r, k) => { if (p.readers[k]! >= concernsAt) deliveries.push({ agent: r.name, d: { n: e.n, why: "focus", probability: p.readers[k]! } }); });
+          // A second, stricter look at each entry the first pass says answers a question.
+          const flagged = ask.standing.filter((_, k) => p.standing[k]! >= answersAt);
+          const second = await Promise.all(flagged.map((q) => gate(q.text, [e], this.options.snap).then((x) => x[0]!)));
+          decisions += flagged.length;
+          flagged.forEach((q, k) => { if (second[k]! >= answersAt) deliveries.push({ agent: q.agent, d: { n: e.n, why: "answer", question: q.n, probability: second[k]! } }); });
+        }
       }
     }));
-    this.update((s) => {
-      for (const { agent, d } of deliveries.sort((a, b) => a.d.n - b.d.n)) {
-        if (d.why === "answer") { const q = s.questions.find((x) => x.n === d.question); if (!q || q.closed || q.sent >= (this.options.maxAnswers ?? 5)) continue; q.sent++; }
-        (s.inbox[agent] ??= []).push(d);
-      }
-    });
-    return { routed: pending.length, decisions };
+    return { deliveries, decisions };
   }
 
   /** What is new for this agent. Routes anything not yet routed, then hands over and empties the agent's inbox. */
@@ -124,7 +167,7 @@ export class Board {
       const entry = this.record.get(d.n);
       if (!entry) return [];
       const q = d.question === undefined ? undefined : questions.find((x) => x.n === d.question)?.text;
-      return [{ label: label(d.n), entry, why: d.why === "answer" ? ("may answer your question" as const) : ("concerns your work" as const), ...(q ? { question: q, questionLabel: label(d.question!) } : {}), probability: d.probability }];
+      return [{ label: label(d.n), entry, why: d.why === "answer" ? ("may answer your question" as const) : d.why === "reply" ? ("replies to your entry" as const) : ("concerns your work" as const), ...(q ? { question: q, questionLabel: label(d.question!) } : {}), probability: d.probability }];
     });
   }
 

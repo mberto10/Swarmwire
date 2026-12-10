@@ -47,7 +47,7 @@ test("appending never changes a sealed segment, so the start of the request stay
   const m1 = messages(record.current.slice(0, 40), "q", { sealChars: 5000 });
   const m2 = messages(record.current, "q", { sealChars: 5000 });
   assert.deepEqual(m2.slice(0, before.sealed.length + 1), m1.slice(0, before.sealed.length + 1));
-  assert.match(m2.at(-1)!.content, /^Question: q/);
+  assert.match(m2.at(-1)!.content, /^It is now .* UTC\.\nQuestion: q/);
 });
 
 test("a long entry is cut for the model but kept whole in the record", () => {
@@ -115,7 +115,7 @@ test("recall returns entries word for word, drops what is not a label, not in th
   assert.match(g.dropped[0]!.why, /no such entry/);
   assert.deepEqual(r.savant, { inputTokens: 1000, cachedTokens: 900, seconds: r.savant!.seconds });
   const savantCall = calls.find((c) => c.url.endsWith("/chat/completions"))!;
-  assert.equal(savantCall.body.messages.at(-1).content.startsWith("Question: Did the test run break anywhere?"), true);
+  assert.match(savantCall.body.messages.at(-1).content, /^It is now .* UTC\.\nQuestion: Did the test run break anywhere\?/);
   assert.equal(savantCall.body.response_format.json_schema.schema.properties.entries.items.type, "string");
 });
 
@@ -259,4 +259,79 @@ test("an agent that joins late hears what was found before it came: Savant looks
   assert.match(calls.find((c) => c.url.endsWith("/chat/completions"))!.body.messages.at(-1).content, /just started on this work: The report queue keeps growing/);
   assert.deepEqual(await board.inbox("eli"), []);
   assert.equal(savantCalls(), 1, "the look back happens once per focus");
+});
+
+test("the model is shown when an entry was written and what it replies to, and is told the time", () => {
+  const record = new LedgerRecord();
+  record.append({ writer: "ana", kind: "note", text: "the deploy is frozen", at: "2026-12-10T09:15:42.000Z" });
+  const reply = record.append({ writer: "ben", kind: "note", text: "until when?", at: "2026-12-10T09:20:00.000Z", replyTo: "#00001" });
+  assert.equal(reply.re, 1);
+  assert.equal(render(record.get(1)!).split("\n")[0], "[#00001] ana | note | 2026-12-10 09:15");
+  assert.equal(render(reply).split("\n")[0], "[#00002] ben | note | 2026-12-10 09:20 | reply to #00001");
+  const last = messages(record.current, "What was written this morning?", { now: new Date("2026-12-10T15:02:00Z") }).at(-1)!.content;
+  assert.ok(last.startsWith("It is now 2026-12-10 15:02 UTC.\nQuestion: What was written this morning?"));
+  assert.throws(() => record.append({ writer: "cy", kind: "note", text: "x", replyTo: "#00009" }), /no entry/);
+});
+
+test("a thread is the entry it goes back to and every reply, and an entry can be read by its label", () => {
+  const ledger = new SavantLedger();
+  ledger.append({ writer: "ana", kind: "question", text: "who owns the pool config?" });      // 1
+  ledger.append({ writer: "ben", kind: "note", text: "unrelated" });                           // 2
+  ledger.append({ writer: "cy", kind: "note", text: "the platform team", replyTo: 1 });        // 3
+  ledger.append({ writer: "ana", kind: "note", text: "thanks, asking them", replyTo: "#00003" }); // 4
+  ledger.append({ writer: "dee", kind: "note", text: "it was changed on the 9th", replyTo: 1 }); // 5
+  assert.deepEqual(ledger.thread("#00004").map((e) => e.n), [1, 3, 4, 5]);
+  assert.deepEqual(ledger.thread(2).map((e) => e.n), [2]);
+  assert.equal(ledger.get("#00003")!.text, "the platform team");
+  assert.equal(ledger.get("nonsense"), undefined);
+  assert.deepEqual(ledger.thread("#00077"), []);
+});
+
+test("a reply reaches the writer of the entry it replies to, without asking a model", async () => {
+  const { fake, calls } = fakeSubq([], () => 0);
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const board = new Board(ledger, { snap: { apiKey: "k", fetch: fake } });
+  ledger.append({ writer: "ana", kind: "question", text: "who owns the pool config?" });
+  ledger.append({ writer: "cy", kind: "note", text: "the platform team", replyTo: 1 });
+  const items = await board.inbox("ana");
+  assert.deepEqual(items.map((i) => [i.label, i.why, i.entry.writer]), [["#00002", "replies to your entry", "cy"]]);
+  assert.equal(calls.length, 0, "ana has stated no focus, so nothing is asked of any model");
+});
+
+test("a group larger than one request is routed in several, and nobody is left out", async () => {
+  const { fake, calls } = fakeSubq([], (entry, asked) => (/working on this: topic 299$/m.test(asked) || /working on this: topic 7$/m.test(asked) ? 0.9 : 0));
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const board = new Board(ledger, { snap: { apiKey: "k", fetch: fake } });
+  for (let i = 1; i <= 300; i++) board.focus(`agent-${i}`, `topic ${i}`);
+  await board.route();
+  calls.length = 0;
+  ledger.append({ writer: "someone", kind: "result", text: "a result that concerns topics 7 and 299" });
+  await board.route();
+  const requests = calls.filter((c) => c.url.endsWith("/systemone"));
+  assert.equal(requests.length, 3, "300 agents at 120 decisions a request");
+  assert.equal(requests.reduce((n, c) => n + Object.keys(c.body.questions).length, 0), 300);
+  assert.ok(requests.every((c) => Object.keys(c.body.questions).length <= 128));
+  assert.deepEqual(Object.entries(board.status().waiting).filter(([, n]) => n > 0).map(([a]) => a).sort(), ["agent-299", "agent-7"]);
+});
+
+test("routing that a process left unfinished is done again by another, and nothing is delivered twice", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-route-"));
+  const { fake } = fakeSubq([], (entry, asked) => (/working on this: the parser/.test(asked) ? 0.9 : 0));
+  const options = { dir, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } };
+  const first = new Board(new SavantLedger(options), { snap: options.snap });
+  first.focus("ana", "the parser");
+  await first.route();
+  first.ledger.append({ writer: "cy", kind: "result", text: "the parser fails on leap years" });
+  // A process claimed the new entry two minutes ago and died before finishing.
+  const { readFileSync, writeFileSync } = await import("node:fs");
+  const state = JSON.parse(readFileSync(join(dir, "board.json"), "utf8"));
+  writeFileSync(join(dir, "board.json"), JSON.stringify({ ...state, claim: { to: 2, at: Date.now() - 120_000 } }));
+  const second = new Board(new SavantLedger(options), { snap: options.snap });
+  assert.deepEqual(await second.route(), { routed: 1, decisions: 1 });
+  assert.deepEqual((await second.inbox("ana")).map((i) => i.label), ["#00002"]);
+  // A claim that is still fresh is waited for, not repeated.
+  second.ledger.append({ writer: "cy", kind: "result", text: "the parser also fails on DST" });
+  const now = JSON.parse(readFileSync(join(dir, "board.json"), "utf8"));
+  writeFileSync(join(dir, "board.json"), JSON.stringify({ ...now, claim: { to: 3, at: Date.now() } }));
+  assert.deepEqual(await second.route({ waitMs: 300 }), { routed: 0, decisions: 0 });
 });

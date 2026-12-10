@@ -29,12 +29,13 @@ export interface Message { role: "system" | "user"; content: string }
 
 export const SYSTEM = "You are the memory of a group. You point to entries of its record by label. You answer only in the given structure.";
 
-export type ContextOptions = { describe?: string; sealChars?: number; maxEntryChars?: number };
+export type ContextOptions = { describe?: string; sealChars?: number; maxEntryChars?: number; /** The current time, told to the model with the question (default: now). */ now?: Date };
+const clock = (options: ContextOptions) => `It is now ${(options.now ?? new Date()).toISOString().slice(0, 16).replace("T", " ")} UTC.`;
 
 /** The record as messages, the same for recall and for ask. (Savant still keeps a cache per reasoning effort, and the two use different efforts.) */
 function recordMessages(entries: readonly Entry[], options: ContextOptions): Message[] {
   const { sealed, tail } = segments(entries, options.sealChars, options.maxEntryChars);
-  const intro = `${options.describe ?? "This is a record: everything that was written to it, in order."} Each entry starts with its label in square brackets, such as [#00041], then who wrote it and what kind of entry it is.`;
+  const intro = `${options.describe ?? "This is a record: everything that was written to it, in order."} Each entry starts with its label in square brackets, such as [#00041], then who wrote it, what kind of entry it is, when it was written (UTC), and the entry it replies to if it is a reply.`;
   const parts = [...sealed, ...(tail ? [tail] : [])];
   return [
     { role: "system", content: SYSTEM },
@@ -46,7 +47,7 @@ function recordMessages(entries: readonly Entry[], options: ContextOptions): Mes
 export function messages(entries: readonly Entry[], question: string, options: ContextOptions = {}): Message[] {
   return [
     ...recordMessages(entries, options),
-    { role: "user", content: `Question: ${question}\n\nName the entry that answers this, the best one first, at most three. Copy each entry's label exactly as it is written in the record, such as #00041. If no entry in the record answers it, say it was not found and name none.` },
+    { role: "user", content: `${clock(options)}\nQuestion: ${question}\n\nName the entry that answers this, the best one first, at most three. Copy each entry's label exactly as it is written in the record, such as #00041. If no entry in the record answers it, say it was not found and name none.` },
   ];
 }
 
@@ -54,7 +55,7 @@ export function messages(entries: readonly Entry[], question: string, options: C
 export function askMessages(entries: readonly Entry[], question: string, options: ContextOptions = {}): Message[] {
   return [
     ...recordMessages(entries, options),
-    { role: "user", content: `Question: ${question}\n\nAnswer from the record only, as shortly as the question allows. When the answer is a list, give every item that applies and no other; when it is a count, count the entries, do not estimate. Name things as the record names them. Then give the labels of the entries your answer rests on, at most twelve, copied exactly, such as #00041. If the record does not hold enough to answer, say so in the answer and set \`enough\` to false.` },
+    { role: "user", content: `${clock(options)}\nQuestion: ${question}\n\nAnswer from the record only, as shortly as the question allows. When the answer is a list, give every item that applies and no other; when it is a count, count the entries, do not estimate. Name things as the record names them. Then give the labels of the entries your answer rests on, at most twelve, copied exactly, such as #00041. If the record does not hold enough to answer, say so in the answer and set \`enough\` to false.` },
   ];
 }
 
