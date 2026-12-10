@@ -20,6 +20,7 @@ Thirty annual reports (Form 10-K) with numbered paragraphs, one look-up per fili
 
 - Record and question in one message, question changed: 0 cached tokens.
 - Record as its own message, question changed: 120,576 of 120,676 cached at 121K, and 2,690,176 of 2,690,288 at 2.69M.
+- The cache also depends on the reasoning effort: a request at default effort right after one at low effort on the same record read 0 tokens from cache, and each was served from cache when repeated at its own effort.
 - The cache is dropped after some minutes without a request. We saw it gone after gaps of about 8 minutes or more and present after gaps of a few minutes.
 
 ## 3. Savant finds single things, and does not connect them
@@ -97,7 +98,7 @@ The rule fixed beforehand asked that pages with recall beat recall by 3 and do n
 - Pages answer faster and are right less often. What they lost was detail: an agent left out of a list, a count one short.
 - A Sonnet sub-agent that writes a script over the record got all 14.
 
-So the ledger does not get a page layer. What it does get from this test is a second kind of question: one that needs the whole record, answered by Savant directly.
+So the ledger does not get a page layer. What it does get from this test is a second call, `ask`: a question that needs the whole record, answered by Savant directly and marked as its reading. Run live on a 300K-token record of 16 agents, it named the 8 agents of one task and the 7 agents that had submitted, both exactly, in 15 and 43 seconds.
 
 ## What we take from it
 

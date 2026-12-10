@@ -2,7 +2,7 @@
 
 A shared memory for agents that keeps everything and can be asked for places.
 
-Agents append every action, result and note to one record. Any of them can ask it a question, such as "has anyone already tried this, and what came back?". [SubQ Savant](https://subq.ai/subq-savant) holds the whole record in a cached request and answers with entry labels. Code returns those entries word for word, with who wrote them. No index, no embeddings, no summaries, and no model writes any part of an answer.
+Agents append every action, result and note to one record. Any of them can ask it where something is, such as "has anyone already tried this, and what came back?", or ask about the record as a whole, such as "which agents have handed in their work?". [SubQ Savant](https://subq.ai/subq-savant) holds the whole record in a cached request and answers with entry labels. Code returns those entries word for word, with who wrote them. No index, no embeddings, no summaries, and no model writes any part of an answer.
 
 ```
  agents (any model)                    the ledger                        SubQ
@@ -19,6 +19,18 @@ Agents append every action, result and note to one record. Any of them can ask i
  entries, word      ◄──  4. Code drops entries under the bar and
  for word                   returns the rest as they were written
 ```
+
+## Two questions
+
+| | `recall` | `ask` |
+|---|---|---|
+| For | Where is this? | Which ones, how many, what happened overall? |
+| Savant returns | Labels of up to three entries | An answer in its own words, and the labels it relied on |
+| You get | The entries, word for word, checked by Snap | Savant's reading, marked as such, with those entries |
+| Time at 300K to 400K tokens | About 12 s | About 15 to 45 s |
+| In our tests | 20 of 20 | 12 of 14 exactly right |
+
+`recall` never lets a model write the answer. `ask` does: use it for questions that three entries cannot answer, and check its answer against the entries it names when it matters. In our test its two wrong answers (a count of 6 for 8, one agent too many in a list) looked as sure as the right ones.
 
 ## Why
 
@@ -49,6 +61,9 @@ ledger.append({ writer: "agent-03", kind: "result", text: "pytest: 2 failed, tes
 
 const r = await ledger.recall("Did anyone run the date tests, and what failed?");
 for (const e of r.entries) console.log(e.label, e.entry.writer, e.entry.text);   // #00001 agent-03 pytest: 2 failed, ...
+
+const a = await ledger.ask("Which agents have run the date tests so far?");
+console.log(a.answer, a.restsOn.map((e) => e.label));                              // Savant's reading, and what it rests on
 ```
 
 From the command line:
@@ -56,6 +71,7 @@ From the command line:
 ```bash
 npm run cli -- append agent-03 result "pytest: 2 failed, test_dates.py::test_leap_year"
 npm run cli -- recall "Did anyone run the date tests, and what failed?"
+npm run cli -- ask "Which agents have run the date tests so far?"
 npm run cli -- measure      # plant known notes in a copy of your record and report recall, time and cost
 ```
 
@@ -65,7 +81,7 @@ As an MCP server, so any agent can use the same record (after `npm run build`):
 { "mcpServers": { "ledger": { "command": "node", "args": ["/path/to/savant-ledger/dist/mcp.js"], "env": { "SUBQ_API_KEY": "...", "SAVANT_LEDGER_DIR": "/path/to/ledgers/team" } } } }
 ```
 
-It gives the agent three tools: `ledger_append`, `ledger_recall` and `ledger_stats`.
+It gives the agent four tools: `ledger_append`, `ledger_recall`, `ledger_ask` and `ledger_stats`.
 
 A group of agents replayed from public traces, with questions asked while the record grows:
 
@@ -85,7 +101,9 @@ Every rule in this package comes from a test. The full account, including the id
 | A scheduler queues requests | Tokens read from cache count against the per-minute limit. Eight requests of 350K tokens at once were refused; four were not. |
 | A volume closes at 400K tokens | Recall from cache took about 12 s at 394K tokens, 26 s at 1M and 36 s at 2M, and was slightly less accurate at the larger sizes. |
 | Snap checks every named entry | It gave every garbled or unrelated entry a probability near 0. |
-| Savant is never asked to connect entries | Asked to find pairs of related passages across 3.18M tokens, it found 1 of 10. Single look-ups at 2.69M tokens: 146 of 150. |
+| `recall` never asks Savant to connect entries | Asked to find pairs of related passages across 3.18M tokens, it found 1 of 10. Single look-ups at 2.69M tokens: 146 of 150. |
+| `ask` reads the whole volume, and a volume stays under 400K tokens | On a 394K-token record Savant answered 12 of 14 questions that need many entries combined. From three recalled entries: 1 of 14. From pages written in a background pass: 9 of 14. |
+| `warm()` reads the record once for recall and once for ask | Savant keeps one cache per reasoning effort: an ask right after a recall on the same record read 0 tokens from cache. |
 
 Recall on a 394K-token record of 48 public agent traces, 24 questions worded differently from the entries:
 
@@ -101,7 +119,8 @@ Recall on a 394K-token record of 48 public agent traces, 24 questions worded dif
 We would rather you know this before you build on it.
 
 - **It does not recall better than a capable agent that searches.** In our test a Sonnet sub-agent with file search matched it at 394K, 1M and 2M tokens. Choose the ledger for what it does not need (an index, a memory pipeline, a search loop per question) and for what it returns (exact entries with their writer), not for accuracy that search lacks.
-- **It does not connect things.** It answers "where is this?", not "what contradicts what?".
+- **`ask` is a model's reading.** It was exactly right on 12 of 14 questions in one test on one record, and a Sonnet sub-agent that wrote a script over the same record was right on all 14. It reads only the current volume.
+- **It does not discover connections.** Neither call answers "what contradicts what?" across a large record.
 - **It is not instant.** A recall takes about 10 to 30 seconds.
 - **The gate is a filter, not a proof.** It lets through entries that are close but wrong.
 - **The cache expires** after some minutes without a request. The next recall then reads the whole record at the full input price and takes about half a minute at 300K tokens. `ledger.warm()` reads it once.
@@ -116,9 +135,10 @@ We would rather you know this before you build on it.
 | `src/savant.ts` | Savant, asked to point |
 | `src/snap.ts` | Snap as gate and as scan of closed volumes |
 | `src/scheduler.ts` | Savant's limits, as measured |
-| `src/ledger.ts` | `append`, `recall`, `warm`, `stats` |
+| `src/ledger.ts` | `append`, `recall`, `ask`, `warm`, `stats` |
 | `src/measure.ts` | Plant known notes and report recall, time and cost |
 | `src/mcp.ts`, `src/cli.ts` | The MCP server and the command line |
 | `examples/replay-swarm.ts` | A group of agents replayed from public traces |
+| `experiments/dream` | The test of pages written in a background pass, which `ask` came out of |
 
 MIT licence.

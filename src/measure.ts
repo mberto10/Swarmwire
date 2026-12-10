@@ -71,7 +71,7 @@ export async function measure(entries: readonly Entry[], options: LedgerOptions 
   const all = copy.record.current;
   const stats = copy.stats();
   options.log?.(`${stats.entries} entries, about ${stats.currentTokens} tokens; reading the record once`);
-  await copy.warm();
+  await copy.warm("recall");
   const questions = [...PLANTS.map((p, i) => ({ ask: p.ask, n: planted.get(i)! as number | null })), ...ABSENT.map((ask) => ({ ask, n: null as number | null }))];
   const rows: Measured["rows"] = [];
   let cached = 0, input = 0;

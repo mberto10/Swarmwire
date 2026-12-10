@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // savant-ledger append <writer> <kind> <text...>   add an entry
 // savant-ledger recall <question...>               the entries that answer a question
+// savant-ledger ask <question...>                  Savant's answer to a question that needs many entries read together
 // savant-ledger stats                              how large the record is
 // savant-ledger measure                            plant known notes in a copy and report recall, time and cost
 // The record is kept in --dir (default ./ledgers/default). SUBQ_API_KEY is read from the environment or ./.env.
@@ -24,6 +25,12 @@ if (command === "append" && rest.length >= 3) {
   for (const e of r.entries) console.log(`${e.label}  ${e.entry.writer} | ${e.entry.kind}${e.probability === null ? "" : `  (gate ${e.probability.toFixed(2)})`}\n${e.entry.text}\n`);
   for (const d of r.dropped) console.log(`dropped ${d.label}: ${d.why}`);
   if (r.savant) console.log(`${r.seconds.toFixed(1)} s; Savant read ${r.savant.inputTokens} tokens, ${r.savant.cachedTokens} from cache`);
+} else if (command === "ask" && rest.length) {
+  const r = await ledger.ask(rest.join(" "));
+  console.log(`${r.answer}\n\nThis is Savant's reading of the record, not a quote from it.${r.enough ? "" : " Savant says the record does not hold enough to answer."}`);
+  if (r.restsOn.length) console.log(`It rests on: ${r.restsOn.map((e) => e.label).join(", ")}`);
+  if (r.entriesNotRead) console.log(`${r.entriesNotRead} entries in closed volumes were not read.`);
+  console.log(`${r.savant.seconds.toFixed(1)} s; Savant read ${r.savant.inputTokens} tokens, ${r.savant.cachedTokens} from cache`);
 } else if (command === "stats") {
   console.log(JSON.stringify(ledger.stats(), null, 2));
 } else if (command === "measure") {
@@ -31,6 +38,6 @@ if (command === "append" && rest.length >= 3) {
   const { rows: _rows, ...summary } = m;
   console.log(JSON.stringify(summary, null, 2));
 } else {
-  console.log("savant-ledger append <writer> <kind> <text...> | recall <question...> | stats | measure   [--dir <folder>]");
+  console.log("savant-ledger append <writer> <kind> <text...> | recall <question...> | ask <question...> | stats | measure   [--dir <folder>]");
   process.exitCode = command ? 1 : 0;
 }

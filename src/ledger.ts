@@ -5,9 +5,9 @@
 //     2. Volumes Savant no longer holds are scanned by Snap.
 //     3. Snap gives each named entry the probability that it answers the question; entries under the bar are dropped.
 //     4. Code returns the entries that are left, as they were written. No model writes any part of the answer.
-import { CHARS_PER_TOKEN, estimateTokens, messages } from "./context.ts";
+import { askMessages, CHARS_PER_TOKEN, estimateTokens, messages } from "./context.ts";
 import { label, LedgerRecord, render, type Entry, type NewEntry } from "./record.ts";
-import { point, type SavantOptions } from "./savant.ts";
+import { point, read, type SavantOptions } from "./savant.ts";
 import { Scheduler, type Limits } from "./scheduler.ts";
 import { gate, scan, type SnapOptions } from "./snap.ts";
 
@@ -47,6 +47,22 @@ export interface Recall {
   savant?: { inputTokens: number; cachedTokens: number; seconds: number };
   scannedVolumes: number;
   seconds: number;
+}
+
+/** Savant's reading of the record. Unlike a recall, the answer is a model's words, not the record's. */
+export interface Reading {
+  question: string;
+  /** Savant's answer. Treat it as a reading to check, not as a quote: in our test 12 of 14 such answers were exactly right, and the two wrong ones looked just as sure. */
+  answer: string;
+  /** False when Savant says the record does not hold enough to answer. */
+  enough: boolean;
+  /** The entries Savant says the answer rests on, as they were written. */
+  restsOn: { label: string; entry: Entry }[];
+  /** Labels Savant gave that are not entries of the volume it read. */
+  dropped: string[];
+  /** Entries in closed volumes, which Savant did not read for this answer. */
+  entriesNotRead: number;
+  savant: { inputTokens: number; cachedTokens: number; seconds: number };
 }
 
 export class SavantLedger {
@@ -107,13 +123,38 @@ export class SavantLedger {
     return out;
   }
 
-  /** Read the current volume once so that it is in Savant's cache (the cache is dropped after some minutes without a request). */
-  async warm(): Promise<{ inputTokens: number; cachedTokens: number; seconds: number } | null> {
+  /**
+   * Ask a question that needs many entries read together: which agents, how many, what happened overall.
+   * Savant reads the whole current volume and answers in its own words, naming the entries it relied on.
+   * Use recall when you want the entries themselves.
+   */
+  async ask(question: string): Promise<Reading> {
     const current = this.record.current;
-    if (!current.length) return null;
-    const msgs = messages(current, "Which entry is the first of the record?", this.options);
-    const p = await this.scheduler.run(estimateTokens(msgs), () => point(msgs, this.options.savant));
-    return { inputTokens: p.inputTokens, cachedTokens: p.cachedTokens, seconds: p.seconds };
+    const notRead = this.record.size - current.length;
+    if (!current.length) return { question, answer: "The record is empty.", enough: false, restsOn: [], dropped: [], entriesNotRead: notRead, savant: { inputTokens: 0, cachedTokens: 0, seconds: 0 } };
+    const msgs = askMessages(current, question, this.options);
+    const r = await this.scheduler.run(estimateTokens(msgs), () => read(msgs, this.options.savant));
+    const restsOn: Reading["restsOn"] = [];
+    const dropped = [...r.unreadable];
+    for (const n of r.named) {
+      const entry = current[n - current[0]!.n];
+      if (entry && entry.n === n) restsOn.push({ label: label(n), entry }); else dropped.push(label(n));
+    }
+    return { question, answer: r.answer, enough: r.enough, restsOn, dropped, entriesNotRead: notRead, savant: { inputTokens: r.inputTokens, cachedTokens: r.cachedTokens, seconds: r.seconds } };
+  }
+
+  /**
+   * Read the current volume so that it is in Savant's cache (the cache is dropped after some minutes without a
+   * request). Savant keeps one cache per reasoning effort, and recall and ask use different efforts, so each is
+   * warmed by its own read; pass "recall" or "ask" to warm only one.
+   */
+  async warm(which: "both" | "recall" | "ask" = "both"): Promise<{ inputTokens: number; cachedTokens: number; seconds: number }[]> {
+    const current = this.record.current;
+    if (!current.length) return [];
+    const out = [];
+    if (which !== "ask") { const msgs = messages(current, "Which entry is the first of the record?", this.options); const p = await this.scheduler.run(estimateTokens(msgs), () => point(msgs, this.options.savant)); out.push({ inputTokens: p.inputTokens, cachedTokens: p.cachedTokens, seconds: p.seconds }); }
+    if (which !== "recall") { const msgs = askMessages(current, "Which entry is the first of the record?", this.options); const r = await this.scheduler.run(estimateTokens(msgs), () => read(msgs, this.options.savant)); out.push({ inputTokens: r.inputTokens, cachedTokens: r.cachedTokens, seconds: r.seconds }); }
+    return out;
   }
 
   stats(): { entries: number; volumes: number; currentEntries: number; currentTokens: number; volumeTokens: number } {

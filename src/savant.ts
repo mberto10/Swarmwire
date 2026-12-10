@@ -20,10 +20,12 @@ const SCHEMA = { type: "object", additionalProperties: false, required: ["found"
 
 export class SavantError extends Error { constructor(message: string, readonly status = 0) { super(message); this.name = "SavantError"; } }
 
-/** Ask Savant; an empty answer, a refusal for load (429) or a server error is tried again, up to three times. */
-export async function point(msgs: readonly Message[], options: SavantOptions = {}): Promise<Pointed> {
+interface Raw { out: any; inputTokens: number; cachedTokens: number; outputTokens: number; seconds: number }
+
+/** One request in a fixed structure. An empty answer, a refusal for load (429) or a server error is tried again, up to three times. */
+async function structured(msgs: readonly Message[], name: string, schema: unknown, effort: "low" | "high" | "max", options: SavantOptions): Promise<Raw> {
   for (let attempt = 0; ; attempt++) {
-    try { return await pointOnce(msgs, options); }
+    try { return await once(msgs, name, schema, effort, options); }
     catch (e) {
       const again = e instanceof SavantError && (e.status === 429 || e.status >= 500 || e.status === -1);
       if (!again || attempt >= 2) throw e;
@@ -32,7 +34,7 @@ export async function point(msgs: readonly Message[], options: SavantOptions = {
   }
 }
 
-async function pointOnce(msgs: readonly Message[], options: SavantOptions): Promise<Pointed> {
+async function once(msgs: readonly Message[], name: string, schema: unknown, effort: "low" | "high" | "max", options: SavantOptions): Promise<Raw> {
   const key = options.apiKey ?? process.env.SUBQ_API_KEY;
   if (!key) throw new SavantError("SUBQ_API_KEY is not set.");
   const t0 = Date.now();
@@ -40,7 +42,7 @@ async function pointOnce(msgs: readonly Message[], options: SavantOptions): Prom
   const res = await (options.fetch ?? fetch)(`${options.baseUrl ?? "https://api.subq.ai/v1"}/chat/completions`, {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: options.model ?? "subq-savant-1.4", reasoning_effort: options.effort ?? "low", stream: true, stream_options: { include_usage: true }, messages: msgs, response_format: { type: "json_schema", json_schema: { name: "recall", strict: true, schema: SCHEMA } } }),
+    body: JSON.stringify({ model: options.model ?? "subq-savant-1.4", reasoning_effort: effort, stream: true, stream_options: { include_usage: true }, messages: msgs, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } } }),
     signal: AbortSignal.timeout(options.timeoutMs ?? 20 * 60_000),
   });
   if (!res.ok || !res.body) throw new SavantError(`Savant answered ${res.status}: ${(await res.text()).slice(0, 300)}`, res.status);
@@ -66,13 +68,46 @@ async function pointOnce(msgs: readonly Message[], options: SavantOptions): Prom
     }
   }
   if (!content.trim()) throw new SavantError(`Savant returned no answer (finish: ${String(finish)}, ${usage?.completion_tokens ?? "?"} tokens generated).`, -1);
-  let out: { found?: boolean; entries?: unknown[] };
+  let out: unknown;
   try { out = JSON.parse(content); } catch { throw new SavantError(`Savant's answer is not in the structure: ${content.slice(0, 200)}`); }
+  return { out, inputTokens: usage?.prompt_tokens ?? 0, cachedTokens: usage?.prompt_tokens_details?.cached_tokens ?? 0, outputTokens: usage?.completion_tokens ?? 0, seconds: (Date.now() - t0) / 1000 };
+}
+
+function labels(list: unknown, most: number): { named: number[]; unreadable: string[] } {
   const named: number[] = [], unreadable: string[] = [];
-  // When Savant says nothing was found, whatever it put in the list (often the words "not found") names nothing.
-  for (const x of (out.found === false || !Array.isArray(out.entries) ? [] : out.entries).slice(0, 3)) {
+  for (const x of (Array.isArray(list) ? list : []).slice(0, most)) {
     const n = parseLabel(x);
     if (n === null) unreadable.push(String(x)); else if (!named.includes(n)) named.push(n);
   }
-  return { found: out.found === true && named.length > 0, named, unreadable, inputTokens: usage?.prompt_tokens ?? 0, cachedTokens: usage?.prompt_tokens_details?.cached_tokens ?? 0, outputTokens: usage?.completion_tokens ?? 0, seconds: (Date.now() - t0) / 1000 };
+  return { named, unreadable };
+}
+
+/** Ask Savant where something is: labels only. */
+export async function point(msgs: readonly Message[], options: SavantOptions = {}): Promise<Pointed> {
+  const r = await structured(msgs, "recall", SCHEMA, options.effort ?? "low", options);
+  // When Savant says nothing was found, whatever it put in the list (often the words "not found") names nothing.
+  const { named, unreadable } = labels(r.out.found === false ? [] : r.out.entries, 3);
+  return { found: r.out.found === true && named.length > 0, named, unreadable, inputTokens: r.inputTokens, cachedTokens: r.cachedTokens, outputTokens: r.outputTokens, seconds: r.seconds };
+}
+
+export interface Read {
+  /** Savant's own words. Not a quote from the record. */
+  answer: string;
+  /** Whether Savant says the record holds enough to answer. */
+  enough: boolean;
+  /** The entries Savant says its answer rests on. */
+  named: number[];
+  unreadable: string[];
+  inputTokens: number;
+  cachedTokens: number;
+  outputTokens: number;
+  seconds: number;
+}
+const READ_SCHEMA = { type: "object", additionalProperties: false, required: ["enough", "answer", "entries"], properties: { enough: { type: "boolean" }, answer: { type: "string" }, entries: { type: "array", items: { type: "string" } } } };
+
+/** Ask Savant a question that needs many entries read together. It answers in its own words and names what it relied on. */
+export async function read(msgs: readonly Message[], options: SavantOptions = {}): Promise<Read> {
+  const r = await structured(msgs, "reading", READ_SCHEMA, options.effort ?? "high", options);
+  const { named, unreadable } = labels(r.out.entries, 12);
+  return { answer: String(r.out.answer ?? "").trim(), enough: r.out.enough === true, named, unreadable, inputTokens: r.inputTokens, cachedTokens: r.cachedTokens, outputTokens: r.outputTokens, seconds: r.seconds };
 }

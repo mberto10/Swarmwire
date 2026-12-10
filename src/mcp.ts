@@ -32,6 +32,15 @@ server.registerTool("ledger_recall", {
   return { content: [{ type: "text", text }] };
 });
 
+server.registerTool("ledger_ask", {
+  description: "Ask the shared record a question that needs many entries read together: which agents did something, how many, what has happened on a task so far. A model reads the whole record and answers in its own words, with the entries it relied on. The answer is a reading, not a quote: check it against the entries when it matters. For finding one thing, use ledger_recall. It takes about 30 to 60 seconds.",
+  inputSchema: { question: z.string().describe("What you want to know about the record as a whole") },
+}, async ({ question }) => {
+  const r = await ledger.ask(question);
+  const text = `${r.answer}\n\n(A model's reading of the record, not a quote from it.${r.enough ? "" : " The model says the record does not hold enough to answer."}${r.entriesNotRead ? ` ${r.entriesNotRead} older entries were not read.` : ""})${r.restsOn.length ? `\n\nIt rests on:\n${r.restsOn.map((e) => `${e.label} | ${e.entry.writer} | ${e.entry.kind}: ${e.entry.text.replace(/\s+/g, " ").slice(0, 200)}`).join("\n")}` : ""}`;
+  return { content: [{ type: "text", text }] };
+});
+
 server.registerTool("ledger_stats", { description: "How many entries the shared record holds.", inputSchema: {} }, async () => ({ content: [{ type: "text", text: JSON.stringify(ledger.stats()) }] }));
 
 await server.connect(new StdioServerTransport());

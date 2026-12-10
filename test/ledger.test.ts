@@ -80,7 +80,8 @@ function fakeSubq(named: string[], fits: (entryText: string) => number, picks: R
     const body = JSON.parse(init.body);
     calls.push({ url, body });
     if (url.endsWith("/chat/completions")) {
-      const content = JSON.stringify({ found: named.length > 0, entries: named });
+      const reading = !!body.response_format.json_schema.schema.properties.answer;
+      const content = JSON.stringify(reading ? { enough: true, answer: "Two agents: A1 and A2.", entries: named } : { found: named.length > 0, entries: named });
       const sse = `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 1000, completion_tokens: 20, prompt_tokens_details: { cached_tokens: 900 } } })}\n\ndata: [DONE]\n\n`;
       return new Response(sse, { status: 200 });
     }
@@ -142,4 +143,32 @@ test("word search finds an entry by its words and misses a paraphrase", () => {
   const entries = [{ n: 1, text: "The spare key of the server room is in the lower drawer." }, { n: 2, text: "Lunch is at noon on Fridays." }];
   assert.equal(wordSearch(entries, "where is the spare key of the server room"), 1);
   assert.equal(wordSearch(entries, "second opener, machine hall"), null);
+});
+
+test("ask returns Savant's own answer, marked as a reading, with the entries it rests on", async () => {
+  const { fake, calls } = fakeSubq(["#00001", "#00003", "#00042", "all of them"], () => 1);
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  ledger.append({ writer: "A1", kind: "action", text: "ran the tests" });
+  ledger.append({ writer: "A1", kind: "result", text: "the tests failed" });
+  ledger.append({ writer: "A2", kind: "action", text: "ran the tests again" });
+  const r = await ledger.ask("How many agents ran the tests?");
+  assert.equal(r.answer, "Two agents: A1 and A2.");
+  assert.equal(r.enough, true);
+  assert.deepEqual(r.restsOn.map((e) => [e.label, e.entry.writer]), [["#00001", "A1"], ["#00003", "A2"]]);
+  assert.deepEqual(r.dropped.sort(), ["#00042", "all of them"]);
+  assert.equal(r.entriesNotRead, 0);
+  const call = calls.find((c) => c.url.endsWith("/chat/completions"))!;
+  assert.equal(call.body.reasoning_effort, "high");
+  assert.equal(calls.filter((c) => c.url.endsWith("/systemone")).length, 0, "the gate is for recalled entries, not for a reading");
+  // The record messages are the same as in a recall; only the effort and the last message differ.
+  await ledger.recall("where did the tests fail?");
+  const recall = calls.filter((c) => c.url.endsWith("/chat/completions"))[1]!;
+  assert.deepEqual(recall.body.messages.slice(0, -1), call.body.messages.slice(0, -1));
+});
+
+test("ask on an empty record says so without asking Savant", async () => {
+  const { fake, calls } = fakeSubq([], () => 1);
+  const r = await new SavantLedger({ savant: { apiKey: "k", fetch: fake } }).ask("anything?");
+  assert.equal(r.enough, false);
+  assert.equal(calls.length, 0);
 });
