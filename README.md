@@ -1,0 +1,124 @@
+# Savant Ledger
+
+A shared memory for agents that keeps everything and can be asked for places.
+
+Agents append every action, result and note to one record. Any of them can ask it a question, such as "has anyone already tried this, and what came back?". [SubQ Savant](https://subq.ai/subq-savant) holds the whole record in a cached request and answers with entry labels. Code returns those entries word for word, with who wrote them. No index, no embeddings, no summaries, and no model writes any part of an answer.
+
+```
+ agents (any model)                    the ledger                        SubQ
+ ─────────────────          ───────────────────────────────           ──────────
+ append(entry)      ──►  1. Record: the entry gets a label (#00971)
+                            and is never changed
+
+ recall(question)   ──►  2. Savant reads the record (from cache)   ──►  Savant
+                            ◄── labels only: #00971, #01204        ◄──
+
+                         3. Gate: does this entry answer it?       ──►  Snap
+                            ◄── a probability per entry            ◄──
+
+ entries, word      ◄──  4. Code drops entries under the bar and
+ for word                   returns the rest as they were written
+```
+
+## Why
+
+Agents working together repeat each other's work and contradict each other, because each sees only its own history. The usual fixes lose information: an orchestrator passes on short messages, and a memory system extracts facts and so decides at write time what later questions will not need. The ledger keeps the raw record and makes it askable. A question nobody anticipated can still be answered, and every answer has an address: a label, a writer, the exact text.
+
+## How Savant is used
+
+Savant's 4M-token window and its cheap cached input ($0.01 per million tokens) are what make this pattern possible: the whole record is sent with every question, and only the newest entries are read anew.
+
+- **The record is the prompt.** It is cut into segments that never change once full, each a message of its own. Savant serves the start of a request from its cache only when that start is made of whole messages it has seen, so an append changes only the last record message.
+- **Savant only points.** It returns labels as text in a fixed structure. Code checks that each label exists and returns the entry.
+- **Snap, SubQ's decision model, checks and scans.** It gives each named entry the probability that it answers the question. It also searches closed volumes: one request per 200 entries, up to 128 questions at once, no cache needed.
+
+## Quick start
+
+```bash
+npm install
+cp .env.example .env        # put your SUBQ_API_KEY in it
+npm test                    # no key needed
+```
+
+```ts
+import { SavantLedger } from "savant-ledger";
+
+const ledger = new SavantLedger({ dir: "./ledgers/team", describe: "This is the record of a group of coding agents: every action and every result, in order." });
+
+ledger.append({ writer: "agent-03", kind: "result", text: "pytest: 2 failed, test_dates.py::test_leap_year, test_dates.py::test_dst" });
+
+const r = await ledger.recall("Did anyone run the date tests, and what failed?");
+for (const e of r.entries) console.log(e.label, e.entry.writer, e.entry.text);   // #00001 agent-03 pytest: 2 failed, ...
+```
+
+From the command line:
+
+```bash
+npm run cli -- append agent-03 result "pytest: 2 failed, test_dates.py::test_leap_year"
+npm run cli -- recall "Did anyone run the date tests, and what failed?"
+npm run cli -- measure      # plant known notes in a copy of your record and report recall, time and cost
+```
+
+As an MCP server, so any agent can use the same record (after `npm run build`):
+
+```json
+{ "mcpServers": { "ledger": { "command": "node", "args": ["/path/to/savant-ledger/dist/mcp.js"], "env": { "SUBQ_API_KEY": "...", "SAVANT_LEDGER_DIR": "/path/to/ledgers/team" } } } }
+```
+
+It gives the agent three tools: `ledger_append`, `ledger_recall` and `ledger_stats`.
+
+A group of agents replayed from public traces, with questions asked while the record grows:
+
+```bash
+node --import tsx examples/replay-swarm.ts --agents 16 --ask
+```
+
+## What we measured
+
+Every rule in this package comes from a test. The full account, including the ideas that failed, is in [docs/findings.md](docs/findings.md).
+
+| Rule in the code | What the test showed |
+|---|---|
+| The record is sent as separate messages, question last | With record and question in one message, a changed question got 0 cached tokens. Split, 2,690,176 of 2,690,288 were cached. |
+| Appends only add messages | The cache held through every append: over 99% of input tokens from cache on a record growing from 290K to 300K tokens. |
+| Labels are returned as text | Asked for entry numbers as integers, Savant returned "9, 71" for 971 and "10191" for 1091. Asked to copy "#00971", it did. Right answers rose from 16 to 20 of 20. |
+| A scheduler queues requests | Tokens read from cache count against the per-minute limit. Eight requests of 350K tokens at once were refused; four were not. |
+| A volume closes at 400K tokens | Recall from cache took about 12 s at 394K tokens, 26 s at 1M and 36 s at 2M, and was slightly less accurate at the larger sizes. |
+| Snap checks every named entry | It gave every garbled or unrelated entry a probability near 0. |
+| Savant is never asked to connect entries | Asked to find pairs of related passages across 3.18M tokens, it found 1 of 10. Single look-ups at 2.69M tokens: 146 of 150. |
+
+Recall on a 394K-token record of 48 public agent traces, 24 questions worded differently from the entries:
+
+| | Right, of 20 with an answer | Named an entry where none exists, of 4 | Time |
+|---|---|---|---|
+| Savant Ledger | 20 | 0 | 12.6 s a question (median) |
+| A Sonnet sub-agent searching the record as a file | 20 | 0 | 149 s for all 24 |
+
+`measure` on a 300K-token record: 11 of 12 planted notes found, none invented on 3 questions without an answer, 11 s a question, $0.045 of input for all 15 questions. Word search (BM25) on the same questions: 1 of 12.
+
+## What it is not
+
+We would rather you know this before you build on it.
+
+- **It does not recall better than a capable agent that searches.** In our test a Sonnet sub-agent with file search matched it at 394K, 1M and 2M tokens. Choose the ledger for what it does not need (an index, a memory pipeline, a search loop per question) and for what it returns (exact entries with their writer), not for accuracy that search lacks.
+- **It does not connect things.** It answers "where is this?", not "what contradicts what?".
+- **It is not instant.** A recall takes about 10 to 30 seconds.
+- **The gate is a filter, not a proof.** It lets through entries that are close but wrong.
+- **The cache expires** after some minutes without a request. The next recall then reads the whole record at the full input price and takes about half a minute at 300K tokens. `ledger.warm()` reads it once.
+- **Many agents asking a large record at once will queue.** At 400K tokens, about four recalls fit at once and about eleven in a minute.
+
+## Layout
+
+| File | What it holds |
+|---|---|
+| `src/record.ts` | The append-only record, its labels and volumes |
+| `src/context.ts` | The request: sealed segments, the newest entries, the question |
+| `src/savant.ts` | Savant, asked to point |
+| `src/snap.ts` | Snap as gate and as scan of closed volumes |
+| `src/scheduler.ts` | Savant's limits, as measured |
+| `src/ledger.ts` | `append`, `recall`, `warm`, `stats` |
+| `src/measure.ts` | Plant known notes and report recall, time and cost |
+| `src/mcp.ts`, `src/cli.ts` | The MCP server and the command line |
+| `examples/replay-swarm.ts` | A group of agents replayed from public traces |
+
+MIT licence.

@@ -1,0 +1,122 @@
+// The ledger: append entries, ask it for places, get the entries back word for word.
+//
+//   recall(question)
+//     1. Savant reads the current volume (from its cache, but for the newest entries) and names up to three labels.
+//     2. Volumes Savant no longer holds are scanned by Snap.
+//     3. Snap gives each named entry the probability that it answers the question; entries under the bar are dropped.
+//     4. Code returns the entries that are left, as they were written. No model writes any part of the answer.
+import { CHARS_PER_TOKEN, estimateTokens, messages } from "./context.ts";
+import { label, LedgerRecord, render, type Entry, type NewEntry } from "./record.ts";
+import { point, type SavantOptions } from "./savant.ts";
+import { Scheduler, type Limits } from "./scheduler.ts";
+import { gate, scan, type SnapOptions } from "./snap.ts";
+
+export interface LedgerOptions {
+  /** Where the record is kept. Without it the record lives in memory only. */
+  dir?: string;
+  /** One sentence telling Savant what the record is, such as "This is the record of a group of coding agents: every action and every result, in order." */
+  describe?: string;
+  /** A volume is closed when it passes this many tokens (default 400,000: above it recall gets slower and slightly worse). */
+  volumeTokens?: number;
+  /** Entries whose probability of answering the question is below this are dropped (default 0.3). false: no gate. */
+  gateAt?: number | false;
+  /** Search closed volumes with Snap (default true). */
+  scanOlder?: boolean;
+  sealChars?: number;
+  maxEntryChars?: number;
+  savant?: SavantOptions;
+  snap?: SnapOptions;
+  limits?: Limits;
+}
+
+export interface Recalled {
+  label: string;
+  entry: Entry;
+  /** The gate's probability that this entry answers the question; null when the gate is off. */
+  probability: number | null;
+  /** Who named it: Savant on the current volume, or Snap's scan of a closed one. */
+  from: "savant" | "scan";
+}
+export interface Recall {
+  question: string;
+  found: boolean;
+  entries: Recalled[];
+  /** What was named and not returned, with the reason. */
+  dropped: { label: string; from: "savant" | "scan"; why: string }[];
+  /** How Savant's request went; absent when the current volume is empty. */
+  savant?: { inputTokens: number; cachedTokens: number; seconds: number };
+  scannedVolumes: number;
+  seconds: number;
+}
+
+export class SavantLedger {
+  readonly record: LedgerRecord;
+  private readonly scheduler: Scheduler;
+  private currentChars = 0;
+
+  constructor(private readonly options: LedgerOptions = {}) {
+    this.record = new LedgerRecord(options.dir);
+    this.scheduler = new Scheduler(options.limits);
+    this.currentChars = this.record.current.reduce((n, e) => n + render(e, options.maxEntryChars).length + 2, 0);
+  }
+
+  /** Append an entry. It gets the next number; nothing already written changes. */
+  append(input: NewEntry): Entry {
+    if (this.currentChars / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? 400_000)) { this.record.startVolume(); this.currentChars = 0; }
+    const e = this.record.append(input);
+    this.currentChars += render(e, this.options.maxEntryChars).length + 2;
+    return e;
+  }
+
+  /** Ask the record for the entries that answer a question. */
+  async recall(question: string): Promise<Recall> {
+    const t0 = Date.now();
+    const out: Recall = { question, found: false, entries: [], dropped: [], scannedVolumes: 0, seconds: 0 };
+    const candidates: { entry: Entry; from: "savant" | "scan" }[] = [];
+    const current = this.record.current;
+    const older = this.options.scanOlder === false ? [] : this.record.older.filter((v) => v.length);
+
+    const [pointed, scanned] = await Promise.all([
+      current.length ? (async () => { const msgs = messages(current, question, this.options); return this.scheduler.run(estimateTokens(msgs), () => point(msgs, this.options.savant)); })() : null,
+      Promise.all(older.map((v) => scan([question], v, this.options.snap))),
+    ]);
+    if (pointed) {
+      out.savant = { inputTokens: pointed.inputTokens, cachedTokens: pointed.cachedTokens, seconds: pointed.seconds };
+      for (const x of pointed.unreadable) out.dropped.push({ label: x, from: "savant", why: "not a label" });
+      for (const n of pointed.named) {
+        const entry = current[n - current[0]!.n];
+        if (entry && entry.n === n) candidates.push({ entry, from: "savant" });
+        else out.dropped.push({ label: label(n), from: "savant", why: "no such entry in the volume Savant read" });
+      }
+    }
+    out.scannedVolumes = older.length;
+    for (const c of scanned.flatMap((s) => s[0] ?? []).sort((a, b) => b.probability - a.probability).slice(0, 3)) {
+      const entry = this.record.get(c.n);
+      if (entry) candidates.push({ entry, from: "scan" });
+    }
+
+    const bar = this.options.gateAt ?? 0.3;
+    const probabilities = bar === false || !candidates.length ? null : await gate(question, candidates.map((c) => c.entry), this.options.snap);
+    candidates.forEach((c, i) => {
+      const p = probabilities ? probabilities[i]! : null;
+      if (p !== null && bar !== false && p < bar) out.dropped.push({ label: label(c.entry.n), from: c.from, why: `the gate gave it ${p.toFixed(2)}, under ${bar}` });
+      else out.entries.push({ label: label(c.entry.n), entry: c.entry, probability: p, from: c.from });
+    });
+    out.found = out.entries.length > 0;
+    out.seconds = (Date.now() - t0) / 1000;
+    return out;
+  }
+
+  /** Read the current volume once so that it is in Savant's cache (the cache is dropped after some minutes without a request). */
+  async warm(): Promise<{ inputTokens: number; cachedTokens: number; seconds: number } | null> {
+    const current = this.record.current;
+    if (!current.length) return null;
+    const msgs = messages(current, "Which entry is the first of the record?", this.options);
+    const p = await this.scheduler.run(estimateTokens(msgs), () => point(msgs, this.options.savant));
+    return { inputTokens: p.inputTokens, cachedTokens: p.cachedTokens, seconds: p.seconds };
+  }
+
+  stats(): { entries: number; volumes: number; currentEntries: number; currentTokens: number; volumeTokens: number } {
+    return { entries: this.record.size, volumes: this.record.older.length + 1, currentEntries: this.record.current.length, currentTokens: Math.round(this.currentChars / CHARS_PER_TOKEN), volumeTokens: this.options.volumeTokens ?? 400_000 };
+  }
+}

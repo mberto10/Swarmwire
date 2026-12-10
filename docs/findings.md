@@ -1,0 +1,72 @@
+# Findings
+
+What we tested on SubQ Savant 1.4 and Snap 1.3 on 10 December 2026, including what failed. Every number is from our own runs. each setting ran one to three times, on one day, while Savant was in a free preview; treat them as measurements of that week, not as constants.
+
+## 1. One request of 2.7M tokens works, and takes minutes
+
+Thirty annual reports (Form 10-K) with numbered paragraphs, one look-up per filing ("the sentence that states how many employees the company had").
+
+| Size | Total time | Wrong place |
+|---|---|---|
+| 121K tokens | 14 to 71 s | 0 |
+| 1.01M tokens | 70 to 99 s | 0 of 30 |
+| 2.69M tokens | 145 to 536 s | 4 of 150 |
+
+- The fixed structure was valid in every request.
+- Quotes were not reliably word for word; some contained words that were not in the input. This is why the ledger asks for labels and lets code return the text.
+- Nothing is streamed until Savant has finished reasoning.
+
+## 2. The cache follows message boundaries
+
+- Record and question in one message, question changed: 0 cached tokens.
+- Record as its own message, question changed: 120,576 of 120,676 cached at 121K, and 2,690,176 of 2,690,288 at 2.69M.
+- The cache is dropped after some minutes without a request. We saw it gone after gaps of about 8 minutes or more and present after gaps of a few minutes.
+
+## 3. Savant finds single things, and does not connect them
+
+Ten pairs of invented sentences were planted in 29 annual reports (3.18M tokens), 1 to 20 years apart, with three single sentences as traps. Three kinds of question asked for pairs: a definition that changed, a plan and its different outcome, two companies describing one agreement differently.
+
+| | Pairs found, of 10 | Time per question |
+|---|---|---|
+| Savant, one request, three runs | 1, 1 and 1 | 8 to 16 minutes |
+| A Sonnet sub-agent with file search, one run | 6 | 3 to 6 minutes |
+
+Neither used a trap. The pairs Savant found were 1 or 2 years apart. An idea built on Savant discovering connections across the window was dropped on this result.
+
+## 4. Recall from a shared record works as a service
+
+A record of 48 public agent traces (SWE-agent trajectories), 1,333 entries, grown from 344K to 394K tokens in two appends. 24 recall questions in three rounds, asked in parallel, one per request.
+
+| Run | Setting | Refused | From cache | Median time | Right, of 20 |
+|---|---|---|---|---|---|
+| 1 | 8 at once, entry numbers as integers | 7 of 24 | 16 of 23 | 13.9 s | 10 |
+| 2 | 4 at once, integers | 0 | 23 of 23 | 11.6 s | 16 |
+| 3 | 4 at once, integers, default effort | 0 | 23 of 23 | 14.4 s | 12 |
+| 4 | 4 at once, labels as text | 0 | 23 of 23 | 12.6 s | 20 |
+| Control | Sonnet sub-agent searching the file | | | 149 s for all 24 | 20 |
+
+No system named an entry for the four questions without an answer. Three of the pattern tests that judge answers were widened after run 4, when reading showed that three "wrong" answers were right; by the first tests run 4 scores 17 and the control 19.
+
+## 5. A longer record does not help
+
+The same questions on records of 1M and 2M tokens, plus six questions with no term to search for, judged by hand.
+
+| Record | Savant | Snap scan | Sonnet with search |
+|---|---|---|---|
+| 394K | 20 of 20 | 18 of 20, 3 of 6 | 20 of 20 |
+| 1M | 19 of 20, 4 of 6 | 19 of 20, 4 of 6 | 20 of 20, 6 of 6 |
+| 2M | 18 of 20, 5 of 6 | 17 of 20, 4 of 6 | 20 of 20, 6 of 6 |
+
+- Savant from cache: 12.6 s a question at 394K, 26 s at 1M, 36 s at 2M.
+- Tokens read from cache count against the per-minute limit: at 1M tokens a request, the fourth request inside a minute was refused.
+- This is why a volume closes at 400K tokens.
+
+## 6. What Snap adds
+
+- **As a scan:** the 2M-token record in 43 requests, all 30 questions in each, 27 seconds, about $0.17. No cache is involved. Recall is slightly below Savant's, and at 2M it named an entry for one question that has no answer.
+- **As a gate:** 182 entries that Savant named across all runs, 0.2 s each. Every garbled or unrelated entry got a probability near 0. Entries that are close but wrong were mostly accepted, and 7 of 121 right entries fell below 0.5 (none below 0.3, the ledger's default bar).
+
+## What we take from it
+
+- On finding and recalling, a capable agent that searches matches or beats a long-context request at every size we tried. A long window that can find but not connect competes with search.
+- What the long window with a cheap cache does give is simplicity and completeness: nothing to index, nothing summarised away, and a question nobody planned for can still be answered from the raw record, with the exact entry returned.

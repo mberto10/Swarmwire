@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+// savant-ledger append <writer> <kind> <text...>   add an entry
+// savant-ledger recall <question...>               the entries that answer a question
+// savant-ledger stats                              how large the record is
+// savant-ledger measure                            plant known notes in a copy and report recall, time and cost
+// The record is kept in --dir (default ./ledgers/default). SUBQ_API_KEY is read from the environment or ./.env.
+import { existsSync } from "node:fs";
+import { SavantLedger } from "./ledger.ts";
+import { measure } from "./measure.ts";
+
+if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env");
+const args = process.argv.slice(2);
+const at = args.indexOf("--dir");
+const dir = at >= 0 ? args.splice(at, 2)[1]! : "./ledgers/default";
+const [command, ...rest] = args;
+const ledger = new SavantLedger({ dir });
+
+if (command === "append" && rest.length >= 3) {
+  const e = ledger.append({ writer: rest[0]!, kind: rest[1]!, text: rest.slice(2).join(" ") });
+  console.log(`#${String(e.n).padStart(5, "0")}`);
+} else if (command === "recall" && rest.length) {
+  const r = await ledger.recall(rest.join(" "));
+  if (!r.found) console.log("Not found.");
+  for (const e of r.entries) console.log(`${e.label}  ${e.entry.writer} | ${e.entry.kind}${e.probability === null ? "" : `  (gate ${e.probability.toFixed(2)})`}\n${e.entry.text}\n`);
+  for (const d of r.dropped) console.log(`dropped ${d.label}: ${d.why}`);
+  if (r.savant) console.log(`${r.seconds.toFixed(1)} s; Savant read ${r.savant.inputTokens} tokens, ${r.savant.cachedTokens} from cache`);
+} else if (command === "stats") {
+  console.log(JSON.stringify(ledger.stats(), null, 2));
+} else if (command === "measure") {
+  const m = await measure([...ledger.record.older.flat(), ...ledger.record.current], { log: (l) => console.log(l) });
+  const { rows: _rows, ...summary } = m;
+  console.log(JSON.stringify(summary, null, 2));
+} else {
+  console.log("savant-ledger append <writer> <kind> <text...> | recall <question...> | stats | measure   [--dir <folder>]");
+  process.exitCode = command ? 1 : 0;
+}

@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { messages, segments } from "../src/context.ts";
+import { SavantLedger } from "../src/ledger.ts";
+import { wordSearch } from "../src/measure.ts";
+import { label, LedgerRecord, parseLabel, render } from "../src/record.ts";
+import { Scheduler } from "../src/scheduler.ts";
+
+const note = (i: number) => ({ writer: `A${i % 3}`, kind: "note", text: `Entry number ${i} says something about topic ${i * 7}. `.repeat(20) });
+
+test("labels are read as text, and nothing else is a label", () => {
+  assert.equal(label(971), "#00971");
+  assert.equal(parseLabel("#00971"), 971);
+  assert.equal(parseLabel("[#00971]"), 971);
+  assert.equal(parseLabel("971"), 971);
+  assert.equal(parseLabel("none"), null);
+  assert.equal(parseLabel("9, 71"), null);
+});
+
+test("the record keeps entries on disk, in order, with numbers that go on across volumes", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-"));
+  const a = new LedgerRecord(dir);
+  a.append(note(1)); a.append(note(2));
+  a.startVolume();
+  a.append(note(3));
+  const b = new LedgerRecord(dir);
+  assert.equal(b.size, 3);
+  assert.equal(b.older.length, 1);
+  assert.equal(b.current[0]!.n, 3);
+  assert.equal(b.get(2)!.text, note(2).text);
+  assert.equal(b.get(4), undefined);
+  assert.throws(() => b.append({ writer: "x", kind: "note", text: "  " }));
+});
+
+test("appending never changes a sealed segment, so the start of the request stays the same", () => {
+  const record = new LedgerRecord();
+  for (let i = 1; i <= 40; i++) record.append(note(i));
+  const before = segments(record.current, 5000);
+  for (let i = 41; i <= 60; i++) record.append(note(i));
+  const after = segments(record.current, 5000);
+  assert.ok(before.sealed.length >= 3);
+  assert.deepEqual(after.sealed.slice(0, before.sealed.length), before.sealed);
+  const m1 = messages(record.current.slice(0, 40), "q", { sealChars: 5000 });
+  const m2 = messages(record.current, "q", { sealChars: 5000 });
+  assert.deepEqual(m2.slice(0, before.sealed.length + 1), m1.slice(0, before.sealed.length + 1));
+  assert.match(m2.at(-1)!.content, /^Question: q/);
+});
+
+test("a long entry is cut for the model but kept whole in the record", () => {
+  const record = new LedgerRecord();
+  const e = record.append({ writer: "A", kind: "result", text: "x".repeat(9000) });
+  assert.ok(render(e, 6000).endsWith("[cut]"));
+  assert.equal(record.get(1)!.text.length, 9000);
+});
+
+test("the scheduler holds requests back under both limits", async () => {
+  let now = 0;
+  const s = new Scheduler({ perMinute: 1000, atOnce: 600 }, () => now, async (ms) => { now += ms; });
+  assert.equal(s.waitFor(2000), 0, "a request larger than a limit runs alone");
+  const order: string[] = [];
+  let release!: () => void;
+  const first = s.run(400, () => new Promise<void>((r) => { release = () => { order.push("first done"); r(); }; }));
+  assert.equal(s.waitFor(400), -1, "a second request of 400 does not fit beside the first");
+  const second = s.run(400, async () => { order.push("second ran"); });
+  release();
+  await Promise.all([first, second]);
+  assert.deepEqual(order, ["first done", "second ran"]);
+  assert.ok(s.waitFor(400) > 0, "800 of 1000 used this minute: the third waits for the minute to pass");
+  await s.run(400, async () => { order.push("third ran"); });
+  assert.ok(now >= 60_000);
+});
+
+// A stand-in for SubQ: Savant names what the test tells it to, Snap gives each entry the probability the test sets.
+function fakeSubq(named: string[], fits: (entryText: string) => number, picks: Record<string, number> = {}) {
+  const calls: { url: string; body: any }[] = [];
+  const fake = (async (url: string, init: { body: string }) => {
+    const body = JSON.parse(init.body);
+    calls.push({ url, body });
+    if (url.endsWith("/chat/completions")) {
+      const content = JSON.stringify({ found: named.length > 0, entries: named });
+      const sse = `data: ${JSON.stringify({ choices: [{ delta: { content } }] })}\n\ndata: ${JSON.stringify({ choices: [], usage: { prompt_tokens: 1000, completion_tokens: 20, prompt_tokens_details: { cached_tokens: 900 } } })}\n\ndata: [DONE]\n\n`;
+      return new Response(sse, { status: 200 });
+    }
+    const answers: Record<string, unknown> = {};
+    for (const [id, q] of Object.entries(body.questions as Record<string, { type: string; criteria: Record<string, unknown> }>)) {
+      if (q.type === "noul") answers[id] = { type: "noul", noul: fits(body.state) };
+      else { const choice = Object.keys(q.criteria).find((k) => picks[k] !== undefined) ?? "none"; answers[id] = { type: "choice", choice, probabilities: { [choice]: picks[choice] ?? 1 } }; }
+    }
+    return new Response(JSON.stringify({ answers }), { status: 200 });
+  }) as unknown as typeof fetch;
+  return { fake, calls };
+}
+
+test("recall returns entries word for word, drops what is not a label, not in the record, or under the gate", async () => {
+  const { fake, calls } = fakeSubq(["#00003", "#00002", "9, 71"], (state) => (state.includes("the tests failed on the date parser") ? 0.97 : 0.02));
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  ledger.append({ writer: "A1", kind: "action", text: "ran the tests" });
+  ledger.append({ writer: "A1", kind: "result", text: "the tests failed on the date parser" });
+  ledger.append({ writer: "A2", kind: "note", text: "lunch is at noon" });
+  const r = await ledger.recall("Did the test run break anywhere?");
+  assert.equal(r.found, true);
+  assert.deepEqual(r.entries.map((e) => [e.label, e.entry.text, e.entry.writer, e.from]), [["#00002", "the tests failed on the date parser", "A1", "savant"]]);
+  assert.equal(r.entries[0]!.probability, 0.97);
+  assert.deepEqual(r.dropped.map((d) => d.label).sort(), ["#00003", "9, 71"]);
+  const ghost = fakeSubq(["#00099"], () => 1);
+  const other = new SavantLedger({ savant: { apiKey: "k", fetch: ghost.fake }, snap: { apiKey: "k", fetch: ghost.fake } });
+  other.append({ writer: "A1", kind: "note", text: "only entry" });
+  const g = await other.recall("anything?");
+  assert.equal(g.found, false);
+  assert.match(g.dropped[0]!.why, /no such entry/);
+  assert.deepEqual(r.savant, { inputTokens: 1000, cachedTokens: 900, seconds: r.savant!.seconds });
+  const savantCall = calls.find((c) => c.url.endsWith("/chat/completions"))!;
+  assert.equal(savantCall.body.messages.at(-1).content.startsWith("Question: Did the test run break anywhere?"), true);
+  assert.equal(savantCall.body.response_format.json_schema.schema.properties.entries.items.type, "string");
+});
+
+test("nothing named means not found, and the gate is not asked", async () => {
+  const { fake, calls } = fakeSubq([], () => 1);
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  ledger.append(note(1));
+  const r = await ledger.recall("anything?");
+  assert.equal(r.found, false);
+  assert.equal(calls.filter((c) => c.url.endsWith("/systemone")).length, 0);
+});
+
+test("a full volume is closed, and closed volumes are searched by the scan", async () => {
+  const { fake, calls } = fakeSubq([], () => 0.9, { e2: 0.8 });
+  const ledger = new SavantLedger({ volumeTokens: 300, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  for (let i = 1; i <= 6; i++) ledger.append(note(i));
+  assert.ok(ledger.stats().volumes >= 2);
+  const r = await ledger.recall("what about topic 14?");
+  assert.equal(r.scannedVolumes, ledger.stats().volumes - 1);
+  assert.deepEqual(r.entries.map((e) => [e.label, e.from]), [["#00002", "scan"]]);
+  const savantCall = calls.find((c) => c.url.endsWith("/chat/completions"))!;
+  assert.ok(!JSON.stringify(savantCall.body.messages).includes("[#00002]"), "Savant reads only the current volume");
+});
+
+test("word search finds an entry by its words and misses a paraphrase", () => {
+  const entries = [{ n: 1, text: "The spare key of the server room is in the lower drawer." }, { n: 2, text: "Lunch is at noon on Fridays." }];
+  assert.equal(wordSearch(entries, "where is the spare key of the server room"), 1);
+  assert.equal(wordSearch(entries, "second opener, machine hall"), null);
+});
