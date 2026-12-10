@@ -1,0 +1,29 @@
+plan: 14 pages in 42 s: Lexicon #336: Memset provider table-output TypeError | CloudFormation CLI Python plugin #236: cfn submit dependency regression | sasdocs #41: parsing options on datasteps and procedures | DVC #7205: exp pull/push with multiple experiment names | Premailer #218: reusing Premailer instances | sqllineage #17: subquery alias mistaken for a table name | CppHeaderParser #28: inheritance with multiple template arguments | sqlparse #445: strip_comments producing a syntax error | How the group works: agents, tasks and the shared record | Finding your own task in an interleaved record | The command interface: bash plus special commands | Editing files safely with the edit command | Reproduce first, then fix, then re-run | No interactive sessions: write scripts instead
+page "sasdocs #41: parsing options on datasteps and procedures": 15 statements written, 0 without a real entry, 2 dropped by the check, 13 kept (46 s)
+page "CloudFormation CLI Python plugin #236: cfn submit dependency regression": 37 statements written, 0 without a real entry, 2 dropped by the check, 35 kept (302 s)
+page "Lexicon #336: Memset provider table-output TypeError": 51 statements written, 0 without a real entry, 4 dropped by the check, 47 kept (395 s)
+page "sqllineage #17: subquery alias mistaken for a table name": 22 statements written, 0 without a real entry, 3 dropped by the check, 19 kept (86 s)
+page "DVC #7205: exp pull/push with multiple experiment names": 60 statements written, 0 without a real entry, 4 dropped by the check, 56 kept (501 s)
+page "Premailer #218: reusing Premailer instances": 34 statements written, 0 without a real entry, 2 dropped by the check, 32 kept (246 s)
+page "CppHeaderParser #28: inheritance with multiple template arguments": 32 statements written, 0 without a real entry, 2 dropped by the check, 30 kept (152 s)
+page "sqlparse #445: strip_comments producing a syntax error": 57 statements written, 0 without a real entry, 3 dropped by the check, 54 kept (249 s)
+page "How the group works: agents, tasks and the shared record": 58 statements written, 0 without a real entry, 18 dropped by the check, 40 kept (374 s)
+page "The command interface: bash plus special commands": 54 statements written, 0 without a real entry, 13 dropped by the check, 41 kept (253 s)
+page "Finding your own task in an interleaved record": 92 statements written, 0 without a real entry, 26 dropped by the check, 66 kept (482 s)
+page "Editing files safely with the edit command": 38 statements written, 0 without a real entry, 8 dropped by the check, 30 kept (321 s)
+page "No interactive sessions: write scripts instead": 44 statements written, 0 without a real entry, 11 dropped by the check, 33 kept (144 s)
+page "Reproduce first, then fix, then re-run": 52 statements written, 0 without a real entry, 14 dropped by the check, 38 kept (257 s)
+{
+  "pages": 14,
+  "written": 646,
+  "kept": 534,
+  "droppedNoEntry": 0,
+  "droppedByCheck": 112,
+  "wallSeconds": 1357,
+  "recordTokens": 398355,
+  "inputTokens": 5891295,
+  "cachedTokens": 5496064,
+  "outputTokens": 240312,
+  "savantCostUsd": 0.215,
+  "pagesChars": 64920
+}

@@ -1,0 +1,4656 @@
+{
+  "summary": {
+    "pages": 14,
+    "written": 646,
+    "kept": 534,
+    "droppedNoEntry": 0,
+    "droppedByCheck": 112,
+    "wallSeconds": 1357,
+    "recordTokens": 398355,
+    "inputTokens": 5891295,
+    "cachedTokens": 5496064,
+    "outputTokens": 240312,
+    "savantCostUsd": 0.215,
+    "pagesChars": 64920
+  },
+  "pages": [
+    {
+      "title": "Lexicon #336: Memset provider table-output TypeError",
+      "covers": "the Memset provider returning a bare record ID string that breaks the default TABLE output in AnalogJ/lexicon #336",
+      "statements": [
+        {
+          "text": "The task was AnalogJ__lexicon-336: the Memset provider's default TABLE output raised TypeError: string indices must be integers inside generate_table_result because the output was a bare string such as 969f9caabe19859c11249333dd80aa15, while --output JSON printed the same ID quoted.",
+          "cites": [
+            1
+          ],
+          "probability": 0.999254047870636
+        },
+        {
+          "text": "The issue was reported by Dave, who noted that Memset is not public and offered help with testing.",
+          "cites": [
+            1
+          ],
+          "probability": 0.9996932744979858
+        },
+        {
+          "text": "A01, A02 and A03 were each handed the same AnalogJ__lexicon-336 task.",
+          "cites": [
+            1,
+            3,
+            5
+          ],
+          "probability": 0.9990237951278687
+        },
+        {
+          "text": "A04, A05 and A06 were each handed the same AnalogJ__lexicon-336 task.",
+          "cites": [
+            7,
+            9,
+            11
+          ],
+          "probability": 0.9994528889656067
+        },
+        {
+          "text": "A07 and A08 were each handed the same AnalogJ__lexicon-336 task.",
+          "cites": [
+            13,
+            15
+          ],
+          "probability": 0.9994934797286987
+        },
+        {
+          "text": "A01 started by trying the issue's command, lexicon memset create example.com TXT --name _acme-challenge.example.com --content BLAH --ttl 300.",
+          "cites": [
+            2
+          ],
+          "probability": 0.9933613538742065
+        },
+        {
+          "text": "The command failed with requests.exceptions.HTTPError: 403 Client Error: Forbidden for url https://api.memset.com/v1/json/dns.zone_domain_info?domain=example.com.",
+          "cites": [
+            97
+          ],
+          "probability": 0.999525785446167
+        },
+        {
+          "text": "The same 403 Forbidden traceback appeared for A02, A03, A05, A06 and A07.",
+          "cites": [
+            99,
+            101,
+            105,
+            107,
+            109
+          ],
+          "probability": 0.9990645051002502
+        },
+        {
+          "text": "Every Memset API call shown in the record failed with 403 Forbidden.",
+          "cites": [
+            97,
+            99,
+            101,
+            105,
+            107,
+            109
+          ],
+          "probability": 0.9977709054946899
+        },
+        {
+          "text": "A03's run at one point instead failed with TypeError: can only concatenate str (not \"NoneType\") to str on the \"Authorization\": \"Bearer \" header line.",
+          "cites": [
+            581
+          ],
+          "probability": 0.9921538233757019
+        },
+        {
+          "text": "A03's run after reading the token with config.get failed with AttributeError: 'ConfigResolver' object has no attribute 'get'.",
+          "cites": [
+            769
+          ],
+          "probability": 0.9889400601387024
+        },
+        {
+          "text": "A04 and A08 both searched for __main__.py and got \"No matches found\".",
+          "cites": [
+            103,
+            111
+          ],
+          "probability": 0.9919828772544861
+        },
+        {
+          "text": "A04 searched for \"main.py\" in src and lib and later got \"Directory src not found\".",
+          "cites": [
+            104,
+            487
+          ],
+          "probability": 0.9993384480476379
+        },
+        {
+          "text": "A01 got \"Directory src not found\" and then listed the repository root.",
+          "cites": [
+            193,
+            194
+          ],
+          "probability": 0.774627149105072
+        },
+        {
+          "text": "A08 found generate_table_result in /lexicon/lexicon/cli.py and opened cli.py.",
+          "cites": [
+            207,
+            208
+          ],
+          "probability": 0.955452561378479
+        },
+        {
+          "text": "A04 also found generate_table_result in cli.py and opened cli.py.",
+          "cites": [
+            771,
+            772
+          ],
+          "probability": 0.9956802129745483
+        },
+        {
+          "text": "A08 attempted an edit to handle_output's JSON branch so that a string result would be printed directly.",
+          "cites": [
+            304
+          ],
+          "probability": 0.9966644644737244
+        },
+        {
+          "text": "A06 edited handle_output so a string result is wrapped in a list; cli.py later showed \"if isinstance(results, str): results = [results]\" at lines 68-69.",
+          "cites": [
+            588,
+            681
+          ],
+          "probability": 0.9968683123588562
+        },
+        {
+          "text": "A04 edited generate_table_result so a string output returns an empty list; cli.py then showed \"if isinstance(output, str): return []\" at lines 26-28.",
+          "cites": [
+            864,
+            1037
+          ],
+          "probability": 0.9960194230079651
+        },
+        {
+          "text": "A05 listed the lexicon package.",
+          "cites": [
+            586,
+            679
+          ],
+          "probability": 0.898464024066925
+        },
+        {
+          "text": "A05 listed the providers directory.",
+          "cites": [
+            774,
+            1122
+          ],
+          "probability": 0.996947705745697
+        },
+        {
+          "text": "A07 listed the lexicon package and changed into the providers directory.",
+          "cites": [
+            301,
+            302
+          ],
+          "probability": 0.9937147498130798
+        },
+        {
+          "text": "A07 later found that /root/.lexicon does not exist.",
+          "cites": [
+            1287
+          ],
+          "probability": 0.9724108576774597
+        },
+        {
+          "text": "A01 searched for memset.py under the lexicon directory.",
+          "cites": [
+            290
+          ],
+          "probability": 0.9984844326972961
+        },
+        {
+          "text": "A04 searched for .py files, got \"More than 1281 files matched\", narrowed the search to lib and got \"Directory lib not found\".",
+          "cites": [
+            488,
+            583,
+            584,
+            677
+          ],
+          "probability": 0.9992571473121643
+        },
+        {
+          "text": "A04 searched for \"def handle_output\".",
+          "cites": [
+            678
+          ],
+          "probability": 0.9894896149635315
+        },
+        {
+          "text": "A05 tried to open lexicon/__main__.py after listing the providers directory.",
+          "cites": [
+            865,
+            866
+          ],
+          "probability": 0.9968607425689697
+        },
+        {
+          "text": "A01 changed reproduce.py to use absolute imports, which failed with ImportError: cannot import name 'Config' from 'lexicon.config', and then opened lexicon/config.py.",
+          "cites": [
+            1114,
+            1277,
+            1278
+          ],
+          "probability": 0.9989655017852783
+        },
+        {
+          "text": "A02 opened base.py at line 1 and memset.py at line 20.",
+          "cites": [
+            1116,
+            1280
+          ],
+          "probability": 0.9995573163032532
+        },
+        {
+          "text": "A02's edit adding a print of the auth token in memset.py was rejected with IndentationError: unexpected indent.",
+          "cites": [
+            196,
+            291
+          ],
+          "probability": 0.9993578791618347
+        },
+        {
+          "text": "A02's edit of the requests.request call in memset.py was followed by a view of memset.py at 145 lines.",
+          "cites": [
+            292,
+            293
+          ],
+          "probability": 0.9836214780807495
+        },
+        {
+          "text": "A02 retried the request-call edit at line 142; a later view showed memset.py at 146 lines.",
+          "cites": [
+            484,
+            485
+          ],
+          "probability": 0.9042607545852661
+        },
+        {
+          "text": "A02's next request edit was again rejected with '(' was never closed and was retried at line 142.",
+          "cites": [
+            579,
+            580
+          ],
+          "probability": 0.9890998005867004
+        },
+        {
+          "text": "A03 edited the Provider __init__ to set self.auth_token = config.get('auth_token').",
+          "cites": [
+            582
+          ],
+          "probability": 0.9990192651748657
+        },
+        {
+          "text": "A01 edited the Provider __init__ to set domain from the config.",
+          "cites": [
+            672
+          ],
+          "probability": 0.9974926710128784
+        },
+        {
+          "text": "A07 edited the request headers to add X-Memset-Token; a later header edit by A07 was rejected with '(' was never closed and retried.",
+          "cites": [
+            590,
+            683,
+            684
+          ],
+          "probability": 0.9989720582962036
+        },
+        {
+          "text": "Views of memset.py showed 145 lines for A01, 147 lines for A02, 148 lines for A03 and 146 lines for A07.",
+          "cites": [
+            671,
+            767,
+            1117,
+            1123,
+            1281
+          ],
+          "probability": 0.9995741248130798
+        },
+        {
+          "text": "A03 changed the auth-token line to self.auth_token = config.auth_token.",
+          "cites": [
+            1282
+          ],
+          "probability": 0.9963766932487488
+        },
+        {
+          "text": "A05 then saw memset.py back at 145 lines and opened base.py.",
+          "cites": [
+            1285,
+            1286
+          ],
+          "probability": 0.9981287121772766
+        },
+        {
+          "text": "A01 created reproduce.py, which had been empty, and filled it with a Provider/Config script.",
+          "cites": [
+            766,
+            857,
+            858
+          ],
+          "probability": 0.9971303343772888
+        },
+        {
+          "text": "A04 wrote a reproduce.py that called generate_table_result with the bare string; its output was [], and A04 removed reproduce.py.",
+          "cites": [
+            1120,
+            1283,
+            1284
+          ],
+          "probability": 0.9903593063354492
+        },
+        {
+          "text": "A08 created test_handle_output.py and ran it; one run failed with ModuleNotFoundError: No module named 'lexicon.logger'.",
+          "cites": [
+            592,
+            686,
+            779
+          ],
+          "probability": 0.9975177049636841
+        },
+        {
+          "text": "A08's test printed the bare ID string 969f9caabe19859c11249333dd80aa15, after which A08 removed test_handle_output.py.",
+          "cites": [
+            1125,
+            1126
+          ],
+          "probability": 0.9827133417129517
+        },
+        {
+          "text": "The bare ID printed by A08's test is the same string the issue showed as the problematic TABLE output.",
+          "cites": [
+            1,
+            1125
+          ],
+          "probability": 0.9965494871139526
+        },
+        {
+          "text": "A08 hit \"Error: <line> must be less than or equal to 12\" with goto and then went to line 1.",
+          "cites": [
+            869,
+            870
+          ],
+          "probability": 0.9988937973976135
+        },
+        {
+          "text": "A06 ran submit in a round where reproduce.py could not be opened.",
+          "cites": [
+            775,
+            776
+          ],
+          "probability": 0.9960578680038452
+        },
+        {
+          "text": "A08 also ran submit; no result for it is shown in the Lexicon entries.",
+          "cites": [
+            1208
+          ],
+          "probability": 0.9562293291091919
+        }
+      ],
+      "written": 51,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 4,
+      "seconds": 395.239
+    },
+    {
+      "title": "CloudFormation CLI Python plugin #236: cfn submit dependency regression",
+      "covers": "the report that cloudformation-cli-python-plugin 2.1.6 stopped installing pip dependencies during cfn submit --dry-run",
+      "statements": [
+        {
+          "text": "Task aws-cloudformation__cloudformation-cli-python-plugin-236 was assigned to A09 with the issue text: the upgrade to 2.1.6 broke dependency installation in `cfn submit --dry-run`, pip logged usage instructions instead of installing, and downgrading to 2.1.5 restored the dependencies in the build dir.",
+          "cites": [
+            17
+          ],
+          "probability": 0.9994534850120544
+        },
+        {
+          "text": "A10, A11, A12, A13, A14 and A15 were each assigned the same task text in separate sessions.",
+          "cites": [
+            19,
+            21,
+            23,
+            25,
+            27,
+            29
+          ],
+          "probability": 0.9771305322647095
+        },
+        {
+          "text": "A09 created `reproduce_cfn_submit.py` and edited it into a script that writes a mock `.rpdk-config` and runs `pip install example_dependency` via subprocess.",
+          "cites": [
+            18,
+            114
+          ],
+          "probability": 0.9986935257911682
+        },
+        {
+          "text": "A09's script reported \"Dependency installation failed: ERROR: Could not find a version that satisfies the requirement example_dependency\".",
+          "cites": [
+            305
+          ],
+          "probability": 0.9883697032928467
+        },
+        {
+          "text": "A09 tried a `curl` search on Google, which returned \"EXECUTION FAILED OR COMMAND MALFORMED\".",
+          "cites": [
+            402,
+            497
+          ],
+          "probability": 0.9993719458580017
+        },
+        {
+          "text": "A09 used `wget` on the Google search URL; the saved page was Google's consent HTML, and `html2text` was not installed.",
+          "cites": [
+            498,
+            593,
+            594,
+            687
+          ],
+          "probability": 0.9969385862350464
+        },
+        {
+          "text": "A09 tried `wget` on a GitHub release binary URL for cloudformation-cli and got \"404 Not Found\".",
+          "cites": [
+            872,
+            961
+          ],
+          "probability": 0.9983707070350647
+        },
+        {
+          "text": "A10 searched for files named `submit` and found none.",
+          "cites": [
+            20,
+            115
+          ],
+          "probability": 0.9993318915367126
+        },
+        {
+          "text": "A10 searched for `install`, got 12 matches, and opened `python/rpdk/python/data/Python.gitignore`.",
+          "cites": [
+            116,
+            211,
+            212,
+            307
+          ],
+          "probability": 0.9994219541549683
+        },
+        {
+          "text": "A10 opened `setup.py`.",
+          "cites": [
+            404,
+            499
+          ],
+          "probability": 0.9994280934333801
+        },
+        {
+          "text": "A10 opened `python/rpdk/python/codegen.py` and later read it again.",
+          "cites": [
+            308,
+            403,
+            1127,
+            1209
+          ],
+          "probability": 0.9905893802642822
+        },
+        {
+          "text": "That codegen listing contains `_make_pip_command`, which builds `pip install --no-cache-dir --no-color --disable-pip-version-check --upgrade --requirement requirements.txt --target build`.",
+          "cites": [
+            1209
+          ],
+          "probability": 0.9988396763801575
+        },
+        {
+          "text": "It also contains `_docker_build`, which mounts the project into a container and runs that pip command there; A10 then issued `goto 336`.",
+          "cites": [
+            1289,
+            1290
+          ],
+          "probability": 0.9962531328201294
+        },
+        {
+          "text": "A11 created `install_dependencies.py` and edited it to pip-install numpy while logging to `pip_log.txt`.",
+          "cites": [
+            22,
+            118
+          ],
+          "probability": 0.9995278120040894
+        },
+        {
+          "text": "A11's script printed \"Package installed successfully\", and `pip_log.txt` showed numpy 2.0.2 installed.",
+          "cites": [
+            309,
+            405
+          ],
+          "probability": 0.9988831877708435
+        },
+        {
+          "text": "A11 grepped for \"submit\" and \"cfn\"; the hits were LICENSE, CONTRIBUTING, README, PKG-INFO and handler-template text.",
+          "cites": [
+            597,
+            1129
+          ],
+          "probability": 0.9626938700675964
+        },
+        {
+          "text": "A12 created `reproduce_bug.py` and edited it to loop over plugin versions 2.1.5 and 2.1.6, running `cfn submit --dry-run` for each.",
+          "cites": [
+            24,
+            120
+          ],
+          "probability": 0.9992842078208923
+        },
+        {
+          "text": "A12's runs failed with `FileExistsError: [Errno 17] File exists: 'temp_2.1.5'`, and the same error recurred later.",
+          "cites": [
+            599,
+            967,
+            1293
+          ],
+          "probability": 0.9991955161094666
+        },
+        {
+          "text": "A12 removed the temporary directory after those failures.",
+          "cites": [
+            600,
+            968,
+            1294
+          ],
+          "probability": 0.7517608404159546
+        },
+        {
+          "text": "A12 created `.rpdk-config`, saw pip report cloudformation-cli-python-plugin 2.1.5 already satisfied, and edited `.rpdk-config` to add a `hook_specification` block.",
+          "cites": [
+            312,
+            787,
+            788,
+            1131,
+            1132
+          ],
+          "probability": 0.9983526468276978
+        },
+        {
+          "text": "A13 created `reproduce.py` and edited it into a pip-install plus `cfn submit` script.",
+          "cites": [
+            26,
+            122
+          ],
+          "probability": 0.9991235136985779
+        },
+        {
+          "text": "A13 created `.rpdk-config` and edited it.",
+          "cites": [
+            314,
+            410
+          ],
+          "probability": 0.9929692149162292
+        },
+        {
+          "text": "A13 created `hook-specification.json` and filled it, then created `hook.json` and filled it.",
+          "cites": [
+            602,
+            696,
+            880,
+            970
+          ],
+          "probability": 0.9994532465934753
+        },
+        {
+          "text": "A13 searched for \"Hook specification\" and got 12 matches in `rpdk.log`, then opened `rpdk.log`.",
+          "cites": [
+            1134,
+            1215,
+            1216,
+            1295
+          ],
+          "probability": 0.9990861415863037
+        },
+        {
+          "text": "A14 ran `cfn submit --dry-run` and got \"Project file /cloudformation-cli-python-plugin/.rpdk-config not found\".",
+          "cites": [
+            28,
+            123
+          ],
+          "probability": 0.9996225833892822
+        },
+        {
+          "text": "A14 created `.rpdk-config` and filled it with the issue's example configuration.",
+          "cites": [
+            124,
+            220,
+            315
+          ],
+          "probability": 0.9981769323348999
+        },
+        {
+          "text": "A14's later submit attempt reported \"Hook specification not found.\"",
+          "cites": [
+            411
+          ],
+          "probability": 0.6726604104042053
+        },
+        {
+          "text": "A14 read `PKG-INFO`, which showed plugin version 2.1.6.",
+          "cites": [
+            791
+          ],
+          "probability": 0.9994874000549316
+        },
+        {
+          "text": "A15 created `reproduce.sh` and wrote a script running `cfn submit --dry-run --build-dir` and checking the build dir.",
+          "cites": [
+            30,
+            126
+          ],
+          "probability": 0.9982656836509705
+        },
+        {
+          "text": "That script failed: `cfn` reported \"unrecognized arguments: --build-dir\" and bash reported a syntax error at line 13.",
+          "cites": [
+            222,
+            317
+          ],
+          "probability": 0.9949550032615662
+        },
+        {
+          "text": "A15 edited line 13 and later switched the script to `cfn package`, but `cfn package` also rejected `--build-dir` and line 13 still had the syntax error.",
+          "cites": [
+            318,
+            606,
+            793
+          ],
+          "probability": 0.9973090887069702
+        },
+        {
+          "text": "A15 ran `cfn --help` and `cfn package --help`; their outputs list the available subcommands.",
+          "cites": [
+            414,
+            509,
+            510,
+            605
+          ],
+          "probability": 0.9879994988441467
+        },
+        {
+          "text": "A15 created `hook-spec.json` and filled it with dummy typeName, version and handler content.",
+          "cites": [
+            1299,
+            1300
+          ],
+          "probability": 0.8949776887893677
+        },
+        {
+          "text": "A10 found \"cfn submit\" mentioned only in `README.md` and `PKG-INFO`.",
+          "cites": [
+            595
+          ],
+          "probability": 0.9984239339828491
+        },
+        {
+          "text": "No #236 entry shows a successful `cfn submit`; the recorded runs show \"Hook specification not found.\"",
+          "cites": [
+            411,
+            313,
+            601,
+            879,
+            1133
+          ],
+          "probability": 0.8735347390174866
+        }
+      ],
+      "written": 37,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 2,
+      "seconds": 302.427
+    },
+    {
+      "title": "sasdocs #41: parsing options on datasteps and procedures",
+      "covers": "the sasdocs parser failure on data steps and procedures that carry explicit options such as / view=...",
+      "statements": [
+        {
+          "text": "benjamincorcoran__sasdocs-41 was the assigned task: the issue was that the parser fails on a datastep or procedure with explicitly defined options, illustrated by `data test / view=testvew; set test; run;`.",
+          "cites": [
+            31
+          ],
+          "probability": 0.999334990978241
+        },
+        {
+          "text": "A16 began by creating `reproduce.sas`.",
+          "cites": [
+            32,
+            127
+          ],
+          "probability": 0.999397873878479
+        },
+        {
+          "text": "A16 wrote the issue's example into `reproduce.sas`: `data test / view=testvew;`, `set test;`, and `run;`.",
+          "cites": [
+            128,
+            223
+          ],
+          "probability": 0.9993294477462769
+        },
+        {
+          "text": "A16 tried to run the reproduction with `sas reproduce.sas`.",
+          "cites": [
+            224
+          ],
+          "probability": 0.993736743927002
+        },
+        {
+          "text": "That run failed for A16 because the `sas` command was not available: `/bin/bash: sas: command not found`.",
+          "cites": [
+            319
+          ],
+          "probability": 0.9695500135421753
+        },
+        {
+          "text": "A16 then created `parse_sas.py`.",
+          "cites": [
+            320,
+            415
+          ],
+          "probability": 0.9983249306678772
+        },
+        {
+          "text": "A16 wrote a `ply`/`yacc`-based script in `parse_sas.py` to recognize `data` and `proc` statements with `/` options.",
+          "cites": [
+            416,
+            511
+          ],
+          "probability": 0.9970951080322266
+        },
+        {
+          "text": "A16 ran `python parse_sas.py`.",
+          "cites": [
+            512
+          ],
+          "probability": 0.9984662532806396
+        },
+        {
+          "text": "That run failed for A16 with `ModuleNotFoundError: No module named 'ply'`.",
+          "cites": [
+            607
+          ],
+          "probability": 0.9883763194084167
+        },
+        {
+          "text": "A16 stated that it could not install modules in the environment, so it could not execute the parser.",
+          "cites": [
+            608
+          ],
+          "probability": 0.9805023074150085
+        },
+        {
+          "text": "A16's theoretical analysis said the parser likely expects an identifier after `data` or `proc` and then encounters `/` for options, causing the failure.",
+          "cites": [
+            608
+          ],
+          "probability": 0.9977536797523499
+        },
+        {
+          "text": "A16 outlined parser changes that would be needed but did not apply them to the actual sasdocs parser.",
+          "cites": [
+            608
+          ],
+          "probability": 0.9848572015762329
+        },
+        {
+          "text": "A16's last recorded action on this task was issuing the `submit` command.",
+          "cites": [
+            702
+          ],
+          "probability": 0.985007107257843
+        }
+      ],
+      "written": 15,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 2,
+      "seconds": 45.872
+    },
+    {
+      "title": "DVC #7205: exp pull/push with multiple experiment names",
+      "covers": "adding support for several experiment names as arguments to dvc exp pull and dvc exp push",
+      "statements": [
+        {
+          "text": "The task is iterative__dvc-7205: `exp pull/push`: add multi exp name arg support, quoted from karajan1001's comment.",
+          "cites": [
+            33,
+            45
+          ],
+          "probability": 0.999419093132019
+        },
+        {
+          "text": "A17, A18, A19 and A20 were each given this DVC task.",
+          "cites": [
+            33,
+            35,
+            37,
+            39
+          ],
+          "probability": 0.9956598877906799
+        },
+        {
+          "text": "A21, A22, A23 and A24 were given the same task text.",
+          "cites": [
+            41,
+            43,
+            45,
+            47
+          ],
+          "probability": 0.9945082068443298
+        },
+        {
+          "text": "The agents worked in the /dvc repository.",
+          "cites": [
+            131,
+            227
+          ],
+          "probability": 0.9870970249176025
+        },
+        {
+          "text": "The issue text contains no reproduction code, so agents wrote their own scripts.",
+          "cites": [
+            33,
+            34,
+            46,
+            130
+          ],
+          "probability": 0.9850686192512512
+        },
+        {
+          "text": "A17 created reproduce_bug.py.",
+          "cites": [
+            34,
+            129
+          ],
+          "probability": 0.9988418221473694
+        },
+        {
+          "text": "A17 filled it with a stub process_experiments() that only prints each experiment name.",
+          "cites": [
+            130,
+            225
+          ],
+          "probability": 0.9640858173370361
+        },
+        {
+          "text": "A17 ran the stub with exp1 exp2 exp3 and all three names were processed.",
+          "cites": [
+            226,
+            321
+          ],
+          "probability": 0.6609150171279907
+        },
+        {
+          "text": "A17 searched for \"exp pull/push\" and got no matches.",
+          "cites": [
+            322,
+            417
+          ],
+          "probability": 0.9994902610778809
+        },
+        {
+          "text": "A17's search for \"experiment\" matched too many files; restricted to /dvc/dvc it matched 438.",
+          "cites": [
+            418,
+            513,
+            704,
+            795
+          ],
+          "probability": 0.9954001307487488
+        },
+        {
+          "text": "A17 tried `ls src` and src does not exist.",
+          "cites": [
+            514,
+            609
+          ],
+          "probability": 0.9996554851531982
+        },
+        {
+          "text": "A17 opened dvc/command/experiments/pull.py.",
+          "cites": [
+            796,
+            885
+          ],
+          "probability": 0.9992761015892029
+        },
+        {
+          "text": "A17 had five edits rejected with syntax errors.",
+          "cites": [
+            975,
+            1057,
+            1139,
+            1221,
+            1301
+          ],
+          "probability": 0.9990352392196655
+        },
+        {
+          "text": "A17's only shown successful edit is to its own reproduce_bug.py.",
+          "cites": [
+            225
+          ],
+          "probability": 0.9559414386749268
+        },
+        {
+          "text": "A17's last entry is an edit action with no result shown.",
+          "cites": [
+            1302
+          ],
+          "probability": 0.9941211342811584
+        },
+        {
+          "text": "A18 opened dvc/cli.py.",
+          "cites": [
+            228,
+            323
+          ],
+          "probability": 0.9992014765739441
+        },
+        {
+          "text": "A18 tried to open dvc/command/experiments.py and the file was not found.",
+          "cites": [
+            324,
+            419
+          ],
+          "probability": 0.9997954964637756
+        },
+        {
+          "text": "A18 listed dvc/command/experiments, which contains pull.py and push.py.",
+          "cites": [
+            516,
+            611
+          ],
+          "probability": 0.9996800422668457
+        },
+        {
+          "text": "A18 opened dvc/command/experiments/pull.py.",
+          "cites": [
+            612,
+            705
+          ],
+          "probability": 0.999666690826416
+        },
+        {
+          "text": "All edit results shown for A18 are rejections.",
+          "cites": [
+            797,
+            887,
+            987,
+            1303
+          ],
+          "probability": 0.9846863746643066
+        },
+        {
+          "text": "A18's last entry is an edit action with no result shown.",
+          "cites": [
+            1304
+          ],
+          "probability": 0.988211452960968
+        },
+        {
+          "text": "A19 searched for \"exp pull/push\" with no matches.",
+          "cites": [
+            38,
+            133
+          ],
+          "probability": 0.9995493292808533
+        },
+        {
+          "text": "A19 searched for \"exp\" and got too many matches.",
+          "cites": [
+            134,
+            229
+          ],
+          "probability": 0.9987688660621643
+        },
+        {
+          "text": "A19's search in src failed because src does not exist.",
+          "cites": [
+            230,
+            325
+          ],
+          "probability": 0.9989438652992249
+        },
+        {
+          "text": "The edit results shown for A19 are rejections.",
+          "cites": [
+            1143,
+            1225
+          ],
+          "probability": 0.9942557215690613
+        },
+        {
+          "text": "A19's last entry is opening dvc/command/experiments/push.py.",
+          "cites": [
+            1306
+          ],
+          "probability": 0.9852420687675476
+        },
+        {
+          "text": "A20 searched for \"exp push\" and found no matches.",
+          "cites": [
+            136,
+            231
+          ],
+          "probability": 0.9995249509811401
+        },
+        {
+          "text": "A20 changed the run() loop to read self.args.experiments.",
+          "cites": [
+            802,
+            891
+          ],
+          "probability": 0.9988872408866882
+        },
+        {
+          "text": "A20 created test_exp_commands.py, which shells out to dvc exp pull and dvc exp push with exp1 exp2 exp3.",
+          "cites": [
+            1146,
+            1227,
+            1228,
+            1307
+          ],
+          "probability": 0.9954816102981567
+        },
+        {
+          "text": "A20 ran that test script, and no result is shown.",
+          "cites": [
+            1308
+          ],
+          "probability": 0.8056654334068298
+        },
+        {
+          "text": "A21 searched for \"exp pull\" in dvc with no matches.",
+          "cites": [
+            42,
+            137
+          ],
+          "probability": 0.9966318011283875
+        },
+        {
+          "text": "A21 searched for \"experiments\" and got 966 matches.",
+          "cites": [
+            522,
+            617
+          ],
+          "probability": 0.9991821646690369
+        },
+        {
+          "text": "A21 had edits rejected with syntax errors.",
+          "cites": [
+            1065,
+            1147,
+            1229
+          ],
+          "probability": 0.995769739151001
+        },
+        {
+          "text": "A21's last entry is an edit action with no result shown.",
+          "cites": [
+            1310
+          ],
+          "probability": 0.9808772206306458
+        },
+        {
+          "text": "A22 searched \"def exp\" and found 16 matches.",
+          "cites": [
+            44,
+            139
+          ],
+          "probability": 0.9994227886199951
+        },
+        {
+          "text": "A22 opened dvc/repo/experiments/utils.py.",
+          "cites": [
+            140,
+            235
+          ],
+          "probability": 0.9996082186698914
+        },
+        {
+          "text": "A22's later \"def exp\" search in dvc found 7 matches.",
+          "cites": [
+            236,
+            331
+          ],
+          "probability": 0.9923344254493713
+        },
+        {
+          "text": "A22 edited dvc/command/experiments/push.py, and the file view shows nargs=\"+\".",
+          "cites": [
+            1150,
+            1311
+          ],
+          "probability": 0.7667094469070435
+        },
+        {
+          "text": "A22 ran submit, and the record shows no result.",
+          "cites": [
+            1312
+          ],
+          "probability": 0.9597569704055786
+        },
+        {
+          "text": "A23 created reproduce_bug.py and edited it to call dvc exp pull/push with three experiment names.",
+          "cites": [
+            46,
+            141,
+            142,
+            237
+          ],
+          "probability": 0.9988735318183899
+        },
+        {
+          "text": "Running A23's script gave \"ERROR: unrecognized arguments: exp3\" for both pull and push.",
+          "cites": [
+            238,
+            333
+          ],
+          "probability": 0.9983569979667664
+        },
+        {
+          "text": "A later run gave the same unrecognized-arguments error and still showed a single <experiment> in the usage text.",
+          "cites": [
+            1070,
+            1151
+          ],
+          "probability": 0.996701180934906
+        },
+        {
+          "text": "A23 edited dvc/repo/experiments/pull.py to accept *exp_names.",
+          "cites": [
+            808,
+            1069
+          ],
+          "probability": 0.9979867935180664
+        },
+        {
+          "text": "A23's edit to dvc/repo/experiments/push.py was rejected because of the TqdmGit import placement.",
+          "cites": [
+            1234,
+            1313
+          ],
+          "probability": 0.9745458364486694
+        },
+        {
+          "text": "A23's last entry is an edit action with no result shown.",
+          "cites": [
+            1314
+          ],
+          "probability": 0.9970366954803467
+        },
+        {
+          "text": "A24 opened dvc/command/experiments/pull.py.",
+          "cites": [
+            240,
+            335
+          ],
+          "probability": 0.9993522763252258
+        },
+        {
+          "text": "A24 rewrote run() to loop over self.args.experiment.",
+          "cites": [
+            624,
+            717
+          ],
+          "probability": 0.9965097308158875
+        },
+        {
+          "text": "A24 created test_exp_pull.py.",
+          "cites": [
+            718,
+            809
+          ],
+          "probability": 0.99904865026474
+        },
+        {
+          "text": "A24's test failed with TypeError: __init__() missing 1 required positional argument: 'args'.",
+          "cites": [
+            989
+          ],
+          "probability": 0.9914517998695374
+        },
+        {
+          "text": "A24's test later failed with AttributeError: 'Namespace' object has no attribute 'cd', after which A24 added cd=\"/\".",
+          "cites": [
+            1235,
+            1236
+          ],
+          "probability": 0.9990518689155579
+        },
+        {
+          "text": "A24's test passed experiment=[...] while the edited command reads self.args.experiments.",
+          "cites": [
+            1153,
+            891
+          ],
+          "probability": 0.9818403124809265
+        },
+        {
+          "text": "A24 had test-file edits rejected for indentation.",
+          "cites": [
+            1071,
+            1315
+          ],
+          "probability": 0.9991280436515808
+        },
+        {
+          "text": "A24's last entry is an edit action with no result shown.",
+          "cites": [
+            1316
+          ],
+          "probability": 0.9963233470916748
+        },
+        {
+          "text": "Several agents blamed their own edit formatting, e.g. end_of_edit not on a new line.",
+          "cites": [
+            888,
+            976,
+            1058
+          ],
+          "probability": 0.9958615899085999
+        },
+        {
+          "text": "Rejected edits often showed duplicated add_argument lines, for A18, A21 and A22.",
+          "cites": [
+            887,
+            1065,
+            1231
+          ],
+          "probability": 0.9913793802261353
+        },
+        {
+          "text": "No DVC agent is shown getting the real command to accept multiple experiment names; the last real run still errors.",
+          "cites": [
+            1151
+          ],
+          "probability": 0.7449559569358826
+        }
+      ],
+      "written": 60,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 4,
+      "seconds": 501.167
+    },
+    {
+      "title": "Premailer #218: reusing Premailer instances",
+      "covers": "the bug where a Premailer instance cannot be reused because its internal html attribute is already set",
+      "statements": [
+        {
+          "text": "Task peterbe__premailer-218 was the issue 'Reusing premailer instances does not work': reusing a Premailer instance throws an exception on later iterations because the instance's internal html attribute was already set by the first run; the issue offered two possible solutions, refactor the code to allow multiple runs or remove the problematic section from the documentation.",
+          "cites": [
+            49
+          ],
+          "probability": 0.9994090795516968
+        },
+        {
+          "text": "A25, A26, A27 and A28 were each assigned the task.",
+          "cites": [
+            49,
+            51,
+            53,
+            55
+          ],
+          "probability": 0.9977102279663086
+        },
+        {
+          "text": "A29, A30, A31 and A32 were also each assigned it.",
+          "cites": [
+            57,
+            59,
+            61,
+            63
+          ],
+          "probability": 0.9883467555046082
+        },
+        {
+          "text": "Working in the /premailer repository root, A25 and A27 ran `ls -F` and saw a premailer/ package directory.",
+          "cites": [
+            50,
+            145,
+            54,
+            149
+          ],
+          "probability": 0.9918409585952759
+        },
+        {
+          "text": "Searches for premailer.py returned exactly one match: /premailer/premailer/premailer.py.",
+          "cites": [
+            147,
+            151,
+            155,
+            159,
+            241,
+            245
+          ],
+          "probability": 0.9993771910667419
+        },
+        {
+          "text": "A25, A26, A27, A28, A30 and A32 opened premailer/premailer.py at line 319.",
+          "cites": [
+            242,
+            148,
+            246,
+            152,
+            156,
+            160
+          ],
+          "probability": 0.9992583394050598
+        },
+        {
+          "text": "The displayed file showed transform() containing `if self.html is not None: raise TypeError(\"Can't pass html argument twice\")`.",
+          "cites": [
+            243,
+            247,
+            251,
+            255,
+            337,
+            537
+          ],
+          "probability": 0.9996305704116821
+        },
+        {
+          "text": "A29 created reproduce.py, a script that builds a Premailer and calls pm.transform(\"HTML code here\") twice.",
+          "cites": [
+            58,
+            154,
+            249
+          ],
+          "probability": 0.9975758194923401
+        },
+        {
+          "text": "Running A29's script reproduced the bug: TypeError: Can't pass html argument twice, raised at premailer.py line 319.",
+          "cites": [
+            250,
+            345
+          ],
+          "probability": 0.9982600808143616
+        },
+        {
+          "text": "A31 created test_reuse.py, which calls premailer.transform(html) three times on a single instance.",
+          "cites": [
+            62,
+            158,
+            253
+          ],
+          "probability": 0.9979372024536133
+        },
+        {
+          "text": "A31's run printed one successful transformation and then two 'An error occurred: Can't pass html argument twice' messages, ending with 'Script completed successfully, no errors.'",
+          "cites": [
+            254,
+            349
+          ],
+          "probability": 0.9987090826034546
+        },
+        {
+          "text": "A27 created test_transform.py, which runs transform twice with different HTML strings.",
+          "cites": [
+            534,
+            723
+          ],
+          "probability": 0.9988076686859131
+        },
+        {
+          "text": "A27's test_transform.py raised the same TypeError on the second run.",
+          "cites": [
+            724,
+            815,
+            1317
+          ],
+          "probability": 0.8862216472625732
+        },
+        {
+          "text": "A26, A25, A28 and A32 also created reproduction scripts: A26 a test_reuse.py, and A25, A28 and A32 their own reproduce.py files.",
+          "cites": [
+            340,
+            530,
+            536,
+            352
+          ],
+          "probability": 0.9955486059188843
+        },
+        {
+          "text": "A26 ran test_reuse.py and got red- and blue-styled HTML output, ending 'Script completed successfully, no errors.'",
+          "cites": [
+            532,
+            1155
+          ],
+          "probability": 0.9991255402565002
+        },
+        {
+          "text": "A25 ran reproduce.py and it printed transformed HTML for a test document.",
+          "cites": [
+            720,
+            811
+          ],
+          "probability": 0.9774705171585083
+        },
+        {
+          "text": "A28 ran reproduce.py and got 'Script completed successfully, no errors.'",
+          "cites": [
+            726,
+            817
+          ],
+          "probability": 0.9991477727890015
+        },
+        {
+          "text": "A31 ran test_reuse.py after further edits and got three 'Transformation successful' outputs plus 'Script completed successfully, no errors.'",
+          "cites": [
+            730,
+            821
+          ],
+          "probability": 0.9863582253456116
+        },
+        {
+          "text": "A30 rewrote the entire transform block (lines 313-323) in five separate edit commands.",
+          "cites": [
+            252,
+            348,
+            540,
+            728,
+            820
+          ],
+          "probability": 0.9940469264984131
+        },
+        {
+          "text": "Many edits to premailer.py were rejected with E999 syntax or indentation errors.",
+          "cites": [
+            343,
+            347,
+            539,
+            727,
+            819,
+            1159
+          ],
+          "probability": 0.9966620206832886
+        },
+        {
+          "text": "A26 edited lines 317-321 several times, including an edit that reset self.html to None before assigning the new value.",
+          "cites": [
+            244,
+            814,
+            906
+          ],
+          "probability": 0.634787917137146
+        },
+        {
+          "text": "A25 edited lines 318-320 to drop the check.",
+          "cites": [
+            338
+          ],
+          "probability": 0.9924557209014893
+        },
+        {
+          "text": "A27 and A29 also edited transform() (A27 at line 319, A29 at lines 318-319).",
+          "cites": [
+            342,
+            538
+          ],
+          "probability": 0.9605756402015686
+        },
+        {
+          "text": "A31 replaced the line-319 raise with `pass`.",
+          "cites": [
+            542
+          ],
+          "probability": 0.9956296682357788
+        },
+        {
+          "text": "A26 mistakenly edited test_reuse.py; the edit was rejected with IndentationError: unexpected indent, and A26 then noted it should be editing premailer.py.",
+          "cites": [
+            721,
+            722
+          ],
+          "probability": 0.9989877343177795
+        },
+        {
+          "text": "A32 tried to import Style from premailer.style, premailer, premailer.api and premailer.base, and every attempt failed with ModuleNotFoundError or ImportError.",
+          "cites": [
+            637,
+            823,
+            997,
+            1161,
+            1321
+          ],
+          "probability": 0.9990598559379578
+        },
+        {
+          "text": "A32's reproduce.py runs therefore failed at the import stage rather than reaching the reuse bug.",
+          "cites": [
+            732,
+            1321
+          ],
+          "probability": 0.9269022345542908
+        },
+        {
+          "text": "A25, A26, A28 and A31 issued submit commands.",
+          "cites": [
+            902,
+            1238,
+            908,
+            912
+          ],
+          "probability": 0.9995265007019043
+        },
+        {
+          "text": "A25 removed reproduce.py.",
+          "cites": [
+            812
+          ],
+          "probability": 0.9973275661468506
+        },
+        {
+          "text": "A28 removed reproduce.py.",
+          "cites": [
+            818
+          ],
+          "probability": 0.9971089959144592
+        },
+        {
+          "text": "A31 removed test_reuse.py.",
+          "cites": [
+            822
+          ],
+          "probability": 0.9985672235488892
+        },
+        {
+          "text": "Later displays of premailer.py still showed transform() raising TypeError when self.html was already set.",
+          "cites": [
+            993,
+            1239
+          ],
+          "probability": 0.985978901386261
+        }
+      ],
+      "written": 34,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 2,
+      "seconds": 245.766
+    },
+    {
+      "title": "sqllineage #17: subquery alias mistaken for a table name",
+      "covers": "the sqllineage case where a subquery alias like dt is reported as a source table instead of the real table tab1",
+      "statements": [
+        {
+          "text": "The group task is reata__sqllineage-17: for the query `SELECT col1 FROM (SELECT col2 from tab1) dt` the parser reports the subquery alias `dt` as a source table, while the issue expects `tab1`.",
+          "cites": [
+            65
+          ],
+          "probability": 0.9988394379615784
+        },
+        {
+          "text": "Four agents worked on reata__sqllineage-17: A33, A34, A35 and A36.",
+          "cites": [
+            65,
+            67,
+            69,
+            71
+          ],
+          "probability": 0.9993464350700378
+        },
+        {
+          "text": "A33 ran `python -m sqllineage.core -e \"SELECT col1 FROM (SELECT col2 from tab1) dt\"` and got `Source Tables: dt`, reproducing the bug.",
+          "cites": [
+            66,
+            161
+          ],
+          "probability": 0.9945125579833984
+        },
+        {
+          "text": "A35 ran the same command and got the same `Source Tables: dt` output.",
+          "cites": [
+            70,
+            165
+          ],
+          "probability": 0.969566822052002
+        },
+        {
+          "text": "A34 created `reproduce.py` and wrote a script calling `sqllineage.get_source_target_tables(sql)`.",
+          "cites": [
+            68,
+            163,
+            164
+          ],
+          "probability": 0.9992884397506714
+        },
+        {
+          "text": "A36 created `reproduce.py` and wrote a script importing `Linter` from `sqllineage.core`.",
+          "cites": [
+            72,
+            167,
+            168
+          ],
+          "probability": 0.999301552772522
+        },
+        {
+          "text": "A34's script failed with `AttributeError: module 'sqllineage' has no attribute 'get_source_target_tables'`.",
+          "cites": [
+            260,
+            355
+          ],
+          "probability": 0.9992923736572266
+        },
+        {
+          "text": "A36's script failed with `ImportError: cannot import name 'Linter' from 'sqllineage.core'`.",
+          "cites": [
+            264,
+            359
+          ],
+          "probability": 0.998633086681366
+        },
+        {
+          "text": "A35 ran `ls -F src` and got `ls: cannot access 'src': No such file or directory`.",
+          "cites": [
+            166,
+            261
+          ],
+          "probability": 0.9998561143875122
+        },
+        {
+          "text": "A33 searched the repository for `sqllineage` and located the parsing code in `sqllineage/core.py`.",
+          "cites": [
+            258,
+            353,
+            354
+          ],
+          "probability": 0.631270706653595
+        },
+        {
+          "text": "A33 opened `sqllineage/core.py` and saw `class LineageParser`, the `SOURCE_TABLE_TOKENS` list and the `_extract_from_token` method.",
+          "cites": [
+            449
+          ],
+          "probability": 0.9748438000679016
+        },
+        {
+          "text": "A33 edited lines 73-79 of `_extract_from_token` to add a check `if sub_token.get_real_name() != '':` and otherwise add the alias as a source table.",
+          "cites": [
+            450
+          ],
+          "probability": 0.9989853501319885
+        },
+        {
+          "text": "A33 tried to run `python reproduce.py` but the file was gone: `can't open file '/sqllineage/reproduce.py'`.",
+          "cites": [
+            546,
+            639
+          ],
+          "probability": 0.998123824596405
+        },
+        {
+          "text": "A33's later runs still printed `dt` as the source table.",
+          "cites": [
+            733,
+            999
+          ],
+          "probability": 0.9710503816604614
+        },
+        {
+          "text": "A35 also edited the same `_extract_from_token` method (lines 53-100) without changing the outcome.",
+          "cites": [
+            644,
+            1004,
+            1168
+          ],
+          "probability": 0.9903985261917114
+        },
+        {
+          "text": "A35's runs after the edits still printed `dt` as the source table.",
+          "cites": [
+            829,
+            1003,
+            1167
+          ],
+          "probability": 0.9210827350616455
+        },
+        {
+          "text": "A36 edited `core.py` with the content meant for `reproduce.py`, and the edit was rejected with `F821 undefined name` errors.",
+          "cites": [
+            551,
+            917
+          ],
+          "probability": 0.9281608462333679
+        },
+        {
+          "text": "A36's runs also still printed `{'dt'}`.",
+          "cites": [
+            831,
+            1087
+          ],
+          "probability": 0.9932534098625183
+        },
+        {
+          "text": "No agent's change fixed the bug: every post-edit run still reported `dt` instead of `tab1`.",
+          "cites": [
+            733,
+            829,
+            831,
+            999,
+            1087
+          ],
+          "probability": 0.9149718284606934
+        }
+      ],
+      "written": 22,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 3,
+      "seconds": 85.961
+    },
+    {
+      "title": "CppHeaderParser #28: inheritance with multiple template arguments",
+      "covers": "the CppHeaderParser bug that splits MyBaseClass<Type, int> into two base classes",
+      "statements": [
+        {
+          "text": "The task was robotpy__robotpy-cppheaderparser-28: \"Incorrectly parsing inheritance with multiple template arguments\", where CppHeaderParser reports MyBaseClass<Type> and int as two base classes instead of one templated base class.",
+          "cites": [
+            73
+          ],
+          "probability": 0.9967846870422363
+        },
+        {
+          "text": "Four agents worked the same task in parallel: A37, A38, A39 and A40.",
+          "cites": [
+            73,
+            75,
+            77,
+            79
+          ],
+          "probability": 0.9805147051811218
+        },
+        {
+          "text": "A37 created reproduce.cpp (initially empty) and pasted the issue's C++ header into it.",
+          "cites": [
+            74,
+            169,
+            170,
+            265
+          ],
+          "probability": 0.9969369173049927
+        },
+        {
+          "text": "A38 also created reproduce.cpp and pasted the same header into it.",
+          "cites": [
+            76,
+            171,
+            172,
+            267
+          ],
+          "probability": 0.8926239013671875
+        },
+        {
+          "text": "A39 created reproduce.h and pasted the header there instead.",
+          "cites": [
+            78,
+            173,
+            174,
+            269
+          ],
+          "probability": 0.8779138326644897
+        },
+        {
+          "text": "A40 created reproduce.py and filled it with marshmallow TimeDelta serialization code, unrelated to the C++ parsing issue.",
+          "cites": [
+            80,
+            175,
+            176,
+            271
+          ],
+          "probability": 0.8779003024101257
+        },
+        {
+          "text": "A37 tried running `cppheaderparser reproduce.cpp`, but the command did not exist.",
+          "cites": [
+            266,
+            361
+          ],
+          "probability": 0.9992343187332153
+        },
+        {
+          "text": "A38 wrote parse_header.py that called `CppHeaderParser()` as if it were a callable; running it raised TypeError: 'module' object is not callable.",
+          "cites": [
+            268,
+            364,
+            459,
+            460,
+            555
+          ],
+          "probability": 0.9990047812461853
+        },
+        {
+          "text": "A39 searched for \"baseClass\" and found nothing, then searched \"inherit\" and found 34 matches.",
+          "cites": [
+            270,
+            365,
+            366,
+            461
+          ],
+          "probability": 0.9995121955871582
+        },
+        {
+          "text": "A40 ran its script, hit ModuleNotFoundError for marshmallow, installed marshmallow, and the script then printed \"345\".",
+          "cites": [
+            272,
+            367,
+            368,
+            463,
+            464,
+            559
+          ],
+          "probability": 0.9995794892311096
+        },
+        {
+          "text": "A40 kept following the marshmallow thread, going so far as looking for a fields.py.",
+          "cites": [
+            560,
+            748,
+            839
+          ],
+          "probability": 0.9599653482437134
+        },
+        {
+          "text": "A37 ran CppHeaderParser.py directly and got ImportError: attempted relative import with no known parent package; a second attempt failed the same way.",
+          "cites": [
+            554,
+            647,
+            648,
+            741
+          ],
+          "probability": 0.9978530406951904
+        },
+        {
+          "text": "A38 found no \"class CppHeaderParser\", found 164 matches for \"CppHeaderParser\", and opened CppHeaderParser.py.",
+          "cites": [
+            556,
+            649,
+            650,
+            743,
+            744,
+            835
+          ],
+          "probability": 0.9994779229164124
+        },
+        {
+          "text": "A39 opened CppHeaderParser.py, searched \"inherit\" inside it (21 matches), and navigated to line 488 where inheritance is parsed.",
+          "cites": [
+            462,
+            557,
+            558,
+            651,
+            652,
+            745
+          ],
+          "probability": 0.998548686504364
+        },
+        {
+          "text": "A37 tried `python -m CppHeaderParser.CppHeaderParser reproduce.cpp` and got only a RuntimeWarning from runpy; a repeat gave the same result.",
+          "cites": [
+            742,
+            833,
+            1008,
+            1089
+          ],
+          "probability": 0.9981585144996643
+        },
+        {
+          "text": "A38 searched \"CppHeaderParser\" within the file (6 matches) and \"class Parser\" (no matches).",
+          "cites": [
+            836,
+            925,
+            926,
+            1009
+          ],
+          "probability": 0.9994101524353027
+        },
+        {
+          "text": "A39 wrote test_parser.py to call `CppHeaderParser().parse_string(...)`; it raised the same TypeError: 'module' object is not callable.",
+          "cites": [
+            746,
+            838,
+            927,
+            928,
+            1011
+          ],
+          "probability": 0.9927300810813904
+        },
+        {
+          "text": "A37 tried `CppHeaderParser().parse(...)` and again got 'module' object is not callable.",
+          "cites": [
+            834,
+            923
+          ],
+          "probability": 0.9975591897964478
+        },
+        {
+          "text": "A37, A38 and A39 all hit the same TypeError from treating the CppHeaderParser module as a function.",
+          "cites": [
+            555,
+            923,
+            1011
+          ],
+          "probability": 0.9840192794799805
+        },
+        {
+          "text": "A37 tried `parse_file` and got AttributeError: module 'CppHeaderParser' has no attribute 'parse_file'.",
+          "cites": [
+            1090,
+            1171
+          ],
+          "probability": 0.9996535778045654
+        },
+        {
+          "text": "A38 searched \"def parse\" and found only parse_method_type at line 2011, then opened that location.",
+          "cites": [
+            1010,
+            1091,
+            1092,
+            1173
+          ],
+          "probability": 0.9845185279846191
+        },
+        {
+          "text": "A39 searched \"def \" (536 matches) and \"parse\" (22 matches), then `goto 2504` failed with \"<line> must be less than or equal to 10\".",
+          "cites": [
+            1012,
+            1093,
+            1094,
+            1175,
+            1176,
+            1257
+          ],
+          "probability": 0.9993628859519958
+        },
+        {
+          "text": "A40 opened CppHeaderParser.py, searched \"template\" (53 matches), and navigated to line 469.",
+          "cites": [
+            840,
+            929,
+            930,
+            1013,
+            1014,
+            1095
+          ],
+          "probability": 0.9994625449180603
+        },
+        {
+          "text": "A40 then created test_fix.py and wrote a parser test into it, but the record shows no run of it.",
+          "cites": [
+            1178,
+            1259,
+            1260
+          ],
+          "probability": 0.9812769889831543
+        },
+        {
+          "text": "A37 finished by reading the docs directory and README.rst.",
+          "cites": [
+            1172,
+            1253,
+            1254,
+            1331
+          ],
+          "probability": 0.833044171333313
+        },
+        {
+          "text": "A38 finished by opening line 2503 and viewing the CppHeader `__init__`.",
+          "cites": [
+            1256,
+            1333
+          ],
+          "probability": 0.9619623422622681
+        },
+        {
+          "text": "A39's last recorded action was reopening CppHeaderParser.py, with no result after it.",
+          "cites": [
+            1258
+          ],
+          "probability": 0.9799752831459045
+        },
+        {
+          "text": "A37 never got the parser to run: its attempts ended in command-not-found, ImportError, TypeError or AttributeError.",
+          "cites": [
+            361,
+            647,
+            923,
+            1171
+          ],
+          "probability": 0.9986440539360046
+        },
+        {
+          "text": "A38 got as far as locating parse_method_type at line 2011 and the CppHeader `__init__` at line 2503.",
+          "cites": [
+            1091,
+            1256
+          ],
+          "probability": 0.9195629358291626
+        },
+        {
+          "text": "A39 got as far as reading the inheritance-parsing code around line 488.",
+          "cites": [
+            652,
+            745
+          ],
+          "probability": 0.9976944327354431
+        }
+      ],
+      "written": 32,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 2,
+      "seconds": 152.209
+    },
+    {
+      "title": "sqlparse #445: strip_comments producing a syntax error",
+      "covers": "the sqlparse strip_comments formatting that glues keywords together when a comment follows without a space",
+      "statements": [
+        {
+          "text": "A41 worked on task andialbrecht__sqlparse-445.",
+          "cites": [
+            81
+          ],
+          "probability": 0.9988008737564087
+        },
+        {
+          "text": "A42 worked on task andialbrecht__sqlparse-445.",
+          "cites": [
+            83
+          ],
+          "probability": 0.9986268281936646
+        },
+        {
+          "text": "A43 worked on task andialbrecht__sqlparse-445.",
+          "cites": [
+            85
+          ],
+          "probability": 0.9988415837287903
+        },
+        {
+          "text": "A44 worked on task andialbrecht__sqlparse-445.",
+          "cites": [
+            87
+          ],
+          "probability": 0.9982156753540039
+        },
+        {
+          "text": "A45 worked on task andialbrecht__sqlparse-445.",
+          "cites": [
+            89
+          ],
+          "probability": 0.9982377290725708
+        },
+        {
+          "text": "A46 worked on task andialbrecht__sqlparse-445.",
+          "cites": [
+            91
+          ],
+          "probability": 0.9989953637123108
+        },
+        {
+          "text": "A47 worked on task andialbrecht__sqlparse-445.",
+          "cites": [
+            93
+          ],
+          "probability": 0.99882572889328
+        },
+        {
+          "text": "A48 worked on task andialbrecht__sqlparse-445.",
+          "cites": [
+            95
+          ],
+          "probability": 0.9981629252433777
+        },
+        {
+          "text": "A41 through A46 reproduced the issue output as `select * from table1inner join table2 on table1.id = table2.idwhere table1.a=1`.",
+          "cites": [
+            369,
+            371,
+            373,
+            375,
+            377,
+            379
+          ],
+          "probability": 0.9965620636940002
+        },
+        {
+          "text": "A47 and A48 reproduced the same glued output.",
+          "cites": [
+            381,
+            383
+          ],
+          "probability": 0.9778168797492981
+        },
+        {
+          "text": "A41 created `reproduce.py` and pasted the issue example into it.",
+          "cites": [
+            82,
+            178
+          ],
+          "probability": 0.9974689483642578
+        },
+        {
+          "text": "A41 ran the example and got the glued SQL output.",
+          "cites": [
+            273,
+            274,
+            369
+          ],
+          "probability": 0.9951807260513306
+        },
+        {
+          "text": "A41 located `def format` in `sqlparse/__init__.py` and opened that file.",
+          "cites": [
+            655,
+            656
+          ],
+          "probability": 0.9989566802978516
+        },
+        {
+          "text": "A41 found `StripCommentsFilter` in `sqlparse/filters/others.py` and opened it.",
+          "cites": [
+            1097,
+            1098
+          ],
+          "probability": 0.9987642765045166
+        },
+        {
+          "text": "A41 edited `StripCommentsFilter` at lines 13-38; the file then showed 122 lines.",
+          "cites": [
+            1180,
+            1261
+          ],
+          "probability": 0.991030216217041
+        },
+        {
+          "text": "A41 ran `reproduce.py` again after that edit.",
+          "cites": [
+            1262
+          ],
+          "probability": 0.8951402306556702
+        },
+        {
+          "text": "A42 created `reproduce.py` and pasted the issue example into it.",
+          "cites": [
+            84,
+            180
+          ],
+          "probability": 0.9981462955474854
+        },
+        {
+          "text": "A42 ran the example and got the glued SQL output.",
+          "cites": [
+            275,
+            276,
+            371
+          ],
+          "probability": 0.9932532906532288
+        },
+        {
+          "text": "A42 opened `sqlparse/__init__.py` and later searched for `cli` in `sqlparse`.",
+          "cites": [
+            658,
+            1264
+          ],
+          "probability": 0.9977288842201233
+        },
+        {
+          "text": "A43 created `reproduce_bug.py` and pasted the issue example into it.",
+          "cites": [
+            86,
+            182
+          ],
+          "probability": 0.9911017417907715
+        },
+        {
+          "text": "A43 ran the example and got the glued SQL output.",
+          "cites": [
+            277,
+            278,
+            373
+          ],
+          "probability": 0.9946503043174744
+        },
+        {
+          "text": "A43 tried to open `sqlparse/filters.py`, which failed because the file was not found.",
+          "cites": [
+            566,
+            659
+          ],
+          "probability": 0.9995447993278503
+        },
+        {
+          "text": "A43 listed `sqlparse/filters` and opened `others.py`.",
+          "cites": [
+            660,
+            754
+          ],
+          "probability": 0.9996376037597656
+        },
+        {
+          "text": "A43 ran `reproduce_bug.py` and later opened `formatter.py`.",
+          "cites": [
+            936,
+            1020
+          ],
+          "probability": 0.9975104331970215
+        },
+        {
+          "text": "A43 edited `StripCommentsFilter` at lines 30-32.",
+          "cites": [
+            1266
+          ],
+          "probability": 0.9953243136405945
+        },
+        {
+          "text": "A44 created `reproduce.py` and pasted the issue example into it.",
+          "cites": [
+            88,
+            184
+          ],
+          "probability": 0.9968632459640503
+        },
+        {
+          "text": "A44 ran the example and got the glued SQL output.",
+          "cites": [
+            279,
+            280,
+            375
+          ],
+          "probability": 0.9946808218955994
+        },
+        {
+          "text": "A44 searched for `strip_comments`, found 25 matches, and opened `formatter.py`.",
+          "cites": [
+            376,
+            471,
+            472
+          ],
+          "probability": 0.9986310601234436
+        },
+        {
+          "text": "A44 attempted an edit that failed with `F821 undefined name 'pidx'` and `F821 undefined name 'prev_'`.",
+          "cites": [
+            1185
+          ],
+          "probability": 0.9991803765296936
+        },
+        {
+          "text": "A44 later applied an edit that appended a space to the previous token before removing a comment; the file showed `prev_.value += ' '`.",
+          "cites": [
+            1267
+          ],
+          "probability": 0.9921139478683472
+        },
+        {
+          "text": "A44 ran `reproduce.py` after that edit.",
+          "cites": [
+            1268
+          ],
+          "probability": 0.8261873126029968
+        },
+        {
+          "text": "A45 created `reproduce.py` and pasted the issue example into it.",
+          "cites": [
+            90,
+            186
+          ],
+          "probability": 0.9981560111045837
+        },
+        {
+          "text": "A45 ran the example and got the glued SQL output.",
+          "cites": [
+            281,
+            282,
+            377
+          ],
+          "probability": 0.9947658777236938
+        },
+        {
+          "text": "A45 listed `sqlparse/filters` and later opened `others.py`.",
+          "cites": [
+            758,
+            1270
+          ],
+          "probability": 0.9993242025375366
+        },
+        {
+          "text": "A45 edited `StripCommentsFilter` and ran `reproduce.py`.",
+          "cites": [
+            940,
+            1024
+          ],
+          "probability": 0.9944115281105042
+        },
+        {
+          "text": "A46 created `reproduce.py` and pasted the issue example into it.",
+          "cites": [
+            92,
+            188
+          ],
+          "probability": 0.9970796704292297
+        },
+        {
+          "text": "A46 ran the example and got the glued SQL output.",
+          "cites": [
+            283,
+            284,
+            379
+          ],
+          "probability": 0.9926990866661072
+        },
+        {
+          "text": "A46 found no matches for `strip_comments` in `/sqlparse/sqlparse`.",
+          "cites": [
+            571
+          ],
+          "probability": 0.997249186038971
+        },
+        {
+          "text": "A46 opened `sqlparse/formatter.py`.",
+          "cites": [
+            760
+          ],
+          "probability": 0.9994364380836487
+        },
+        {
+          "text": "A46 searched `formatter.py` for `def strip_comments` and got no matches.",
+          "cites": [
+            1026,
+            1107
+          ],
+          "probability": 0.9993608593940735
+        },
+        {
+          "text": "A46 searched for `class StripCommentsFilter`.",
+          "cites": [
+            1190
+          ],
+          "probability": 0.9955694079399109
+        },
+        {
+          "text": "A47 created `reproduce.py` and pasted the issue example into it.",
+          "cites": [
+            94,
+            190
+          ],
+          "probability": 0.9983716607093811
+        },
+        {
+          "text": "A47 ran the example and got the glued SQL output.",
+          "cites": [
+            285,
+            286,
+            381
+          ],
+          "probability": 0.9956259727478027
+        },
+        {
+          "text": "A47 found 25 matches for `strip_comments` and opened `formatter.py`.",
+          "cites": [
+            667,
+            668
+          ],
+          "probability": 0.9951772689819336
+        },
+        {
+          "text": "A47 found `StripCommentsFilter` in `others.py` and opened it.",
+          "cites": [
+            1027,
+            1028
+          ],
+          "probability": 0.9990634322166443
+        },
+        {
+          "text": "A47 edited the keyword/comment branch in `StripCommentsFilter`.",
+          "cites": [
+            1110,
+            1191
+          ],
+          "probability": 0.9880195260047913
+        },
+        {
+          "text": "A47 ran `reproduce.py` after an edit and still got the glued SQL output.",
+          "cites": [
+            1192,
+            1273
+          ],
+          "probability": 0.9954690933227539
+        },
+        {
+          "text": "A48 created `reproduce.py` and pasted the issue example into it.",
+          "cites": [
+            96,
+            192
+          ],
+          "probability": 0.9974551796913147
+        },
+        {
+          "text": "A48 ran the example and got the glued SQL output.",
+          "cites": [
+            287,
+            288,
+            383
+          ],
+          "probability": 0.9929499626159668
+        },
+        {
+          "text": "A48 searched for `strip_comments` and opened `formatter.py`.",
+          "cites": [
+            576,
+            670
+          ],
+          "probability": 0.998969554901123
+        },
+        {
+          "text": "A48 found no matches for `def strip_comments`.",
+          "cites": [
+            945
+          ],
+          "probability": 0.998589813709259
+        },
+        {
+          "text": "A48 searched for `def strip_`, `def `, and `strip_comments`.",
+          "cites": [
+            946,
+            1030,
+            1276
+          ],
+          "probability": 0.9985236525535583
+        },
+        {
+          "text": "Several agents repeatedly opened `sqlparse/formatter.py`.",
+          "cites": [
+            472,
+            570,
+            668,
+            760,
+            1020,
+            1106
+          ],
+          "probability": 0.9988498687744141
+        },
+        {
+          "text": "`StripCommentsFilter` in `sqlparse/filters/others.py` was the common place agents inspected or edited.",
+          "cites": [
+            935,
+            1027,
+            1191,
+            1261,
+            1265,
+            1267
+          ],
+          "probability": 0.9757720828056335
+        }
+      ],
+      "written": 57,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 3,
+      "seconds": 249.357
+    },
+    {
+      "title": "How the group works: agents, tasks and the shared record",
+      "covers": "what the record is: numbered entries [#NNNNN] written by agents (A01, A02, ...) as task briefs, actions (commands) or results (command output).",
+      "statements": [
+        {
+          "text": "The record is a chain of numbered entries [#00001] onward, each written by one agent (A01-A48) and labelled as a task brief, an action (a command), or a result (the command's output).",
+          "cites": [
+            1,
+            2,
+            97
+          ],
+          "probability": 0.846522867679596
+        },
+        {
+          "text": "Every task brief repeats the same issue text and the same instructions to the agent.",
+          "cites": [
+            1,
+            3,
+            5
+          ],
+          "probability": 0.9966861605644226
+        },
+        {
+          "text": "Many agent edits are rejected with a syntax-error result instead of being applied.",
+          "cites": [
+            291,
+            431,
+            579,
+            673,
+            909
+          ],
+          "probability": 0.9927853345870972
+        },
+        {
+          "text": "A01, A02, A03, A05, A06 and A07 ran the issue's `lexicon memset create ...` command and got `requests.exceptions.HTTPError: 403 Client Error: Forbidden` from the Memset API.",
+          "cites": [
+            97,
+            99,
+            101,
+            105,
+            107,
+            109
+          ],
+          "probability": 0.8764512538909912
+        },
+        {
+          "text": "A04 and A08 searched for `__main__.py` and got `No matches found for \"__main__.py\" in /lexicon`.",
+          "cites": [
+            8,
+            103,
+            16,
+            111
+          ],
+          "probability": 0.9994379878044128
+        },
+        {
+          "text": "A06 and A04 changed `handle_output`/`generate_table_result` in `cli.py` to cope with a string result, and the file was updated.",
+          "cites": [
+            588,
+            681,
+            1037
+          ],
+          "probability": 0.9806808829307556
+        },
+        {
+          "text": "A05 mocked the Memset API response in `reproduce.py` and printed it successfully.",
+          "cites": [
+            106,
+            202,
+            585
+          ],
+          "probability": 0.9389587044715881
+        },
+        {
+          "text": "A09 wrote a mock `reproduce_cfn_submit.py`; its pip install failed with `Could not find a version that satisfies the requirement example_dependency`.",
+          "cites": [
+            18,
+            114,
+            210,
+            305
+          ],
+          "probability": 0.9974098801612854
+        },
+        {
+          "text": "A11 wrote `install_dependencies.py`; pip installed numpy and the log showed `Successfully installed numpy-2.0.2`.",
+          "cites": [
+            22,
+            214,
+            309,
+            405
+          ],
+          "probability": 0.9968302845954895
+        },
+        {
+          "text": "A10 found the pip code in `python/rpdk/python/codegen.py`, including `_make_pip_command` and `_pip_build`.",
+          "cites": [
+            1045,
+            1127,
+            1209,
+            1289
+          ],
+          "probability": 0.9907565712928772
+        },
+        {
+          "text": "A12 and A13 created `.rpdk-config`, `hook-specification.json` and `hook.json` to get past `cfn submit`.",
+          "cites": [
+            312,
+            503,
+            602,
+            970,
+            1051
+          ],
+          "probability": 0.967467188835144
+        },
+        {
+          "text": "A13 read `rpdk.log` and found the command expects a hook specification file named `xxx-xxx-xxx.json`.",
+          "cites": [
+            1215,
+            1216,
+            1295,
+            1296
+          ],
+          "probability": 0.9939279556274414
+        },
+        {
+          "text": "A15's `reproduce.sh` never ran cleanly: `cfn` rejected `--build-dir` and bash reported a syntax error at the `grep -E '({})'.format(...)` line.",
+          "cites": [
+            126,
+            317,
+            793,
+            973
+          ],
+          "probability": 0.9936434030532837
+        },
+        {
+          "text": "A16 alone worked on benjamincorcoran__sasdocs-41.",
+          "cites": [
+            31
+          ],
+          "probability": 0.8605726957321167
+        },
+        {
+          "text": "A16 wrote the issue's data step into `reproduce.sas`, but `sas reproduce.sas` returned `sas: command not found`.",
+          "cites": [
+            32,
+            128,
+            223,
+            224,
+            319
+          ],
+          "probability": 0.9834297895431519
+        },
+        {
+          "text": "A16's `ply`-based `parse_sas.py` failed with `ModuleNotFoundError: No module named 'ply'`, and A16 submitted without a code change.",
+          "cites": [
+            320,
+            416,
+            512,
+            607,
+            702
+          ],
+          "probability": 0.8866286277770996
+        },
+        {
+          "text": "A17's `reproduce_bug.py` processed exp1, exp2 and exp3 and printed `Processing experiment: ...`.",
+          "cites": [
+            34,
+            225,
+            226,
+            321
+          ],
+          "probability": 0.9995241165161133
+        },
+        {
+          "text": "A23 edited `dvc/repo/experiments/pull.py` to take `*exp_names`, and the edit was applied.",
+          "cites": [
+            808,
+            1069
+          ],
+          "probability": 0.9988946318626404
+        },
+        {
+          "text": "Running `dvc exp pull` with exp1 exp2 exp3 still gave `ERROR: unrecognized arguments: exp3`.",
+          "cites": [
+            1151
+          ],
+          "probability": 0.9271554946899414
+        },
+        {
+          "text": "A18 and A22 edited `push.py` to use `nargs=\"+\"`, but edits were rejected with syntax errors including `expression cannot contain assignment`.",
+          "cites": [
+            1142,
+            1224,
+            1232,
+            1231
+          ],
+          "probability": 0.9902257323265076
+        },
+        {
+          "text": "A24's `test_exp_pull.py` failed first because `CmdExperimentsPull()` needs `args`, then because `Namespace` had no attribute `cd`.",
+          "cites": [
+            989,
+            990,
+            1235,
+            1236
+          ],
+          "probability": 0.9994783997535706
+        },
+        {
+          "text": "A18 read `dvc/cli.py` and could not find `experiments.py` in the command directory.",
+          "cites": [
+            323,
+            324,
+            419
+          ],
+          "probability": 0.9982692003250122
+        },
+        {
+          "text": "The bug was `TypeError: Can't pass html argument twice` from `premailer.py` line 319 when a Premailer instance was reused.",
+          "cites": [
+            243,
+            345,
+            349
+          ],
+          "probability": 0.9923458099365234
+        },
+        {
+          "text": "A25 and A26 located `premailer.py` and opened line 319.",
+          "cites": [
+            147,
+            148,
+            241,
+            242
+          ],
+          "probability": 0.9948083758354187
+        },
+        {
+          "text": "A29's `reproduce.py` reproduced the TypeError on the second transform.",
+          "cites": [
+            154,
+            345
+          ],
+          "probability": 0.9985266923904419
+        },
+        {
+          "text": "The `test_reuse.py` script reproduced the same TypeError on the second transform.",
+          "cites": [
+            436,
+            627,
+            815
+          ],
+          "probability": 0.9543222188949585
+        },
+        {
+          "text": "A30 repeatedly hit rejected edits and reopened line 319.",
+          "cites": [
+            819,
+            909,
+            995,
+            1077
+          ],
+          "probability": 0.8560413718223572
+        },
+        {
+          "text": "A32 could not import `Style` from `premailer`, `premailer.style` or `premailer.api`, then changed the import to `premailer.base`.",
+          "cites": [
+            637,
+            997,
+            1161,
+            1243
+          ],
+          "probability": 0.9990874528884888
+        },
+        {
+          "text": "A33-A36 all worked on reata__sqllineage-17.",
+          "cites": [
+            65,
+            67,
+            69,
+            71
+          ],
+          "probability": 0.9989281296730042
+        },
+        {
+          "text": "A33 and A35 ran the issue's query and got the wrong `Source Tables: dt` instead of tab1.",
+          "cites": [
+            161,
+            165,
+            733,
+            829
+          ],
+          "probability": 0.659829318523407
+        },
+        {
+          "text": "A34's `reproduce.py` using `sqllineage.get_source_target_tables` failed with `AttributeError: module 'sqllineage' has no attribute ...`.",
+          "cites": [
+            164,
+            260,
+            355
+          ],
+          "probability": 0.9979749321937561
+        },
+        {
+          "text": "A36's attempt to use `from sqllineage.core import Linter` failed with `ImportError: cannot import name 'Linter'`.",
+          "cites": [
+            168,
+            359
+          ],
+          "probability": 0.999438464641571
+        },
+        {
+          "text": "A33 opened `sqllineage/core.py` and found `LineageParser._extract_from_token`.",
+          "cites": [
+            353,
+            354,
+            449
+          ],
+          "probability": 0.9994126558303833
+        },
+        {
+          "text": "A34 later tried `sqllineage.LineageParser` and got `AttributeError: module 'sqllineage' has no attribute 'LineageParser'`.",
+          "cites": [
+            1002,
+            1165
+          ],
+          "probability": 0.9994753003120422
+        },
+        {
+          "text": "A37-A40 all worked on robotpy__robotpy-cppheaderparser-28.",
+          "cites": [
+            73,
+            75,
+            77,
+            79
+          ],
+          "probability": 0.9983996748924255
+        },
+        {
+          "text": "A37 wrote `reproduce.cpp` with the templated class; later searches located the template-handling block in `CppHeaderParser.py` around line 469.",
+          "cites": [
+            74,
+            265,
+            1013,
+            1014
+          ],
+          "probability": 0.994927167892456
+        },
+        {
+          "text": "A39 searched `inherit` and reached the inheritance code around lines 488-571.",
+          "cites": [
+            461,
+            651,
+            652
+          ],
+          "probability": 0.9969301819801331
+        },
+        {
+          "text": "A40 installed marshmallow, and its TimeDelta script then printed 345.",
+          "cites": [
+            367,
+            463,
+            559
+          ],
+          "probability": 0.9818551540374756
+        },
+        {
+          "text": "The bug: `sqlparse.format(sql, strip_comments=True)` produced `table1inner join table2 ... table2.idwhere`, joining keywords.",
+          "cites": [
+            178,
+            369,
+            373
+          ],
+          "probability": 0.9986472725868225
+        },
+        {
+          "text": "A43 found `format` in `sqlparse/__init__.py`, and A41 found `StripCommentsFilter` in `sqlparse/filters/others.py`.",
+          "cites": [
+            565,
+            656,
+            1097,
+            1098
+          ],
+          "probability": 0.9984001517295837
+        }
+      ],
+      "written": 58,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 18,
+      "seconds": 374.264
+    },
+    {
+      "title": "Finding your own task in an interleaved record",
+      "covers": "the fact that many agents work on unrelated repositories in parallel within one record, so a newcomer must filter entries by repo and issue before acting.",
+      "statements": [
+        {
+          "text": "AnalogJ__lexicon-336 is handed separately to A01, A02, A03, A04, A05 and A06.",
+          "cites": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11
+          ],
+          "probability": 0.9990891218185425
+        },
+        {
+          "text": "AnalogJ__lexicon-336 is also handed to A07 and A08.",
+          "cites": [
+            13,
+            15
+          ],
+          "probability": 0.9986940026283264
+        },
+        {
+          "text": "aws-cloudformation__cloudformation-cli-python-plugin-236 is handed separately to A09, A10, A11, A12, A13 and A14.",
+          "cites": [
+            17,
+            19,
+            21,
+            23,
+            25,
+            27
+          ],
+          "probability": 0.9974902868270874
+        },
+        {
+          "text": "aws-cloudformation__cloudformation-cli-python-plugin-236 is also handed to A15.",
+          "cites": [
+            29
+          ],
+          "probability": 0.9956791996955872
+        },
+        {
+          "text": "benjamincorcoran__sasdocs-41 is handed to A16.",
+          "cites": [
+            31
+          ],
+          "probability": 0.9994447827339172
+        },
+        {
+          "text": "iterative__dvc-7205 is handed separately to A17, A18, A19, A20, A21 and A22.",
+          "cites": [
+            33,
+            35,
+            37,
+            39,
+            41,
+            43
+          ],
+          "probability": 0.9975484013557434
+        },
+        {
+          "text": "iterative__dvc-7205 is also handed to A23 and A24.",
+          "cites": [
+            45,
+            47
+          ],
+          "probability": 0.9979523420333862
+        },
+        {
+          "text": "peterbe__premailer-218 is handed separately to A25, A26, A27, A28, A29 and A30.",
+          "cites": [
+            49,
+            51,
+            53,
+            55,
+            57,
+            59
+          ],
+          "probability": 0.9991405010223389
+        },
+        {
+          "text": "peterbe__premailer-218 is also handed to A31 and A32.",
+          "cites": [
+            61,
+            63
+          ],
+          "probability": 0.9970870614051819
+        },
+        {
+          "text": "reata__sqllineage-17 is handed separately to A33, A34, A35 and A36.",
+          "cites": [
+            65,
+            67,
+            69,
+            71
+          ],
+          "probability": 0.9985931515693665
+        },
+        {
+          "text": "robotpy__robotpy-cppheaderparser-28 is handed separately to A37, A38, A39 and A40.",
+          "cites": [
+            73,
+            75,
+            77,
+            79
+          ],
+          "probability": 0.9981443881988525
+        },
+        {
+          "text": "andialbrecht__sqlparse-445 is handed separately to A41, A42, A43, A44, A45 and A46.",
+          "cites": [
+            81,
+            83,
+            85,
+            87,
+            89,
+            91
+          ],
+          "probability": 0.9978744983673096
+        },
+        {
+          "text": "andialbrecht__sqlparse-445 is also handed to A47 and A48.",
+          "cites": [
+            93,
+            95
+          ],
+          "probability": 0.9966829419136047
+        },
+        {
+          "text": "Entries interleave, so a result can sit far from the action that produced it: A01's find_file action is followed by A02's 403 result, and A01's own 'Directory src not found' result only appears much later.",
+          "cites": [
+            98,
+            99,
+            193
+          ],
+          "probability": 0.9993676543235779
+        },
+        {
+          "text": "The same file appears in different states: lexicon/cli.py is shown unmodified, then with a string check, then restructured with that check still present.",
+          "cites": [
+            303,
+            681,
+            1037
+          ],
+          "probability": 0.9931509494781494
+        },
+        {
+          "text": "A33 and A35 each ran the sqllineage example more than once and kept getting 'dt' as the source table.",
+          "cites": [
+            161,
+            733,
+            829,
+            1167
+          ],
+          "probability": 0.9736864566802979
+        },
+        {
+          "text": "Search results include both the working tree and a build/lib copy of the dvc package.",
+          "cites": [
+            139
+          ],
+          "probability": 0.997580885887146
+        },
+        {
+          "text": "A26's edit landed in test_reuse.py instead of premailer.py and was rejected, after which A26 noted it had edited the wrong file.",
+          "cites": [
+            721,
+            722
+          ],
+          "probability": 0.9866083860397339
+        },
+        {
+          "text": "A25, A28, A31, A08 and A22 all issued the submit command after their edits.",
+          "cites": [
+            902,
+            908,
+            912,
+            1208,
+            1312
+          ],
+          "probability": 0.9846243858337402
+        },
+        {
+          "text": "On AnalogJ__lexicon-336, A01, A02, A03, A05, A06 and A07 all got an HTTPError 403 from api.memset.com when running the issue's command, so they never reached the table-formatting TypeError the issue reports.",
+          "cites": [
+            97,
+            99,
+            101,
+            105,
+            107,
+            109
+          ],
+          "probability": 0.9703468680381775
+        },
+        {
+          "text": "A04 and A08 instead found no __main__.py when searching the /lexicon tree.",
+          "cites": [
+            103,
+            111
+          ],
+          "probability": 0.8943934440612793
+        },
+        {
+          "text": "A08 later located generate_table_result in lexicon/cli.py.",
+          "cites": [
+            207
+          ],
+          "probability": 0.9491185545921326
+        },
+        {
+          "text": "A02's edit adding a debug print to memset.py was rejected with an IndentationError.",
+          "cites": [
+            291
+          ],
+          "probability": 0.9709419012069702
+        },
+        {
+          "text": "A07's edits to the Memset request were rejected for a mismatched or missing parenthesis.",
+          "cites": [
+            683,
+            777
+          ],
+          "probability": 0.9938462376594543
+        },
+        {
+          "text": "A05 wrote a mocked Memset API response into reproduce.py and printed it.",
+          "cites": [
+            489,
+            585
+          ],
+          "probability": 0.9106526374816895
+        },
+        {
+          "text": "A06 changed handle_output in lexicon/cli.py to wrap a string result in a list.",
+          "cites": [
+            681
+          ],
+          "probability": 0.9769569039344788
+        },
+        {
+          "text": "A04's version of cli.py also checks whether the output is a string before building the table.",
+          "cites": [
+            1037
+          ],
+          "probability": 0.9975940585136414
+        },
+        {
+          "text": "A04 ran a script on the string result and got an empty list.",
+          "cites": [
+            1283
+          ],
+          "probability": 0.772580087184906
+        },
+        {
+          "text": "A13's run ended the same way after a long pip log.",
+          "cites": [
+            313
+          ],
+          "probability": 0.6701016426086426
+        },
+        {
+          "text": "A09's mock pip install failed because example_dependency has no matching distribution.",
+          "cites": [
+            305
+          ],
+          "probability": 0.5437704920768738
+        },
+        {
+          "text": "A11 installed numpy with pip and logged the output to pip_log.txt.",
+          "cites": [
+            309,
+            405
+          ],
+          "probability": 0.9870756268501282
+        },
+        {
+          "text": "A15's reproduce.sh passed an unsupported --build-dir to cfn and also had a bash syntax error.",
+          "cites": [
+            317
+          ],
+          "probability": 0.9989621639251709
+        },
+        {
+          "text": "A15 later found that cfn package rejects --build-dir too.",
+          "cites": [
+            793
+          ],
+          "probability": 0.8863779902458191
+        },
+        {
+          "text": "A14 later got 'Hook specification not found.' from cfn submit.",
+          "cites": [
+            411
+          ],
+          "probability": 0.5083786845207214
+        },
+        {
+          "text": "A12's reproduce_bug.py crashed with FileExistsError for temp_2.1.5.",
+          "cites": [
+            599,
+            967
+          ],
+          "probability": 0.9988757967948914
+        },
+        {
+          "text": "A09 downloaded a Google search page with wget but html2text was not available.",
+          "cites": [
+            593,
+            687
+          ],
+          "probability": 0.9836102724075317
+        },
+        {
+          "text": "A09's wget of a GitHub release binary returned 404.",
+          "cites": [
+            961
+          ],
+          "probability": 0.9938189387321472
+        },
+        {
+          "text": "A17's simulated exp pull/push script only printed 'Processing experiment: exp1/exp2/exp3'.",
+          "cites": [
+            321
+          ],
+          "probability": 0.8960736989974976
+        },
+        {
+          "text": "A22 found 'def exp' matches in dvc/repo/experiments/utils.py.",
+          "cites": [
+            139,
+            331
+          ],
+          "probability": 0.9956640601158142
+        },
+        {
+          "text": "A21's edit to pull.py was rejected with an unmatched ')'.",
+          "cites": [
+            893
+          ],
+          "probability": 0.9992251396179199
+        },
+        {
+          "text": "A17's edits to pull.py were rejected repeatedly for unclosed parentheses.",
+          "cites": [
+            975,
+            1121,
+            1301
+          ],
+          "probability": 0.9903700947761536
+        },
+        {
+          "text": "A18's edits to push.py were rejected for unclosed parentheses.",
+          "cites": [
+            1123,
+            1303
+          ],
+          "probability": 0.9987186193466187
+        },
+        {
+          "text": "A24's test_exp_pull.py failed because the simulated args lacked 'cd', and A24's edit adding it was rejected for indentation.",
+          "cites": [
+            1235,
+            1315
+          ],
+          "probability": 0.9953822493553162
+        },
+        {
+          "text": "A29's reproduce.py raised TypeError 'Can't pass html argument twice'.",
+          "cites": [
+            345
+          ],
+          "probability": 0.9995379447937012
+        },
+        {
+          "text": "A32's reproduce.py failed to import Style from premailer, from premailer.api and from premailer.base.",
+          "cites": [
+            1161,
+            997,
+            1321
+          ],
+          "probability": 0.9992801547050476
+        },
+        {
+          "text": "A28's edit to premailer.py was rejected with an IndentationError.",
+          "cites": [
+            343
+          ],
+          "probability": 0.998930037021637
+        },
+        {
+          "text": "A27's test_transform.py still failed with TypeError after edits.",
+          "cites": [
+            1075
+          ],
+          "probability": 0.5358416438102722
+        },
+        {
+          "text": "A33 ran the issue's sqllineage command and got 'dt' as the source table.",
+          "cites": [
+            161
+          ],
+          "probability": 0.9009010791778564
+        },
+        {
+          "text": "A35 also got 'dt' as the source table.",
+          "cites": [
+            1167
+          ],
+          "probability": 0.9942522644996643
+        },
+        {
+          "text": "A36's reproduce.py using Linter failed with an ImportError.",
+          "cites": [
+            359
+          ],
+          "probability": 0.9993143081665039
+        },
+        {
+          "text": "A33's edit to core.py was applied but the output still showed 'dt'.",
+          "cites": [
+            545,
+            733
+          ],
+          "probability": 0.8923324942588806
+        },
+        {
+          "text": "A34's reproduce.py failed with AttributeError: module 'sqllineage' has no attribute 'LineageParser'.",
+          "cites": [
+            1165
+          ],
+          "probability": 0.9995290040969849
+        },
+        {
+          "text": "A36's script printed {'dt'} on both runs.",
+          "cites": [
+            831,
+            1087
+          ],
+          "probability": 0.9709846377372742
+        },
+        {
+          "text": "A33 later found reproduce.py missing.",
+          "cites": [
+            915
+          ],
+          "probability": 0.9312655329704285
+        },
+        {
+          "text": "A38's parse_header.py failed with TypeError 'module' object is not callable.",
+          "cites": [
+            555
+          ],
+          "probability": 0.9995941519737244
+        },
+        {
+          "text": "A37's direct run of CppHeaderParser.py failed with a relative-import ImportError.",
+          "cites": [
+            647,
+            741
+          ],
+          "probability": 0.9924864768981934
+        },
+        {
+          "text": "A39 found 'inherit' matches in CppHeaderParser.py and read the inheritance-handling code around line 488.",
+          "cites": [
+            651,
+            745
+          ],
+          "probability": 0.9982641339302063
+        },
+        {
+          "text": "A40, whose task is the C++ header parser, wrote marshmallow TimeDelta code into reproduce.py and ran it.",
+          "cites": [
+            271,
+            559
+          ],
+          "probability": 0.9588999152183533
+        },
+        {
+          "text": "A41's reproduce.py printed 'select * from table1inner join table2 on table1.id = table2.idwhere table1.a=1'.",
+          "cites": [
+            369
+          ],
+          "probability": 0.9917591214179993
+        },
+        {
+          "text": "A42, A43, A44, A45, A46 and A47 each reproduced the same joined output.",
+          "cites": [
+            371,
+            373,
+            375,
+            377,
+            379,
+            381
+          ],
+          "probability": 0.986996054649353
+        },
+        {
+          "text": "A48 also reproduced the same joined output.",
+          "cites": [
+            383
+          ],
+          "probability": 0.9314945936203003
+        },
+        {
+          "text": "A41 found format defined in sqlparse/__init__.py.",
+          "cites": [
+            565
+          ],
+          "probability": 0.6077461242675781
+        },
+        {
+          "text": "A47 located StripCommentsFilter in sqlparse/filters/others.py.",
+          "cites": [
+            1027
+          ],
+          "probability": 0.9920321702957153
+        },
+        {
+          "text": "A16 wrote the issue's data-step example into reproduce.sas.",
+          "cites": [
+            223
+          ],
+          "probability": 0.7616550326347351
+        },
+        {
+          "text": "A16 could not run it because the sas command is not installed.",
+          "cites": [
+            319
+          ],
+          "probability": 0.9919296503067017
+        },
+        {
+          "text": "A16 then wrote a ply-based parser in parse_sas.py, but it failed because ply was missing.",
+          "cites": [
+            511,
+            607
+          ],
+          "probability": 0.9980494976043701
+        }
+      ],
+      "written": 92,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 26,
+      "seconds": 482.44
+    },
+    {
+      "title": "The command interface: bash plus special commands",
+      "covers": "the available tooling: ordinary bash commands plus the special commands find_file, search_dir, open, goto, scroll_up/scroll_down, create, edit and submit.",
+      "statements": [
+        {
+          "text": "A01, A02, A03, A05, A06 and A07 all worked AnalogJ__lexicon-336 and began by running the issue's `lexicon memset create example.com TXT ...` command.",
+          "cites": [
+            2,
+            4,
+            6,
+            10,
+            12,
+            14
+          ],
+          "probability": 0.9993932247161865
+        },
+        {
+          "text": "The Memset API answered that command with `403 Client Error: Forbidden`, raised by `r.raise_for_status()` in `memset.py`.",
+          "cites": [
+            97,
+            99,
+            101
+          ],
+          "probability": 0.995231568813324
+        },
+        {
+          "text": "A04 and A08 searched for `__main__.py` with find_file and both got \"No matches found\".",
+          "cites": [
+            8,
+            103,
+            16,
+            111
+          ],
+          "probability": 0.9994545578956604
+        },
+        {
+          "text": "A08 found `generate_table_result` in `/lexicon/lexicon/cli.py` and opened the file.",
+          "cites": [
+            112,
+            207,
+            208,
+            303
+          ],
+          "probability": 0.997093915939331
+        },
+        {
+          "text": "A01 located `memset.py` with find_file, failed to open one wrong path, and the retry opened `lexicon/providers/memset.py`.",
+          "cites": [
+            290,
+            385,
+            481,
+            482,
+            493
+          ],
+          "probability": 0.985906720161438
+        },
+        {
+          "text": "A03's run ended with `TypeError: can only concatenate str (not \"NoneType\") to str`.",
+          "cites": [
+            581
+          ],
+          "probability": 0.9989114999771118
+        },
+        {
+          "text": "After `auth_token = config.get('auth_token')` was added to Provider's `__init__`, a run ended with `AttributeError: 'ConfigResolver' object has no attribute 'get'`.",
+          "cites": [
+            675,
+            769
+          ],
+          "probability": 0.9994636178016663
+        },
+        {
+          "text": "They traced dependency installation to `_make_pip_command` and `_pip_build` in `python/rpdk/python/codegen.py`.",
+          "cites": [
+            874,
+            1127,
+            1289
+          ],
+          "probability": 0.9944730401039124
+        },
+        {
+          "text": "`cfn submit --dry-run` failed first for a missing `.rpdk-config` and later for a missing hook specification.",
+          "cites": [
+            123,
+            313,
+            411,
+            601
+          ],
+          "probability": 0.878920316696167
+        },
+        {
+          "text": "`cfn package --build-dir` was rejected as an unrecognized argument.",
+          "cites": [
+            317,
+            793
+          ],
+          "probability": 0.9904057383537292
+        },
+        {
+          "text": "A09's dependency install failed because `example_dependency` has no matching distribution.",
+          "cites": [
+            305
+          ],
+          "probability": 0.9995430707931519
+        },
+        {
+          "text": "A12's script crashed with FileExistsError on `temp_2.1.5`, and the directory was removed.",
+          "cites": [
+            599,
+            600
+          ],
+          "probability": 0.9348123669624329
+        },
+        {
+          "text": "A15's reproduce.sh kept failing with a bash syntax error near `(` on line 13.",
+          "cites": [
+            317,
+            1138,
+            1219
+          ],
+          "probability": 0.995936393737793
+        },
+        {
+          "text": "A16 worked benjamincorcoran__sasdocs-41 and wrote the issue's data step into reproduce.sas.",
+          "cites": [
+            128,
+            223
+          ],
+          "probability": 0.9743976593017578
+        },
+        {
+          "text": "A16 could not run it because `sas` is not installed.",
+          "cites": [
+            319
+          ],
+          "probability": 0.9915581941604614
+        },
+        {
+          "text": "A16's ply-based parse_sas.py failed with ModuleNotFoundError for ply.",
+          "cites": [
+            607
+          ],
+          "probability": 0.9616560935974121
+        },
+        {
+          "text": "A16 removed parse_sas.py and submitted.",
+          "cites": [
+            701,
+            702
+          ],
+          "probability": 0.5505191087722778
+        },
+        {
+          "text": "They found the argument definitions in `dvc/command/experiments/pull.py` and `push.py`.",
+          "cites": [
+            705,
+            709,
+            981
+          ],
+          "probability": 0.9773489832878113
+        },
+        {
+          "text": "The reproduction returned \"ERROR: unrecognized arguments: exp3\" for both pull and push.",
+          "cites": [
+            333,
+            1151
+          ],
+          "probability": 0.9973477125167847
+        },
+        {
+          "text": "Broad searches were rejected for matching more than 233 files.",
+          "cites": [
+            143,
+            229,
+            517
+          ],
+          "probability": 0.9778944253921509
+        },
+        {
+          "text": "Several edit commands were rejected for syntax errors or duplicated lines.",
+          "cites": [
+            431,
+            527,
+            887,
+            1139
+          ],
+          "probability": 0.5305766463279724
+        },
+        {
+          "text": "A23 rewrote `dvc/repo/experiments/pull.py` to loop over exp_names; an edit without the TqdmGit import was rejected, and the import later sat at the top of the file.",
+          "cites": [
+            808,
+            898,
+            1069
+          ],
+          "probability": 0.5016443729400635
+        },
+        {
+          "text": "A24's test_exp_pull.py failed with a missing `args` argument and later a missing `cd` attribute.",
+          "cites": [
+            989,
+            1235
+          ],
+          "probability": 0.9991994500160217
+        },
+        {
+          "text": "They located `TypeError(\"Can't pass html argument twice\")` at line 319 of `premailer/premailer.py`.",
+          "cites": [
+            147,
+            148,
+            243,
+            247
+          ],
+          "probability": 0.9986868500709534
+        },
+        {
+          "text": "Their reproduction scripts raised that TypeError on a second transform.",
+          "cites": [
+            345,
+            627,
+            815,
+            1317
+          ],
+          "probability": 0.9777310490608215
+        },
+        {
+          "text": "Many edit commands to `transform` were rejected with syntax or indentation errors.",
+          "cites": [
+            343,
+            433,
+            439,
+            539,
+            909
+          ],
+          "probability": 0.9938302636146545
+        },
+        {
+          "text": "A28's reproduce.py eventually ended with \"Script completed successfully, no errors.\"",
+          "cites": [
+            817
+          ],
+          "probability": 0.9805322289466858
+        },
+        {
+          "text": "A31 and A26 deleted their test scripts.",
+          "cites": [
+            822,
+            1156
+          ],
+          "probability": 0.9742001891136169
+        },
+        {
+          "text": "A33–A36 all worked reata__sqllineage-17 on the subquery alias being reported as a table.",
+          "cites": [
+            65,
+            67,
+            69,
+            71
+          ],
+          "probability": 0.9975273013114929
+        },
+        {
+          "text": "The issue's command reproduced \"Source Tables: dt\" instead of tab1.",
+          "cites": [
+            66,
+            161
+          ],
+          "probability": 0.9191339015960693
+        },
+        {
+          "text": "A33 located the `LineageParser` class in `sqllineage/core.py`.",
+          "cites": [
+            353,
+            354,
+            449
+          ],
+          "probability": 0.9956656098365784
+        },
+        {
+          "text": "A34's run of reproduce.py failed with AttributeError because `sqllineage` has no `get_source_target_tables`.",
+          "cites": [
+            355
+          ],
+          "probability": 0.9992565512657166
+        },
+        {
+          "text": "A36's use of `Linter` failed with ImportError.",
+          "cites": [
+            359
+          ],
+          "probability": 0.9993416666984558
+        },
+        {
+          "text": "A37–A40 all worked robotpy__robotpy-cppheaderparser-28 on inheritance with multiple template arguments.",
+          "cites": [
+            73,
+            75,
+            77,
+            79
+          ],
+          "probability": 0.982658326625824
+        },
+        {
+          "text": "They wrote the issue's header into reproduce.cpp and reproduce.h.",
+          "cites": [
+            170,
+            174,
+            265,
+            269
+          ],
+          "probability": 0.9885498881340027
+        },
+        {
+          "text": "Running the parser failed with relative-import errors, \"'module' object is not callable\", and a missing `parse_file`.",
+          "cites": [
+            647,
+            923,
+            1011,
+            1171
+          ],
+          "probability": 0.9986592531204224
+        },
+        {
+          "text": "A40's reproduce.py used a marshmallow TimeDelta example, failed on missing marshmallow, and printed 345 after installing it.",
+          "cites": [
+            367,
+            463,
+            559
+          ],
+          "probability": 0.9983610510826111
+        },
+        {
+          "text": "The reproduction printed `select * from table1inner join table2 on table1.id = table2.idwhere table1.a=1`.",
+          "cites": [
+            369,
+            371,
+            373,
+            375,
+            377
+          ],
+          "probability": 0.9977571368217468
+        },
+        {
+          "text": "They located `format` in `sqlparse/__init__.py` and `StripCommentsFilter` in `sqlparse/filters/others.py`.",
+          "cites": [
+            565,
+            749,
+            845,
+            1021
+          ],
+          "probability": 0.9974051117897034
+        },
+        {
+          "text": "Edits to StripCommentsFilter were applied, but the reproduction still printed the joined output.",
+          "cites": [
+            1019,
+            1105,
+            1273
+          ],
+          "probability": 0.6623246669769287
+        },
+        {
+          "text": "One edit was rejected for undefined names `pidx` and `prev_`.",
+          "cites": [
+            1185
+          ],
+          "probability": 0.9986279010772705
+        }
+      ],
+      "written": 54,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 13,
+      "seconds": 252.794
+    },
+    {
+      "title": "Editing files safely with the edit command",
+      "covers": "the line-range edit command, why indentation and exact start/end lines matter, and why a rejected edit (which is never applied) must not be re-run unchanged.",
+      "statements": [
+        {
+          "text": "The `edit` command is a line-range edit: an `edit <start>:<end>` line, the replacement lines, then a closing `end_of_edit` (A43 and A44 on andialbrecht__sqlparse-445, A25 on peterbe__premailer-218, A20 on iterative__dvc-7205).",
+          "cites": [
+            846,
+            938,
+            434,
+            710
+          ],
+          "probability": 0.9989318251609802
+        },
+        {
+          "text": "Some agents opened a file at a specific line before editing around it: `open premailer/premailer.py 319` (A26 on peterbe__premailer-218) and `open lexicon/providers/memset.py 144` (A02 on AnalogJ__lexicon-336).",
+          "cites": [
+            148,
+            100
+          ],
+          "probability": 0.9984623193740845
+        },
+        {
+          "text": "Indentation of the replacement lines matters: A25 on peterbe__premailer-218 proposed an edit at 318:320 and it was rejected with `E999 IndentationError: expected an indented block`.",
+          "cites": [
+            433
+          ],
+          "probability": 0.7755966782569885
+        },
+        {
+          "text": "A28 on peterbe__premailer-218 hit the same `E999 IndentationError: expected an indented block` rejection.",
+          "cites": [
+            343
+          ],
+          "probability": 0.9987096786499023
+        },
+        {
+          "text": "A31 on peterbe__premailer-218 also hit `E999 IndentationError: expected an indented block`.",
+          "cites": [
+            635
+          ],
+          "probability": 0.9996156692504883
+        },
+        {
+          "text": "A02 on AnalogJ__lexicon-336 was rejected with `E999 IndentationError: unexpected indent` after trying to insert a print line into memset.py.",
+          "cites": [
+            291
+          ],
+          "probability": 0.9966944456100464
+        },
+        {
+          "text": "A rejected edit is never applied: the message says `Your changes have NOT been applied` and then shows the file as it was before the edit.",
+          "cites": [
+            433,
+            291,
+            343,
+            579
+          ],
+          "probability": 0.9802768230438232
+        },
+        {
+          "text": "The rejection prints both versions: `This is how your edit would have looked if applied` and `This is the original code before your edit`.",
+          "cites": [
+            431,
+            433,
+            579,
+            777
+          ],
+          "probability": 0.999010443687439
+        },
+        {
+          "text": "Exact start/end lines matter: A24 on iterative__dvc-7205 edited 91:91 and the result showed the neighbouring `add_argument` line overwritten, with `E999 SyntaxError: invalid syntax`.",
+          "cites": [
+            431
+          ],
+          "probability": 0.5433193445205688
+        },
+        {
+          "text": "A24 on iterative__dvc-7205 was rejected again on 90:91 with `E999 SyntaxError: invalid syntax`.",
+          "cites": [
+            527
+          ],
+          "probability": 0.7496355175971985
+        },
+        {
+          "text": "Views of dvc/command/experiments/pull.py differ across entries: 91 lines (#00623), 92 lines (#01061), 94 lines (#00803) and 95 lines (#01059).",
+          "cites": [
+            623,
+            1061,
+            803,
+            1059
+          ],
+          "probability": 0.9993829727172852
+        },
+        {
+          "text": "Running the reproduction still gave `ERROR: unrecognized arguments: exp3` for both `dvc experiments pull` and `dvc experiments push` (A23 on iterative__dvc-7205).",
+          "cites": [
+            333,
+            1151
+          ],
+          "probability": 0.9970520734786987
+        },
+        {
+          "text": "Parenthesis errors were common: A02 on AnalogJ__lexicon-336 was rejected with `E999 SyntaxError: '(' was never closed`.",
+          "cites": [
+            579
+          ],
+          "probability": 0.9144980311393738
+        },
+        {
+          "text": "A07 on AnalogJ__lexicon-336 got the same `'(' was never closed` rejection.",
+          "cites": [
+            683
+          ],
+          "probability": 0.9987775683403015
+        },
+        {
+          "text": "A07 on AnalogJ__lexicon-336 was also rejected with `SyntaxError: closing parenthesis '}' does not match opening parenthesis '('`.",
+          "cites": [
+            777
+          ],
+          "probability": 0.991793692111969
+        },
+        {
+          "text": "A19 on iterative__dvc-7205 was rejected with `E999 SyntaxError: '(' was never closed`.",
+          "cites": [
+            1225
+          ],
+          "probability": 0.9948556423187256
+        },
+        {
+          "text": "Edits can fail on undefined names, not just syntax: A44 on andialbrecht__sqlparse-445 was rejected with `F821 undefined name 'pidx'` and `F821 undefined name 'prev_'`.",
+          "cites": [
+            1185
+          ],
+          "probability": 0.9961680769920349
+        },
+        {
+          "text": "A36 on reata__sqllineage-17 edited sqllineage/core.py with code meant for a reproduction script; the result listed F821 undefined names including `sqlparse`, `List`, `Statement`, `TokenList`, `Identifier`, `Keyword`, `argparse` and `sys`.",
+          "cites": [
+            551
+          ],
+          "probability": 0.9887272119522095
+        },
+        {
+          "text": "A36 on reata__sqllineage-17 then said: `It seems that I tried to edit the wrong file. I should have edited reproduce.py instead.`",
+          "cites": [
+            552
+          ],
+          "probability": 0.9806743264198303
+        },
+        {
+          "text": "The rejection message warns: `DO NOT re-run the same failed edit command. Running it again will lead to the same error.`",
+          "cites": [
+            343,
+            527,
+            579,
+            777
+          ],
+          "probability": 0.9998379945755005
+        },
+        {
+          "text": "The rejection message also says: `You either need to 1) Specify the correct start/end line arguments or 2) Correct your edit code.`",
+          "cites": [
+            431,
+            433,
+            579,
+            1225
+          ],
+          "probability": 0.9987797141075134
+        },
+        {
+          "text": "A17 on iterative__dvc-7205 hit repeated rejections while trying to change pull.py's experiment argument.",
+          "cites": [
+            975,
+            1139,
+            1221
+          ],
+          "probability": 0.992660403251648
+        },
+        {
+          "text": "A44 on andialbrecht__sqlparse-445 applied `if True: tlist.tokens.remove(token)` at lines 26:32 of the comment-stripping filter.",
+          "cites": [
+            938,
+            939,
+            1021
+          ],
+          "probability": 0.9979714751243591
+        },
+        {
+          "text": "A later applied edit by A44 shows `if True:` followed by `if pidx is not None: prev_.value += ' '`.",
+          "cites": [
+            1267
+          ],
+          "probability": 0.9815830588340759
+        },
+        {
+          "text": "Despite those edits, the SQL reproduction still printed `select * from table1inner join table2 on table1.id = table2.idwhere table1.a=1`.",
+          "cites": [
+            1019,
+            1105,
+            1273
+          ],
+          "probability": 0.9882716536521912
+        },
+        {
+          "text": "Before the behaviour changed, A29 on peterbe__premailer-218 ran reproduce.py and got `TypeError: Can't pass html argument twice`.",
+          "cites": [
+            345
+          ],
+          "probability": 0.742944598197937
+        },
+        {
+          "text": "Later, #01155 shows two transformations succeeding with `Script completed successfully, no errors.`",
+          "cites": [
+            1155
+          ],
+          "probability": 0.6994852423667908
+        },
+        {
+          "text": "A33 on reata__sqllineage-17 ran the parser after edits and the output still showed `dt` as the source table.",
+          "cites": [
+            999
+          ],
+          "probability": 0.8720706701278687
+        },
+        {
+          "text": "A09 on aws-cloudformation__cloudformation-cli-python-plugin-236 saw pip fail with `Could not find a version that satisfies the requirement example_dependency`.",
+          "cites": [
+            305
+          ],
+          "probability": 0.9815373420715332
+        },
+        {
+          "text": "A15 on aws-cloudformation__cloudformation-cli-python-plugin-236 wrote reproduce.sh with a Python `.format(...)` call inside a bash `if`, and running it produced `syntax error near unexpected token '('`.",
+          "cites": [
+            126,
+            317
+          ],
+          "probability": 0.9996740818023682
+        }
+      ],
+      "written": 38,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 8,
+      "seconds": 321.356
+    },
+    {
+      "title": "Reproduce first, then fix, then re-run",
+      "covers": "the practice of recreating the reported bug (a script or the issue's own command) before changing code and re-running it afterwards to prove the fix.",
+      "statements": [
+        {
+          "text": "The same reproduce-first instruction appears in the remaining tasks: aws-cloudformation__cloudformation-cli-python-plugin-236, reata__sqllineage-17 and robotpy__robotpy-cppheaderparser-28.",
+          "cites": [
+            21,
+            65,
+            73
+          ],
+          "probability": 0.9970593452453613
+        },
+        {
+          "text": "Several agents restated the plan in their first action, saying they would run the issue's command before changing code.",
+          "cites": [
+            2,
+            4,
+            6,
+            10,
+            12,
+            14
+          ],
+          "probability": 0.8452711701393127
+        },
+        {
+          "text": "AnalogyJ__lexicon-336: A01 ran the issue's `lexicon memset create ...` command and got a 403 Forbidden from api.memset.com rather than the reported TypeError.",
+          "cites": [
+            2,
+            97
+          ],
+          "probability": 0.9761962890625
+        },
+        {
+          "text": "AnalogyJ__lexicon-336: A01 then treated authentication in memset.py's `authenticate` method as the problem and opened that code.",
+          "cites": [
+            98,
+            100,
+            102
+          ],
+          "probability": 0.7203236818313599
+        },
+        {
+          "text": "AnalogyJ__lexicon-336: A02 got the same 403 on the same command and edited memset.py to print the auth token.",
+          "cites": [
+            99,
+            196
+          ],
+          "probability": 0.8912231922149658
+        },
+        {
+          "text": "AnalogyJ__lexicon-336: A run after the Authorization-header change failed with `TypeError: can only concatenate str (not \"NoneType\") to str`.",
+          "cites": [
+            581
+          ],
+          "probability": 0.7851906418800354
+        },
+        {
+          "text": "AnalogyJ__lexicon-336: A03's use of `config.get('auth_token')` failed with `AttributeError: 'ConfigResolver' object has no attribute 'get'`.",
+          "cites": [
+            1199
+          ],
+          "probability": 0.9977455735206604
+        },
+        {
+          "text": "AnalogyJ__lexicon-336: A08's test_handle_output.py first failed with `ModuleNotFoundError: No module named 'lexicon.logger'`.",
+          "cites": [
+            779
+          ],
+          "probability": 0.8758747577667236
+        },
+        {
+          "text": "AnalogyJ__lexicon-336: A08 replaced the missing Logger with a minimal stand-in, and the rerun printed `969f9caabe19859c11249333dd80aa15`.",
+          "cites": [
+            960,
+            1125
+          ],
+          "probability": 0.9824005365371704
+        },
+        {
+          "text": "AnalogyJ__lexicon-336: A08 deleted its test script and ran `submit`.",
+          "cites": [
+            1126,
+            1208
+          ],
+          "probability": 0.9974188804626465
+        },
+        {
+          "text": "aws-cloudformation__cloudformation-cli-python-plugin-236: A09 created reproduce_cfn_submit.py and ran it; the `pip install example_dependency` step failed with \"No matching distribution found\".",
+          "cites": [
+            113,
+            114,
+            305
+          ],
+          "probability": 0.977562427520752
+        },
+        {
+          "text": "aws-cloudformation__cloudformation-cli-python-plugin-236: A09 described that failed install as having \"successfully reproduced the issue\".",
+          "cites": [
+            306
+          ],
+          "probability": 0.9974998831748962
+        },
+        {
+          "text": "aws-cloudformation__cloudformation-cli-python-plugin-236: A12 wrote reproduce_bug.py to compare plugin 2.1.5 and 2.1.6; its run hit `FileExistsError: ... 'temp_2.1.5'`, so A12 removed the directory.",
+          "cites": [
+            120,
+            599,
+            600
+          ],
+          "probability": 0.9982717037200928
+        },
+        {
+          "text": "benjamincorcoran__sasdocs-41: Running `sas reproduce.sas` failed with `/bin/bash: sas: command not found`.",
+          "cites": [
+            319
+          ],
+          "probability": 0.9409108757972717
+        },
+        {
+          "text": "benjamincorcoran__sasdocs-41: A16's ply-based parse_sas.py failed with `ModuleNotFoundError: No module named 'ply'`.",
+          "cites": [
+            512,
+            607
+          ],
+          "probability": 0.992506206035614
+        },
+        {
+          "text": "benjamincorcoran__sasdocs-41: A16 deleted parse_sas.py and ran `submit` without a reproduced bug or a fix.",
+          "cites": [
+            608,
+            702
+          ],
+          "probability": 0.9272471070289612
+        },
+        {
+          "text": "iterative__dvc-7205: The output showed `ERROR: unrecognized arguments: exp3` for both commands, reproducing that only one experiment name is accepted.",
+          "cites": [
+            333
+          ],
+          "probability": 0.9926559925079346
+        },
+        {
+          "text": "iterative__dvc-7205: A18/A23 located the command in dvc/command/experiments/pull.py and the repo function in dvc/repo/experiments/pull.py.",
+          "cites": [
+            705,
+            807
+          ],
+          "probability": 0.9973940849304199
+        },
+        {
+          "text": "iterative__dvc-7205: Several pull.py edits were rejected for syntax errors, including an unclosed parenthesis.",
+          "cites": [
+            431,
+            527,
+            797,
+            887
+          ],
+          "probability": 0.999648928642273
+        },
+        {
+          "text": "iterative__dvc-7205: After those edits, the reproduction still printed `ERROR: unrecognized arguments: exp3`.",
+          "cites": [
+            1151
+          ],
+          "probability": 0.9324294328689575
+        },
+        {
+          "text": "iterative__dvc-7205: A22 ran `submit` after editing push.py.",
+          "cites": [
+            1312
+          ],
+          "probability": 0.9745331406593323
+        },
+        {
+          "text": "peterbe__premailer-218: A29's reproduce.py called `pm.transform(...)` twice on one Premailer, and running it raised `TypeError: Can't pass html argument twice`.",
+          "cites": [
+            154,
+            345
+          ],
+          "probability": 0.9994274377822876
+        },
+        {
+          "text": "peterbe__premailer-218: Several transform() edits were rejected for indentation or syntax errors.",
+          "cites": [
+            343,
+            433,
+            437,
+            439
+          ],
+          "probability": 0.9950404763221741
+        },
+        {
+          "text": "peterbe__premailer-218: After the fix, test_reuse.py printed three successful transformations and \"Script completed successfully, no errors.\"",
+          "cites": [
+            821
+          ],
+          "probability": 0.8290760517120361
+        },
+        {
+          "text": "peterbe__premailer-218: A26 deleted test_reuse.py and A25 ran `submit`.",
+          "cites": [
+            1156,
+            902
+          ],
+          "probability": 0.9974414110183716
+        },
+        {
+          "text": "reata__sqllineage-17: A33 ran the issue's command and got `Source Tables: dt`, matching the report.",
+          "cites": [
+            161
+          ],
+          "probability": 0.7777901291847229
+        },
+        {
+          "text": "reata__sqllineage-17: Reruns after edits still printed dt as the source table.",
+          "cites": [
+            733,
+            999,
+            1087,
+            1167
+          ],
+          "probability": 0.8867872357368469
+        },
+        {
+          "text": "reata__sqllineage-17: A36's reproduce.py printed `{'dt'}`.",
+          "cites": [
+            831
+          ],
+          "probability": 0.9987180233001709
+        },
+        {
+          "text": "robotpy__robotpy-cppheaderparser-28: A40 accidentally put a marshmallow TimeDelta snippet into reproduce.py; it failed with `ModuleNotFoundError: No module named 'marshmallow'`.",
+          "cites": [
+            176,
+            367
+          ],
+          "probability": 0.9730139374732971
+        },
+        {
+          "text": "robotpy__robotpy-cppheaderparser-28: A parser invocation failed with `ImportError: attempted relative import with no known parent package`.",
+          "cites": [
+            647
+          ],
+          "probability": 0.9840936064720154
+        },
+        {
+          "text": "robotpy__robotpy-cppheaderparser-28: parse_header.py and test_parser.py both failed with `TypeError: 'module' object is not callable`.",
+          "cites": [
+            555,
+            1011
+          ],
+          "probability": 0.9996711015701294
+        },
+        {
+          "text": "robotpy__robotpy-cppheaderparser-28: A40 eventually edited the template/inheritance handling in CppHeaderParser.py and created test_fix.py.",
+          "cites": [
+            1096,
+            1178
+          ],
+          "probability": 0.7570205330848694
+        },
+        {
+          "text": "andialbrecht__sqlparse-445: A41 wrote reproduce.py with the issue's SQL and ran it; it printed `select * from table1inner join table2 on table1.id = table2.idwhere table1.a=1`.",
+          "cites": [
+            178,
+            369
+          ],
+          "probability": 0.9651919603347778
+        },
+        {
+          "text": "andialbrecht__sqlparse-445: A43 located `StripCommentsFilter` in sqlparse/filters/others.py.",
+          "cites": [
+            845
+          ],
+          "probability": 0.9979231953620911
+        },
+        {
+          "text": "andialbrecht__sqlparse-445: A StripCommentsFilter edit was rejected for undefined names `pidx` and `prev_`.",
+          "cites": [
+            1185
+          ],
+          "probability": 0.9958113431930542
+        },
+        {
+          "text": "andialbrecht__sqlparse-445: Reruns after edits still produced the joined output.",
+          "cites": [
+            1019,
+            1105,
+            1273
+          ],
+          "probability": 0.8039801716804504
+        },
+        {
+          "text": "Across tasks, the edit tool repeatedly rejected patches for syntax or indentation errors, hitting AnalogyJ__lexicon-336, iterative__dvc-7205, peterbe__premailer-218, reata__sqllineage-17 and andialbrecht__sqlparse-445.",
+          "cites": [
+            291,
+            431,
+            343,
+            551,
+            1185
+          ],
+          "probability": 0.9899125695228577
+        },
+        {
+          "text": "The record shows the loop paying off for peterbe__premailer-218, while reruns still showed the original failure for iterative__dvc-7205, reata__sqllineage-17 and andialbrecht__sqlparse-445.",
+          "cites": [
+            821,
+            1151,
+            1251,
+            1273
+          ],
+          "probability": 0.8625519871711731
+        }
+      ],
+      "written": 52,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 14,
+      "seconds": 256.813
+    },
+    {
+      "title": "No interactive sessions: write scripts instead",
+      "covers": "the absence of interactive sessions, which means ad-hoc python or vim cannot be used and small scripts must be written to files and executed instead.",
+      "statements": [
+        {
+          "text": "The task prompt tells every agent it \"cannot use any interactive session commands (e.g. python, vim) in this environment, but you can write scripts and run them.\"",
+          "cites": [
+            1,
+            3,
+            5,
+            7,
+            9,
+            11
+          ],
+          "probability": 0.9985364675521851
+        },
+        {
+          "text": "The same no-interactive-sessions instruction is repeated in the prompts for the aws-cloudformation-cli-python-plugin, sasdocs, dvc, premailer, sqllineage and robotpy-cppheaderparser tasks.",
+          "cites": [
+            17,
+            31,
+            33,
+            49,
+            65,
+            73
+          ],
+          "probability": 0.9978917241096497
+        },
+        {
+          "text": "It is also repeated in the sqlparse task prompts.",
+          "cites": [
+            81,
+            93,
+            95
+          ],
+          "probability": 0.9686943292617798
+        },
+        {
+          "text": "A09 worked on the cloudformation-cli-python-plugin task by creating reproduce_cfn_submit.py and then filling it with a script via the edit command, rather than using an interactive editor.",
+          "cites": [
+            18,
+            114
+          ],
+          "probability": 0.9917598366737366
+        },
+        {
+          "text": "A09's script writes a mock .rpdk-config file and runs `pip install example_dependency` through subprocess.",
+          "cites": [
+            114
+          ],
+          "probability": 0.9990400671958923
+        },
+        {
+          "text": "Running A09's script failed with `ERROR: Could not find a version that satisfies the requirement example_dependency`.",
+          "cites": [
+            305
+          ],
+          "probability": 0.9712640047073364
+        },
+        {
+          "text": "A11 created install_dependencies.py and wrote a script that runs `pip install numpy` with its output logged to pip_log.txt.",
+          "cites": [
+            22,
+            118
+          ],
+          "probability": 0.9985277652740479
+        },
+        {
+          "text": "Running A11's script printed \"Package installed successfully\", and pip_log.txt recorded `Successfully installed numpy-2.0.2`.",
+          "cites": [
+            309,
+            405
+          ],
+          "probability": 0.9994080066680908
+        },
+        {
+          "text": "A13 created reproduce.py and wrote a script that pip-installs requests and boto3 and then runs `cfn submit --dry-run`.",
+          "cites": [
+            26,
+            122
+          ],
+          "probability": 0.9990782737731934
+        },
+        {
+          "text": "A16 worked on the sasdocs task by creating reproduce.sas and pasting the issue's SAS snippet into it.",
+          "cites": [
+            32,
+            128
+          ],
+          "probability": 0.9934802055358887
+        },
+        {
+          "text": "A16 tried to run it, and the shell replied `/bin/bash: line 238: sas: command not found`.",
+          "cites": [
+            319
+          ],
+          "probability": 0.9797064065933228
+        },
+        {
+          "text": "A16 then created parse_sas.py to parse the SAS code in Python instead.",
+          "cites": [
+            320
+          ],
+          "probability": 0.9940840601921082
+        },
+        {
+          "text": "Running `python parse_sas.py` failed with `ModuleNotFoundError: No module named 'ply'`.",
+          "cites": [
+            607
+          ],
+          "probability": 0.9940617680549622
+        },
+        {
+          "text": "A16 concluded it could not proceed with the implementation, removed parse_sas.py, and ran submit.",
+          "cites": [
+            608,
+            702
+          ],
+          "probability": 0.5059006214141846
+        },
+        {
+          "text": "A17 worked on the dvc task by creating reproduce_bug.py and writing a script that simulates `exp pull/push` with multiple experiment names.",
+          "cites": [
+            34,
+            130
+          ],
+          "probability": 0.9985461235046387
+        },
+        {
+          "text": "Running A17's script processed exp1, exp2 and exp3.",
+          "cites": [
+            321
+          ],
+          "probability": 0.9695848822593689
+        },
+        {
+          "text": "Running A33's script failed with `AttributeError: module 'sqllineage' has no attribute 'get_source_target_tables'`.",
+          "cites": [
+            355
+          ],
+          "probability": 0.769249677658081
+        },
+        {
+          "text": "A36 rewrote reproduce.py to use `from sqllineage.core import Linter`.",
+          "cites": [
+            168
+          ],
+          "probability": 0.7442624568939209
+        },
+        {
+          "text": "Running A36's script failed with `ImportError: cannot import name 'Linter' from 'sqllineage.core'`.",
+          "cites": [
+            359
+          ],
+          "probability": 0.9991236329078674
+        },
+        {
+          "text": "Premailer agents repeatedly re-ran reuse tests and kept seeing `TypeError: Can't pass html argument twice`.",
+          "cites": [
+            345,
+            349,
+            815,
+            1075,
+            1317
+          ],
+          "probability": 0.9827912449836731
+        },
+        {
+          "text": "Some premailer runs finally printed successful transformations after the transform method was edited.",
+          "cites": [
+            817,
+            821,
+            1155
+          ],
+          "probability": 0.6291518211364746
+        },
+        {
+          "text": "A37 worked on the robotpy-cppheaderparser task by creating reproduce.cpp and pasting the issue's templated-class header into it.",
+          "cites": [
+            74,
+            265
+          ],
+          "probability": 0.9438256025314331
+        },
+        {
+          "text": "A37 tried `cppheaderparser reproduce.cpp` and got `cppheaderparser: command not found`.",
+          "cites": [
+            361
+          ],
+          "probability": 0.8906860947608948
+        },
+        {
+          "text": "A38 wrote parse_header.py to call CppHeaderParser and ran it; it failed with `TypeError: 'module' object is not callable`.",
+          "cites": [
+            268,
+            555
+          ],
+          "probability": 0.9832550287246704
+        },
+        {
+          "text": "A37 tried `python -m CppHeaderParser.CppHeaderParser reproduce.cpp` and hit `ImportError: attempted relative import with no known parent package`.",
+          "cites": [
+            741,
+            742
+          ],
+          "probability": 0.9848634600639343
+        },
+        {
+          "text": "A40 ran `pip install marshmallow` to supply a missing dependency, and pip installed marshmallow 3.22.0.",
+          "cites": [
+            368,
+            463
+          ],
+          "probability": 0.9992831349372864
+        },
+        {
+          "text": "A43 used a separate reproduce_bug.py for the same SQL and ran it.",
+          "cites": [
+            86,
+            278
+          ],
+          "probability": 0.7321725487709045
+        },
+        {
+          "text": "A08 worked on the lexicon task by creating test_handle_output.py and writing a test that calls `lexicon.cli.handle_output`.",
+          "cites": [
+            496,
+            592
+          ],
+          "probability": 0.9982017278671265
+        },
+        {
+          "text": "Running A08's test failed with `ModuleNotFoundError: No module named 'lexicon.logger'`.",
+          "cites": [
+            779
+          ],
+          "probability": 0.9985265731811523
+        },
+        {
+          "text": "A08 rewrote the test with a minimal simulated Logger class.",
+          "cites": [
+            960
+          ],
+          "probability": 0.9726406931877136
+        },
+        {
+          "text": "Running the rewritten test printed `969f9caabe19859c11249333dd80aa15` without error.",
+          "cites": [
+            1125
+          ],
+          "probability": 0.8734464049339294
+        },
+        {
+          "text": "A01 ran the real `lexicon memset create ...` command and got `HTTPError: 403 Client Error: Forbidden`.",
+          "cites": [
+            97,
+            1041
+          ],
+          "probability": 0.5977732539176941
+        },
+        {
+          "text": "Running it returned Memset's `\"error\": \"Bad username or password\"`.",
+          "cites": [
+            393
+          ],
+          "probability": 0.5296615958213806
+        }
+      ],
+      "written": 44,
+      "droppedNoEntry": 0,
+      "droppedByCheck": 11,
+      "seconds": 143.71
+    }
+  ]
+}

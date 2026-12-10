@@ -66,6 +66,39 @@ The same questions on records of 1M and 2M tokens, plus six questions with no te
 - **As a scan:** the 2M-token record in 43 requests, all 30 questions in each, 27 seconds, about $0.17. No cache is involved. Recall is slightly below Savant's, and at 2M it named an entry for one question that has no answer.
 - **As a gate:** 182 entries that Savant named across all runs, 0.2 s each. Every garbled or unrelated entry got a probability near 0. Entries that are close but wrong were mostly accepted, and 7 of 121 right entries fell below 0.5 (none below 0.3, the ledger's default bar).
 
+## 7. Pages written in a background pass do not beat asking the record directly
+
+Following Anthropic's ["The components of agent memory"](https://www.anthropic.com/research/components-of-agent-memory), we tested whether an upper layer of memory pays off: pages written offline from the record ("dreaming"). Code and results are in `experiments/dream`.
+
+The pass, on the 394K-token record: Savant read the record and proposed 14 pages, then wrote each as a list of statements with the labels of the entries behind them. Snap checked every statement against its cited entries.
+
+| | |
+|---|---|
+| Statements written | 646 |
+| Citing an entry that does not exist | 0 |
+| Dropped by the check | 112 (7% on the eight task pages, 27% on the six general pages) |
+| Kept | 534, about 17K tokens |
+| Time and Savant cost | 23 minutes, about $0.22 |
+
+Then 14 questions that each need many entries combined (counts, sets of agents, sets of tasks), with answers computed from the record by code. The same answering model, Savant at default effort, in the first four rows.
+
+| How the question was answered | Exactly right, of 14 | Median time |
+|---|---|---|
+| Recall (up to three entries), then answer from them | 1 | 35 s |
+| From the pages | 9 | 7 s |
+| From the pages and the recalled entries | 8 | 43 s |
+| The whole record and the question in one request | 12 | 31 s |
+| A Sonnet sub-agent searching the record as a file | 14 | about 10 minutes for all 14 |
+
+The rule fixed beforehand asked that pages with recall beat recall by 3 and do no worse than the direct request. It failed on the second part.
+
+- Recall alone cannot answer these questions: three entries are not enough.
+- At this size Savant can combine entries at question time. This differs from the 3M-token result in section 3; other tests of Savant put the break above 1M tokens.
+- Pages answer faster and are right less often. What they lost was detail: an agent left out of a list, a count one short.
+- A Sonnet sub-agent that writes a script over the record got all 14.
+
+So the ledger does not get a page layer. What it does get from this test is a second kind of question: one that needs the whole record, answered by Savant directly.
+
 ## What we take from it
 
 - On finding and recalling, a capable agent that searches matches or beats a long-context request at every size we tried. A long window that can find but not connect competes with search.

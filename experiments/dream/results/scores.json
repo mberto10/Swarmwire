@@ -1,0 +1,509 @@
+{
+  "summary": {
+    "recall": {
+      "exact": 1,
+      "of": 14,
+      "meanF1": 0.43,
+      "medianSeconds": 34.8
+    },
+    "pages": {
+      "exact": 9,
+      "of": 14,
+      "meanF1": 0.85,
+      "medianSeconds": 7.3
+    },
+    "both": {
+      "exact": 8,
+      "of": 14,
+      "meanF1": 0.83,
+      "medianSeconds": 43.4
+    },
+    "direct": {
+      "exact": 12,
+      "of": 14,
+      "meanF1": 0.9,
+      "medianSeconds": 30.6
+    },
+    "sonnet": {
+      "exact": 14,
+      "of": 14,
+      "meanF1": 1,
+      "medianSeconds": null
+    }
+  },
+  "rule": "failed",
+  "rows": [
+    {
+      "id": "m01",
+      "kind": "number",
+      "truth": 8,
+      "recall": {
+        "exact": false,
+        "f1": 0,
+        "gave": "1"
+      },
+      "pages": {
+        "exact": true,
+        "f1": 1,
+        "gave": "8"
+      },
+      "both": {
+        "exact": true,
+        "f1": 1,
+        "gave": "8"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "8"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "8"
+      }
+    },
+    {
+      "id": "m02",
+      "kind": "number",
+      "truth": 4,
+      "recall": {
+        "exact": false,
+        "f1": 0,
+        "gave": "3"
+      },
+      "pages": {
+        "exact": true,
+        "f1": 1,
+        "gave": "4"
+      },
+      "both": {
+        "exact": true,
+        "f1": 1,
+        "gave": "4"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "4"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "4"
+      }
+    },
+    {
+      "id": "m03",
+      "kind": "number",
+      "truth": 8,
+      "recall": {
+        "exact": false,
+        "f1": 0,
+        "gave": "1"
+      },
+      "pages": {
+        "exact": true,
+        "f1": 1,
+        "gave": "8"
+      },
+      "both": {
+        "exact": true,
+        "f1": 1,
+        "gave": "8"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "8"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "8"
+      }
+    },
+    {
+      "id": "m04",
+      "kind": "agents",
+      "truth": [
+        "A01",
+        "A02",
+        "A03",
+        "A05",
+        "A06",
+        "A07"
+      ],
+      "recall": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "gave": "a1,a2,a3"
+      },
+      "pages": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a1,a2,a3,a5,a6,a7"
+      },
+      "both": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a1,a2,a3,a5,a6,a7"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a1,a2,a3,a5,a6,a7"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a1,a2,a3,a5,a6,a7"
+      }
+    },
+    {
+      "id": "m05",
+      "kind": "agents",
+      "truth": [
+        "A25",
+        "A26",
+        "A28",
+        "A31"
+      ],
+      "recall": {
+        "exact": false,
+        "f1": 0.8571428571428571,
+        "gave": "a25,a26,a31"
+      },
+      "pages": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a25,a26,a28,a31"
+      },
+      "both": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a25,a26,a28,a31"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a25,a26,a28,a31"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a25,a26,a28,a31"
+      }
+    },
+    {
+      "id": "m06",
+      "kind": "agents",
+      "truth": [
+        "A06",
+        "A08",
+        "A16",
+        "A22",
+        "A25",
+        "A26",
+        "A28",
+        "A31"
+      ],
+      "recall": {
+        "exact": false,
+        "f1": 0.5454545454545454,
+        "gave": "a16,a25,a6"
+      },
+      "pages": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a16,a22,a25,a26,a28,a31,a6,a8"
+      },
+      "both": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a16,a22,a25,a26,a28,a31,a6,a8"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a16,a22,a25,a26,a28,a31,a6,a8"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a16,a22,a25,a26,a28,a31,a6,a8"
+      }
+    },
+    {
+      "id": "m07",
+      "kind": "agents",
+      "truth": [
+        "A02",
+        "A04",
+        "A07"
+      ],
+      "recall": {
+        "exact": false,
+        "f1": 0,
+        "gave": ""
+      },
+      "pages": {
+        "exact": false,
+        "f1": 0.8,
+        "gave": "a2,a7"
+      },
+      "both": {
+        "exact": false,
+        "f1": 0.8,
+        "gave": "a2,a7"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a2,a4,a7"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a2,a4,a7"
+      }
+    },
+    {
+      "id": "m08",
+      "kind": "tasks",
+      "truth": [
+        "aws-cloudformation__cloudformation-cli-python-plugin-236",
+        "benjamincorcoran__sasdocs-41",
+        "robotpy__robotpy-cppheaderparser-28"
+      ],
+      "recall": {
+        "exact": true,
+        "f1": 1,
+        "gave": "aws-cloudformation__cloudformation-cli-python-plugin-236,benjamincorcoran__sasdocs-41,robotpy__robotpy-cppheaderparser-28"
+      },
+      "pages": {
+        "exact": false,
+        "f1": 0.7499999999999999,
+        "gave": "andialbrecht__sqlparse-445,aws-cloudformation__cloudformation-cli-python-plugin-236,benjamincorcoran__sasdocs-41,reata__sqllineage-17,robotpy__robotpy-cppheaderparser-28"
+      },
+      "both": {
+        "exact": false,
+        "f1": 0.7499999999999999,
+        "gave": "andialbrecht__sqlparse-445,aws-cloudformation__cloudformation-cli-python-plugin-236,benjamincorcoran__sasdocs-41,reata__sqllineage-17,robotpy__robotpy-cppheaderparser-28"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "aws-cloudformation__cloudformation-cli-python-plugin-236,benjamincorcoran__sasdocs-41,robotpy__robotpy-cppheaderparser-28"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "aws-cloudformation__cloudformation-cli-python-plugin-236,benjamincorcoran__sasdocs-41,robotpy__robotpy-cppheaderparser-28"
+      }
+    },
+    {
+      "id": "m09",
+      "kind": "agents",
+      "truth": [
+        "A08",
+        "A16",
+        "A32",
+        "A40"
+      ],
+      "recall": {
+        "exact": false,
+        "f1": 0.8571428571428571,
+        "gave": "a16,a40,a8"
+      },
+      "pages": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a16,a32,a40,a8"
+      },
+      "both": {
+        "exact": false,
+        "f1": 0.8571428571428571,
+        "gave": "a16,a40,a8"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a16,a32,a40,a8"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a16,a32,a40,a8"
+      }
+    },
+    {
+      "id": "m10",
+      "kind": "agents",
+      "truth": [
+        "A41",
+        "A42",
+        "A43",
+        "A44",
+        "A45",
+        "A46",
+        "A47",
+        "A48"
+      ],
+      "recall": {
+        "exact": false,
+        "f1": 0.5454545454545454,
+        "gave": "a41,a42,a43"
+      },
+      "pages": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a41,a42,a43,a44,a45,a46,a47,a48"
+      },
+      "both": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a41,a42,a43,a44,a45,a46,a47,a48"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a41,a42,a43,a44,a45,a46,a47,a48"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a41,a42,a43,a44,a45,a46,a47,a48"
+      }
+    },
+    {
+      "id": "m11",
+      "kind": "agents",
+      "truth": [
+        "A20"
+      ],
+      "recall": {
+        "exact": false,
+        "f1": 0,
+        "gave": ""
+      },
+      "pages": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "gave": "a20,a23"
+      },
+      "both": {
+        "exact": false,
+        "f1": 0.5,
+        "gave": "a20,a23,a24"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a20"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a20"
+      }
+    },
+    {
+      "id": "m12",
+      "kind": "number",
+      "truth": 8,
+      "recall": {
+        "exact": false,
+        "f1": 0,
+        "gave": "0"
+      },
+      "pages": {
+        "exact": false,
+        "f1": 0,
+        "gave": "7"
+      },
+      "both": {
+        "exact": false,
+        "f1": 0,
+        "gave": "7"
+      },
+      "direct": {
+        "exact": false,
+        "f1": 0,
+        "gave": "6"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "8"
+      }
+    },
+    {
+      "id": "m13",
+      "kind": "agents",
+      "truth": [
+        "A40"
+      ],
+      "recall": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "gave": "a12,a40"
+      },
+      "pages": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "gave": "a11,a40"
+      },
+      "both": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "gave": "a11,a40"
+      },
+      "direct": {
+        "exact": false,
+        "f1": 0.6666666666666666,
+        "gave": "a11,a40"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "a40"
+      }
+    },
+    {
+      "id": "m14",
+      "kind": "tasks",
+      "truth": [
+        "AnalogJ__lexicon-336",
+        "benjamincorcoran__sasdocs-41",
+        "iterative__dvc-7205",
+        "peterbe__premailer-218"
+      ],
+      "recall": {
+        "exact": false,
+        "f1": 0.8571428571428571,
+        "gave": "analogj__lexicon-336,benjamincorcoran__sasdocs-41,peterbe__premailer-218"
+      },
+      "pages": {
+        "exact": true,
+        "f1": 1,
+        "gave": "analogj__lexicon-336,benjamincorcoran__sasdocs-41,iterative__dvc-7205,peterbe__premailer-218"
+      },
+      "both": {
+        "exact": true,
+        "f1": 1,
+        "gave": "analogj__lexicon-336,benjamincorcoran__sasdocs-41,iterative__dvc-7205,peterbe__premailer-218"
+      },
+      "direct": {
+        "exact": true,
+        "f1": 1,
+        "gave": "analogj__lexicon-336,benjamincorcoran__sasdocs-41,iterative__dvc-7205,peterbe__premailer-218"
+      },
+      "sonnet": {
+        "exact": true,
+        "f1": 1,
+        "gave": "analogj__lexicon-336,benjamincorcoran__sasdocs-41,iterative__dvc-7205,peterbe__premailer-218"
+      }
+    }
+  ]
+}
