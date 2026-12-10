@@ -6,3 +6,4 @@ dist/
 ledgers/
 examples/data/
 *.tsbuildinfo
+experiments/data/

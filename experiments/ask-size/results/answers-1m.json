@@ -1,0 +1,219 @@
+{
+  "m01": {
+    "out": {
+      "items": [],
+      "number": 8
+    },
+    "seconds": 59.796,
+    "inputTokens": 1010429,
+    "cachedTokens": 392576,
+    "reasoningTokens": 1350,
+    "tries": 1
+  },
+  "m02": {
+    "out": {
+      "items": [],
+      "number": 4
+    },
+    "seconds": 13.257,
+    "inputTokens": 1010424,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 291,
+    "tries": 1
+  },
+  "m03": {
+    "out": {
+      "items": [],
+      "number": 8
+    },
+    "seconds": 9.829,
+    "inputTokens": 1010421,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 123,
+    "tries": 1
+  },
+  "m04": {
+    "out": {
+      "items": [
+        "A01",
+        "A02",
+        "A03",
+        "A05",
+        "A06",
+        "A07"
+      ],
+      "number": null
+    },
+    "seconds": 103.22,
+    "inputTokens": 1010453,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 5124,
+    "tries": 1
+  },
+  "m05": {
+    "out": {
+      "items": [
+        "A25",
+        "A28",
+        "A31",
+        "A26"
+      ],
+      "number": null
+    },
+    "seconds": 77.362,
+    "inputTokens": 1010452,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 3956,
+    "tries": 1
+  },
+  "m06": {
+    "out": {
+      "items": [
+        "A04",
+        "A05",
+        "A06",
+        "A08",
+        "A10",
+        "A15",
+        "A16",
+        "A18",
+        "A19",
+        "A21",
+        "A22",
+        "A25",
+        "A26",
+        "A28",
+        "A31",
+        "A44"
+      ],
+      "number": null
+    },
+    "seconds": 248.362,
+    "inputTokens": 1010447,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 15770,
+    "tries": 1
+  },
+  "m07": {
+    "out": {
+      "items": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "number": null
+    },
+    "seconds": 147.3,
+    "inputTokens": 1010448,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 9113,
+    "tries": 1
+  },
+  "m08": {
+    "out": {
+      "items": [
+        "aws-cloudformation__cloudformation-cli-python-plugin-236",
+        "benjamincorcoran__sasdocs-41"
+      ],
+      "number": null
+    },
+    "seconds": 51.217,
+    "inputTokens": 1010440,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 2479,
+    "tries": 1
+  },
+  "m09": {
+    "out": {
+      "items": [
+        "A01",
+        "A08",
+        "A16",
+        "A32",
+        "A40"
+      ],
+      "number": null
+    },
+    "seconds": 382.785,
+    "inputTokens": 1010447,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 25747,
+    "tries": 1
+  },
+  "m10": {
+    "out": {
+      "items": [
+        "A41",
+        "A42",
+        "A43",
+        "A44",
+        "A45",
+        "A46",
+        "A47",
+        "A48"
+      ],
+      "number": null
+    },
+    "seconds": 17.743,
+    "inputTokens": 1010451,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 509,
+    "tries": 1
+  },
+  "m11": {
+    "out": {
+      "items": [],
+      "number": null
+    },
+    "seconds": 189.239,
+    "inputTokens": 1010454,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 10862,
+    "tries": 1
+  },
+  "m12": {
+    "out": {
+      "items": [],
+      "number": 10
+    },
+    "seconds": 175.642,
+    "inputTokens": 1010425,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 9646,
+    "tries": 1
+  },
+  "m13": {
+    "out": {
+      "items": [
+        "A11",
+        "A40"
+      ],
+      "number": null
+    },
+    "seconds": 54.224,
+    "inputTokens": 1010442,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 2423,
+    "tries": 1
+  },
+  "m14": {
+    "out": {
+      "items": [
+        "AnalogJ__lexicon-336",
+        "aws-cloudformation__cloudformation-cli-python-plugin-236",
+        "benjamincorcoran__sasdocs-41",
+        "iterative__dvc-7205",
+        "peterbe__premailer-218",
+        "andialbrecht__sqlparse-445"
+      ],
+      "number": null
+    },
+    "seconds": 41.753,
+    "inputTokens": 1010442,
+    "cachedTokens": 1010304,
+    "reasoningTokens": 900,
+    "tries": 1
+  }
+}

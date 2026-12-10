@@ -1,0 +1,265 @@
+{
+  "m01": {
+    "out": {
+      "items": [],
+      "number": 8
+    },
+    "seconds": 140.921,
+    "inputTokens": 2011956,
+    "cachedTokens": 46720,
+    "reasoningTokens": 1239,
+    "tries": 1
+  },
+  "m02": {
+    "out": {
+      "items": [],
+      "number": 4
+    },
+    "seconds": 21.754,
+    "inputTokens": 2011951,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 90,
+    "tries": 1
+  },
+  "m03": {
+    "out": {
+      "items": [],
+      "number": 19
+    },
+    "seconds": 24.023,
+    "inputTokens": 2011948,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 662,
+    "tries": 1
+  },
+  "m04": {
+    "out": {
+      "items": [
+        "A01",
+        "A02",
+        "A03",
+        "A05",
+        "A06",
+        "A07"
+      ],
+      "number": null
+    },
+    "seconds": 40.665,
+    "inputTokens": 2011980,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 851,
+    "tries": 1
+  },
+  "m05": {
+    "out": {
+      "items": [
+        "A25",
+        "A26",
+        "A28",
+        "A31"
+      ],
+      "number": null
+    },
+    "seconds": 137.594,
+    "inputTokens": 2011979,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 7450,
+    "tries": 1
+  },
+  "m06": {
+    "out": {
+      "items": [
+        "A04",
+        "A06",
+        "A08",
+        "A10",
+        "A15",
+        "A16",
+        "A18",
+        "A19",
+        "A21",
+        "A25",
+        "A26",
+        "A28",
+        "A31",
+        "A44",
+        "A49",
+        "A51",
+        "A53",
+        "A54",
+        "A55",
+        "A57",
+        "A62",
+        "A63",
+        "A64",
+        "A66",
+        "A67",
+        "A68",
+        "A70",
+        "A71",
+        "A72",
+        "A73",
+        "A75",
+        "A77",
+        "A78",
+        "A86",
+        "A90",
+        "A92",
+        "A94",
+        "A95",
+        "A96",
+        "A98",
+        "A99",
+        "A100",
+        "A101",
+        "A102",
+        "A103",
+        "A104",
+        "A107",
+        "A108",
+        "A110",
+        "A111"
+      ],
+      "number": null
+    },
+    "seconds": 284.236,
+    "inputTokens": 2011974,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 17978,
+    "tries": 1
+  },
+  "m07": {
+    "out": {
+      "items": [
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A07"
+      ],
+      "number": null
+    },
+    "seconds": 161.47,
+    "inputTokens": 2011975,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 8235,
+    "tries": 1
+  },
+  "m08": {
+    "out": {
+      "items": [
+        "aws-cloudformation__cloudformation-cli-python-plugin-236",
+        "benjamincorcoran__sasdocs-41"
+      ],
+      "number": null
+    },
+    "seconds": 105.378,
+    "inputTokens": 2011967,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 3953,
+    "tries": 1
+  },
+  "m09": {
+    "out": {
+      "items": [
+        "A40",
+        "A16",
+        "A90",
+        "A32",
+        "A89",
+        "A93",
+        "A74",
+        "A76"
+      ],
+      "number": null
+    },
+    "seconds": 110.874,
+    "inputTokens": 2011974,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 6344,
+    "tries": 1
+  },
+  "m10": {
+    "out": {
+      "items": [
+        "A41",
+        "A42",
+        "A43",
+        "A44",
+        "A45",
+        "A46",
+        "A47",
+        "A48"
+      ],
+      "number": null
+    },
+    "seconds": 61.026,
+    "inputTokens": 2011978,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 2385,
+    "tries": 1
+  },
+  "m11": {
+    "out": {
+      "items": [],
+      "number": null
+    },
+    "seconds": 169.245,
+    "inputTokens": 2011981,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 8923,
+    "tries": 1
+  },
+  "m12": {
+    "out": {
+      "items": [],
+      "number": 43
+    },
+    "seconds": 354.714,
+    "inputTokens": 2011952,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 19856,
+    "tries": 1
+  },
+  "m13": {
+    "out": {
+      "items": [
+        "A11",
+        "A40"
+      ],
+      "number": null
+    },
+    "seconds": 69.169,
+    "inputTokens": 2011969,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 2812,
+    "tries": 1
+  },
+  "m14": {
+    "out": {
+      "items": [
+        "AnalogJ__lexicon-336",
+        "aws-cloudformation__cloudformation-cli-python-plugin-236",
+        "benjamincorcoran__sasdocs-41",
+        "iterative__dvc-7205",
+        "peterbe__premailer-218",
+        "facelessuser__pymdown-extensions-2039",
+        "joke2k__faker-828",
+        "tempoCollaboration__OQuPy-74",
+        "aio-libs__aioftp-97",
+        "alexander-akhmetov__python-telegram-168",
+        "google__docker-explorer-64",
+        "pior__pyramid_useragent-3",
+        "wireservice__csvkit-800",
+        "hynek__argon2-cffi-174",
+        "hynek__structlog-221"
+      ],
+      "number": null
+    },
+    "seconds": 110.507,
+    "inputTokens": 2011969,
+    "cachedTokens": 2011904,
+    "reasoningTokens": 5227,
+    "tries": 1
+  }
+}

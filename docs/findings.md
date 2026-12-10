@@ -60,7 +60,7 @@ The same questions on records of 1M and 2M tokens, plus six questions with no te
 
 - Savant from cache: 12.6 s a question at 394K, 26 s at 1M, 36 s at 2M.
 - Tokens read from cache count against the per-minute limit: at 1M tokens a request, the fourth request inside a minute was refused.
-- This is why a volume closes at 400K tokens.
+- A volume first closed at 400K tokens for this reason; section 9 moved the default to 1M.
 
 ## 6. What Snap adds
 
@@ -126,6 +126,26 @@ The rules fixed beforehand asked for 80% precision and recall and an inbox of at
 The rule asked for 16 of 20 and failed. Snap never missed a right entry and never fired on a question without an answer, but it also flags entries that are close, and one of those usually comes first. The board was changed for this: a flagged entry gets a second check (the ledger's gate), is sent as a possible answer, and the question stays open until the asker closes it; after five the question is paused. With the second check, 204 of 332 flagged entries remain, 112 of 113 right ones among them, and a right entry is among the first five sent for 18 of 20 questions (the first sent for 10).
 
 Not measured: routing when agents' work overlaps, and whether agents with an inbox do better work.
+
+## 9. Asking the whole record holds at 1M tokens and falls at 2M
+
+The 14 questions of section 7, asked directly (the whole record and the question in one request, Savant at default effort) on three sizes of the same group's record. Code and results are in `experiments/ask-size`. The questions grow with the record: at 2M tokens "which agents have handed in their work" has 56 right names against 8 at 394K, and an answer counts only when every name is right.
+
+| Record | Exactly right, of 14 | Share of names and counts right | Median time | Longest |
+|---|---|---|---|---|
+| 394K tokens, 48 agents (second run) | 12 | 0.89 | 78 s | 259 s |
+| 1M tokens, 48 agents | 13 | 0.98 | 77 s | 383 s |
+| 2M tokens, 112 agents | 9 | 0.89 | 111 s | 355 s |
+
+The rule fixed beforehand: asking holds at a size with at least 11 of 14. It holds at 394K and 1M and fails at 2M.
+
+- The second run at 394K gave 12 again, with one different miss from the first run.
+- At 2M the misses were near: 49 of 56 agents, 8 of 10, 15 of 17 tasks, a count of 43 for 41.
+- One question was wrong at every size in the same way: Savant names an agent whose task is about pip as having run pip.
+- Times were about twice those of the first 394K run (31 s median), taken at another time of day. The longest answers are the ones with long lists.
+- The cache held at 2M: 2,011,904 of 2,011,956 tokens.
+
+This moved the default volume from 400K to 1M tokens. The price is speed and room: about 26 s a recall against 12 s, and about four requests a minute against eleven.
 
 ## What we take from it
 

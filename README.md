@@ -27,8 +27,10 @@ Agents append every action, result and note to one record. Any of them can ask i
 | For | Where is this? | Which ones, how many, what happened overall? |
 | Savant returns | Labels of up to three entries | An answer in its own words, and the labels it relied on |
 | You get | The entries, word for word, checked by Snap | Savant's reading, marked as such, with those entries |
-| Time at 300K to 400K tokens | About 12 s | About 15 to 45 s |
-| In our tests | 20 of 20 | 12 of 14 exactly right |
+| Time from cache at 400K tokens | About 12 s | About 15 to 80 s |
+| Time from cache at 1M tokens | About 26 s | About 80 s |
+| In our tests at 400K tokens | 20 of 20 | 12 of 14 exactly right, twice |
+| In our tests at 1M tokens | 19 of 20 | 13 of 14 |
 
 `recall` never lets a model write the answer. `ask` does: use it for questions that three entries cannot answer, and check its answer against the entries it names when it matters. In our test its two wrong answers (a count of 6 for 8, one agent too many in a list) looked as sure as the right ones.
 
@@ -146,10 +148,10 @@ Every rule in this package comes from a test. The full account, including the id
 | Appends only add messages | The cache held through every append: over 99% of input tokens from cache on a record growing from 290K to 300K tokens. |
 | Labels are returned as text | Asked for entry numbers as integers, Savant returned "9, 71" for 971 and "10191" for 1091. Asked to copy "#00971", it did. Right answers rose from 16 to 20 of 20. |
 | A scheduler queues requests | Tokens read from cache count against the per-minute limit. Eight requests of 350K tokens at once were refused; four were not. |
-| A volume closes at 400K tokens | Recall from cache took about 12 s at 394K tokens, 26 s at 1M and 36 s at 2M, and was slightly less accurate at the larger sizes. |
+| A volume closes at 1M tokens | `ask` was exactly right on 12 of 14 questions at 394K tokens, 13 at 1M and 9 at 2M. Recall from cache took about 12 s at 394K tokens, 26 s at 1M and 36 s at 2M, and was slightly less accurate at the larger sizes. |
 | Snap checks every named entry | It gave every garbled or unrelated entry a probability near 0. |
 | `recall` never asks Savant to connect entries | Asked to find pairs of related passages across 3.18M tokens, it found 1 of 10. Single look-ups at 2.69M tokens: 146 of 150. |
-| `ask` reads the whole volume, and a volume stays under 400K tokens | On a 394K-token record Savant answered 12 of 14 questions that need many entries combined. From three recalled entries: 1 of 14. From pages written in a background pass: 9 of 14. |
+| `ask` reads the whole volume | On a 394K-token record Savant answered 12 of 14 questions that need many entries combined. From three recalled entries: 1 of 14. From pages written in a background pass: 9 of 14. |
 | `warm()` reads the record once for recall and once for ask | Savant keeps one cache per reasoning effort: an ask right after a recall on the same record read 0 tokens from cache. |
 
 Recall on a 394K-token record of 48 public agent traces, 24 questions worded differently from the entries:
@@ -166,13 +168,13 @@ Recall on a 394K-token record of 48 public agent traces, 24 questions worded dif
 We would rather you know this before you build on it.
 
 - **It does not recall better than a capable agent that searches.** In our test a Sonnet sub-agent with file search matched it at 394K, 1M and 2M tokens. Choose the ledger for what it does not need (an index, a memory pipeline, a search loop per question) and for what it returns (exact entries with their writer), not for accuracy that search lacks.
-- **`ask` is a model's reading.** It was exactly right on 12 of 14 questions in one test on one record, and a Sonnet sub-agent that wrote a script over the same record was right on all 14. It reads only the current volume.
+- **`ask` is a model's reading.** It was exactly right on 12 or 13 of 14 questions up to 1M tokens and on 9 of 14 at 2M, and a Sonnet sub-agent that wrote a script over the same record was right on all 14. It reads only the current volume.
 - **It does not discover connections.** Neither call answers "what contradicts what?" across a large record.
 - **It is not instant.** A recall takes about 10 to 30 seconds.
 - **The board's routing was tested on agents with clearly separate tasks.** Whether it routes as well when work overlaps, and whether agents with an inbox finish more or repeat less, is not measured yet.
 - **The gate is a filter, not a proof.** It lets through entries that are close but wrong.
 - **The cache expires** after some minutes without a request. The next recall then reads the whole record at the full input price and takes about half a minute at 300K tokens. `ledger.warm()` reads it once.
-- **Many agents asking a large record at once will queue.** At 400K tokens, about four recalls fit at once and about eleven in a minute.
+- **Many agents asking a large record at once will queue.** At 400K tokens, about four requests fit at once and eleven in a minute; at 1M, two at once and four in a minute. Set `volumeTokens` lower for a busy group.
 
 ## Layout
 
@@ -189,6 +191,7 @@ We would rather you know this before you build on it.
 | `src/mcp.ts`, `src/cli.ts` | The MCP server (stdio, or one shared server over HTTP) and the command line |
 | `examples/replay-swarm.ts` | A group of agents replayed from public traces |
 | `experiments/board` | The test of routing and standing questions |
+| `experiments/ask-size` | `ask` at 394K, 1M and 2M tokens |
 | `experiments/dream` | The test of pages written in a background pass, which `ask` came out of |
 
 MIT licence.

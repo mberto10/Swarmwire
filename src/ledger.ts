@@ -16,7 +16,11 @@ export interface LedgerOptions {
   dir?: string;
   /** One sentence telling Savant what the record is, such as "This is the record of a group of coding agents: every action and every result, in order." */
   describe?: string;
-  /** A volume is closed when it passes this many tokens (default 400,000: above it recall gets slower and slightly worse). */
+  /**
+   * A volume is closed when it passes this many tokens (default 1,000,000). Up to there both recall and ask held in
+   * our tests; at 2M ask fell from 13 to 9 of 14. Smaller is faster and allows more requests a minute: 400,000 gave
+   * a recall in about 12 s against 26 s, and eleven requests a minute against four.
+   */
   volumeTokens?: number;
   /** Entries whose probability of answering the question is below this are dropped (default 0.3). false: no gate. */
   gateAt?: number | false;
@@ -28,6 +32,8 @@ export interface LedgerOptions {
   snap?: SnapOptions;
   limits?: Limits;
 }
+
+export const VOLUME_TOKENS = 1_000_000;
 
 export interface Recalled {
   label: string;
@@ -88,7 +94,7 @@ export class SavantLedger {
 
   /** Append an entry. It gets the next number; nothing already written changes. */
   append(input: NewEntry): Entry {
-    if (this.currentChars() / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? 400_000)) this.record.startVolume();
+    if (this.currentChars() / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? VOLUME_TOKENS)) this.record.startVolume();
     return this.record.append(input);
   }
 
@@ -166,6 +172,6 @@ export class SavantLedger {
   }
 
   stats(): { entries: number; volumes: number; currentEntries: number; currentTokens: number; volumeTokens: number } {
-    return { entries: this.record.size, volumes: this.record.older.length + 1, currentEntries: this.record.current.length, currentTokens: Math.round(this.currentChars() / CHARS_PER_TOKEN), volumeTokens: this.options.volumeTokens ?? 400_000 };
+    return { entries: this.record.size, volumes: this.record.older.length + 1, currentEntries: this.record.current.length, currentTokens: Math.round(this.currentChars() / CHARS_PER_TOKEN), volumeTokens: this.options.volumeTokens ?? VOLUME_TOKENS };
   }
 }

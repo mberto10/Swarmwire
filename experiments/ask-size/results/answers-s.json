@@ -1,0 +1,210 @@
+{
+  "m01": {
+    "out": {
+      "items": [],
+      "number": 8
+    },
+    "seconds": 32.073,
+    "inputTokens": 392630,
+    "cachedTokens": 0,
+    "reasoningTokens": 442,
+    "tries": 1
+  },
+  "m03": {
+    "out": {
+      "items": [],
+      "number": 8
+    },
+    "seconds": 32.664,
+    "inputTokens": 392622,
+    "cachedTokens": 114560,
+    "reasoningTokens": 743,
+    "tries": 1
+  },
+  "m02": {
+    "out": {
+      "items": [],
+      "number": 4
+    },
+    "seconds": 38.5,
+    "inputTokens": 392625,
+    "cachedTokens": 73728,
+    "reasoningTokens": 904,
+    "tries": 1
+  },
+  "m04": {
+    "out": {
+      "items": [
+        "A01",
+        "A02",
+        "A03",
+        "A05",
+        "A06",
+        "A07"
+      ],
+      "number": null
+    },
+    "seconds": 45.778,
+    "inputTokens": 392654,
+    "cachedTokens": 392576,
+    "reasoningTokens": 2440,
+    "tries": 1
+  },
+  "m05": {
+    "out": {
+      "items": [
+        "A25",
+        "A28",
+        "A31",
+        "A26"
+      ],
+      "number": null
+    },
+    "seconds": 77.921,
+    "inputTokens": 392653,
+    "cachedTokens": 392576,
+    "reasoningTokens": 5508,
+    "tries": 1
+  },
+  "m08": {
+    "out": {
+      "items": [
+        "aws-cloudformation__cloudformation-cli-python-plugin-236",
+        "benjamincorcoran__sasdocs-41",
+        "robotpy__robotpy-cppheaderparser-28"
+      ],
+      "number": null
+    },
+    "seconds": 29.268,
+    "inputTokens": 392641,
+    "cachedTokens": 392576,
+    "reasoningTokens": 1533,
+    "tries": 1
+  },
+  "m09": {
+    "out": {
+      "items": [
+        "A08",
+        "A16",
+        "A32",
+        "A40"
+      ],
+      "number": null
+    },
+    "seconds": 85.834,
+    "inputTokens": 392648,
+    "cachedTokens": 392576,
+    "reasoningTokens": 4736,
+    "tries": 1
+  },
+  "m07": {
+    "out": {
+      "items": [
+        "A02",
+        "A04",
+        "A07"
+      ],
+      "number": null
+    },
+    "seconds": 148.582,
+    "inputTokens": 392649,
+    "cachedTokens": 392576,
+    "reasoningTokens": 9313,
+    "tries": 1
+  },
+  "m10": {
+    "out": {
+      "items": [
+        "A41",
+        "A42",
+        "A43",
+        "A44",
+        "A45",
+        "A46",
+        "A47",
+        "A48"
+      ],
+      "number": null
+    },
+    "seconds": 7.457,
+    "inputTokens": 392652,
+    "cachedTokens": 392576,
+    "reasoningTokens": 329,
+    "tries": 1
+  },
+  "m06": {
+    "out": {
+      "items": [
+        "A06",
+        "A08",
+        "A16",
+        "A22",
+        "A25",
+        "A26",
+        "A28",
+        "A31"
+      ],
+      "number": null
+    },
+    "seconds": 259.29,
+    "inputTokens": 392648,
+    "cachedTokens": 392576,
+    "reasoningTokens": 19334,
+    "tries": 1
+  },
+  "m11": {
+    "out": {
+      "items": [
+        "A20"
+      ],
+      "number": null
+    },
+    "seconds": 91.501,
+    "inputTokens": 392655,
+    "cachedTokens": 392576,
+    "reasoningTokens": 4993,
+    "tries": 1
+  },
+  "m12": {
+    "out": {
+      "items": [],
+      "number": 7
+    },
+    "seconds": 121.63,
+    "inputTokens": 392626,
+    "cachedTokens": 392576,
+    "reasoningTokens": 6591,
+    "tries": 1
+  },
+  "m14": {
+    "out": {
+      "items": [
+        "AnalogJ__lexicon-336",
+        "benjamincorcoran__sasdocs-41",
+        "iterative__dvc-7205",
+        "peterbe__premailer-218"
+      ],
+      "number": null
+    },
+    "seconds": 64.215,
+    "inputTokens": 392643,
+    "cachedTokens": 392576,
+    "reasoningTokens": 3282,
+    "tries": 1
+  },
+  "m13": {
+    "out": {
+      "items": [
+        "A11",
+        "A12",
+        "A40"
+      ],
+      "number": null
+    },
+    "seconds": 141.286,
+    "inputTokens": 392643,
+    "cachedTokens": 392576,
+    "reasoningTokens": 8049,
+    "tries": 1
+  }
+}

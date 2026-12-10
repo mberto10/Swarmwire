@@ -1,0 +1,45 @@
+s: 1333 entries, about 398355 tokens, 25 record messages
+m01: 32 s, 0 of 392630 cached, 442 reasoning tokens
+m03: 33 s, 114560 of 392622 cached, 743 reasoning tokens
+m02: 39 s, 73728 of 392625 cached, 904 reasoning tokens
+m04: 46 s, 392576 of 392654 cached, 2440 reasoning tokens
+m05: 78 s, 392576 of 392653 cached, 5508 reasoning tokens
+m08: 29 s, 392576 of 392641 cached, 1533 reasoning tokens
+m09: 86 s, 392576 of 392648 cached, 4736 reasoning tokens
+m07: 149 s, 392576 of 392649 cached, 9313 reasoning tokens
+m10: 7 s, 392576 of 392652 cached, 329 reasoning tokens
+m06: 259 s, 392576 of 392648 cached, 19334 reasoning tokens
+m11: 92 s, 392576 of 392655 cached, 4993 reasoning tokens
+m12: 122 s, 392576 of 392626 cached, 6591 reasoning tokens
+m14: 64 s, 392576 of 392643 cached, 3282 reasoning tokens
+m13: 141 s, 392576 of 392643 cached, 8049 reasoning tokens
+1m: 4030 entries, about 1014798 tokens, 63 record messages
+m01: 60 s, 392576 of 1010429 cached, 1350 reasoning tokens
+m02: 13 s, 1010304 of 1010424 cached, 291 reasoning tokens
+m03: 10 s, 1010304 of 1010421 cached, 123 reasoning tokens
+m04: 103 s, 1010304 of 1010453 cached, 5124 reasoning tokens
+m05: 77 s, 1010304 of 1010452 cached, 3956 reasoning tokens
+m06: 248 s, 1010304 of 1010447 cached, 15770 reasoning tokens
+m07: 147 s, 1010304 of 1010448 cached, 9113 reasoning tokens
+m08: 51 s, 1010304 of 1010440 cached, 2479 reasoning tokens
+m09: 383 s, 1010304 of 1010447 cached, 25747 reasoning tokens
+m10: 18 s, 1010304 of 1010451 cached, 509 reasoning tokens
+m11: 189 s, 1010304 of 1010454 cached, 10862 reasoning tokens
+m12: 176 s, 1010304 of 1010425 cached, 9646 reasoning tokens
+m13: 54 s, 1010304 of 1010442 cached, 2423 reasoning tokens
+m14: 42 s, 1010304 of 1010442 cached, 900 reasoning tokens
+2m: 8546 entries, about 1973703 tokens, 123 record messages
+m01: 141 s, 46720 of 2011956 cached, 1239 reasoning tokens
+m02: 22 s, 2011904 of 2011951 cached, 90 reasoning tokens
+m03: 24 s, 2011904 of 2011948 cached, 662 reasoning tokens
+m04: 41 s, 2011904 of 2011980 cached, 851 reasoning tokens
+m05: 138 s, 2011904 of 2011979 cached, 7450 reasoning tokens
+m06: 284 s, 2011904 of 2011974 cached, 17978 reasoning tokens
+m07: 161 s, 2011904 of 2011975 cached, 8235 reasoning tokens
+m08: 105 s, 2011904 of 2011967 cached, 3953 reasoning tokens
+m09: 111 s, 2011904 of 2011974 cached, 6344 reasoning tokens
+m10: 61 s, 2011904 of 2011978 cached, 2385 reasoning tokens
+m11: 169 s, 2011904 of 2011981 cached, 8923 reasoning tokens
+m12: 355 s, 2011904 of 2011952 cached, 19856 reasoning tokens
+m13: 69 s, 2011904 of 2011969 cached, 2812 reasoning tokens
+m14: 111 s, 2011904 of 2011969 cached, 5227 reasoning tokens

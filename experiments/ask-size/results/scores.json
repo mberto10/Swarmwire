@@ -1,0 +1,43 @@
+{
+  "s": {
+    "entries": 1333,
+    "exact": 12,
+    "of": 14,
+    "meanF1": 0.89,
+    "holds": true,
+    "medianSeconds": 78,
+    "maxSeconds": 259,
+    "wrong": [
+      "m12: gave 7; truth 8",
+      "m13: gave 3 named, 1 right of 1; truth A40"
+    ]
+  },
+  "1m": {
+    "entries": 4030,
+    "exact": 13,
+    "of": 14,
+    "meanF1": 0.98,
+    "holds": true,
+    "medianSeconds": 77,
+    "maxSeconds": 383,
+    "wrong": [
+      "m13: gave 2 named, 1 right of 1; truth A40"
+    ]
+  },
+  "2m": {
+    "entries": 8546,
+    "exact": 9,
+    "of": 14,
+    "meanF1": 0.89,
+    "holds": false,
+    "medianSeconds": 111,
+    "maxSeconds": 355,
+    "wrong": [
+      "m06: gave 50 named, 49 right of 56; truth 56 items",
+      "m09: gave 8 named, 8 right of 10; truth 10 items",
+      "m12: gave 43; truth 41",
+      "m13: gave 2 named, 1 right of 1; truth A40",
+      "m14: gave 15 named, 15 right of 17; truth 17 items"
+    ]
+  }
+}
