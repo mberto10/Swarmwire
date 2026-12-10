@@ -68,20 +68,28 @@ export interface Reading {
 export class SavantLedger {
   readonly record: LedgerRecord;
   private readonly scheduler: Scheduler;
-  private currentChars = 0;
+  /** The size of the current volume as the model reads it, counted up to entry `countedTo` of the volume starting at `countedFrom`. */
+  private counted = { from: 0, to: 0, chars: 0 };
 
   constructor(private readonly options: LedgerOptions = {}) {
     this.record = new LedgerRecord(options.dir);
     this.scheduler = new Scheduler(options.limits);
-    this.currentChars = this.record.current.reduce((n, e) => n + render(e, options.maxEntryChars).length + 2, 0);
+  }
+
+  /** Characters of the current volume, including what other processes have appended. */
+  private currentChars(): number {
+    const current = this.record.current;
+    const first = current[0]?.n ?? 0;
+    if (first !== this.counted.from) this.counted = { from: first, to: 0, chars: 0 };
+    for (let i = this.counted.to; i < current.length; i++) this.counted.chars += render(current[i]!, this.options.maxEntryChars).length + 2;
+    this.counted.to = current.length;
+    return this.counted.chars;
   }
 
   /** Append an entry. It gets the next number; nothing already written changes. */
   append(input: NewEntry): Entry {
-    if (this.currentChars / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? 400_000)) { this.record.startVolume(); this.currentChars = 0; }
-    const e = this.record.append(input);
-    this.currentChars += render(e, this.options.maxEntryChars).length + 2;
-    return e;
+    if (this.currentChars() / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? 400_000)) this.record.startVolume();
+    return this.record.append(input);
   }
 
   /** Ask the record for the entries that answer a question. */
@@ -158,6 +166,6 @@ export class SavantLedger {
   }
 
   stats(): { entries: number; volumes: number; currentEntries: number; currentTokens: number; volumeTokens: number } {
-    return { entries: this.record.size, volumes: this.record.older.length + 1, currentEntries: this.record.current.length, currentTokens: Math.round(this.currentChars / CHARS_PER_TOKEN), volumeTokens: this.options.volumeTokens ?? 400_000 };
+    return { entries: this.record.size, volumes: this.record.older.length + 1, currentEntries: this.record.current.length, currentTokens: Math.round(this.currentChars() / CHARS_PER_TOKEN), volumeTokens: this.options.volumeTokens ?? 400_000 };
   }
 }

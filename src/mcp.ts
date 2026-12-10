@@ -1,16 +1,25 @@
 #!/usr/bin/env node
-// The ledger as an MCP server over stdio, so any agent can write to and ask the same record.
+// The ledger as an MCP server, so any agent can write to and ask the same record.
+//   savant-ledger-mcp                 over stdio: each agent starts its own copy. Writes are safe (the record is
+//                                     locked per append), but each copy queues its own requests to Savant.
+//   savant-ledger-mcp --http [port]   one shared server on http://127.0.0.1:<port>/mcp (default 8377). All agents
+//                                     share one queue under Savant's limits. Use this for a group. It listens on
+//                                     this machine only and has no sign-in: do not expose it to a network.
 //   SAVANT_LEDGER_DIR  where the record is kept (default ./ledgers/default)
 //   SAVANT_LEDGER_DESCRIBE  one sentence telling Savant what the record is
 //   SUBQ_API_KEY
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { createServer } from "node:http";
 import { existsSync } from "node:fs";
 import { z } from "zod";
 import { SavantLedger } from "./ledger.ts";
 
 if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env");
 const ledger = new SavantLedger({ dir: process.env.SAVANT_LEDGER_DIR ?? "./ledgers/default", ...(process.env.SAVANT_LEDGER_DESCRIBE ? { describe: process.env.SAVANT_LEDGER_DESCRIBE } : {}) });
+
+function build(): McpServer {
 const server = new McpServer({ name: "savant-ledger", version: "0.1.0" });
 
 server.registerTool("ledger_append", {
@@ -43,4 +52,27 @@ server.registerTool("ledger_ask", {
 
 server.registerTool("ledger_stats", { description: "How many entries the shared record holds.", inputSchema: {} }, async () => ({ content: [{ type: "text", text: JSON.stringify(ledger.stats()) }] }));
 
-await server.connect(new StdioServerTransport());
+return server;
+}
+
+const http = process.argv.indexOf("--http");
+if (http < 0) await build().connect(new StdioServerTransport());
+else {
+  const port = Number(process.argv[http + 1]) || 8377;
+  // One ledger and one queue for everyone; a fresh MCP server object per request, which holds no state of its own.
+  createServer(async (req, res) => {
+    if (!req.url?.startsWith("/mcp")) { res.writeHead(404).end(); return; }
+    if (req.method !== "POST") { res.writeHead(405, { Allow: "POST" }).end(); return; }
+    try {
+      const chunks: Buffer[] = [];
+      for await (const c of req) chunks.push(c as Buffer);
+      const server = build();
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+      res.on("close", () => { void transport.close(); void server.close(); });
+      await server.connect(transport);
+      await transport.handleRequest(req, res, JSON.parse(Buffer.concat(chunks).toString("utf8") || "null"));
+    } catch (e) {
+      if (!res.headersSent) res.writeHead(400, { "Content-Type": "application/json" }).end(JSON.stringify({ jsonrpc: "2.0", error: { code: -32700, message: e instanceof Error ? e.message : "bad request" }, id: null }));
+    }
+  }).listen(port, "127.0.0.1", () => console.error(`savant-ledger: one shared record at http://127.0.0.1:${port}/mcp`));
+}

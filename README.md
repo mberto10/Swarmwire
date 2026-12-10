@@ -81,6 +81,18 @@ As an MCP server, so any agent can use the same record (after `npm run build`):
 { "mcpServers": { "ledger": { "command": "node", "args": ["/path/to/savant-ledger/dist/mcp.js"], "env": { "SUBQ_API_KEY": "...", "SAVANT_LEDGER_DIR": "/path/to/ledgers/team" } } } }
 ```
 
+For a group, run one shared server and point every agent at it. All agents then share one queue under Savant's limits:
+
+```bash
+SAVANT_LEDGER_DIR=./ledgers/team node dist/mcp.js --http 8377
+```
+
+```json
+{ "mcpServers": { "ledger": { "type": "http", "url": "http://127.0.0.1:8377/mcp" } } }
+```
+
+The shared server listens on this machine only and has no sign-in; do not expose it to a network. Agents that each start their own copy over stdio can also write to one folder safely: an append locks the record, reads what others wrote, and only then numbers the entry (five processes writing 300 entries at once got the numbers 1 to 300; before this, 126 different numbers).
+
 It gives the agent four tools: `ledger_append`, `ledger_recall`, `ledger_ask` and `ledger_stats`.
 
 A group of agents replayed from public traces, with questions asked while the record grows:
@@ -137,7 +149,7 @@ We would rather you know this before you build on it.
 | `src/scheduler.ts` | Savant's limits, as measured |
 | `src/ledger.ts` | `append`, `recall`, `ask`, `warm`, `stats` |
 | `src/measure.ts` | Plant known notes and report recall, time and cost |
-| `src/mcp.ts`, `src/cli.ts` | The MCP server and the command line |
+| `src/mcp.ts`, `src/cli.ts` | The MCP server (stdio, or one shared server over HTTP) and the command line |
 | `examples/replay-swarm.ts` | A group of agents replayed from public traces |
 | `experiments/dream` | The test of pages written in a background pass, which `ask` came out of |
 

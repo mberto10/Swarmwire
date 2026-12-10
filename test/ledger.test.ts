@@ -172,3 +172,24 @@ test("ask on an empty record says so without asking Savant", async () => {
   assert.equal(r.enough, false);
   assert.equal(calls.length, 0);
 });
+
+test("several processes writing at once: every entry gets its own number, in order, and volumes close once", async () => {
+  const { spawn } = await import("node:child_process");
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "ledger-many-"));
+  const writers = ["w1", "w2", "w3", "w4", "w5"];
+  await Promise.all(writers.map((w) => new Promise<void>((resolve, reject) => {
+    const child = spawn(process.execPath, ["--import", "tsx", "test/writer.ts", dir, w, "60"], { stdio: "inherit" });
+    child.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${w} exited with ${code}`))));
+  })));
+  const files = readdirSync(dir).filter((f) => f.endsWith(".jsonl")).sort();
+  const all = files.flatMap((f) => readFileSync(join(dir, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as { n: number; writer: string; text: string }));
+  assert.equal(all.length, 300);
+  assert.deepEqual(all.map((e) => e.n), Array.from({ length: 300 }, (_, i) => i + 1), "numbers run from 1 to 300 with no gap and no repeat, in file order");
+  for (const w of writers) assert.deepEqual(all.filter((e) => e.writer === w).map((e) => Number(/entry (\d+)/.exec(e.text)![1])), Array.from({ length: 60 }, (_, i) => i), `${w}'s entries are all there, in its own order`);
+  assert.ok(files.length > 3, "the small volume size made several volumes");
+  assert.ok(files.every((f) => readFileSync(join(dir, f), "utf8").length > 0), "no volume was started twice and left empty");
+  const reader = new LedgerRecord(dir);
+  assert.equal(reader.size, 300);
+  assert.equal(reader.get(300)!.n, 300);
+});

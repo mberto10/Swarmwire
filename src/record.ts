@@ -1,7 +1,7 @@
 // The record: entries that are appended and never changed. Each has a number that is never reused, and a label
 // made from it ("#00971"). Entries are kept as JSON lines in volumes: when a volume is full a new one is started,
 // and the numbering goes on.
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface Entry {
@@ -34,43 +34,96 @@ export function render(e: Entry, maxChars = 6000): string {
 }
 
 const volumeFile = (v: number) => `volume-${String(v).padStart(4, "0")}.jsonl`;
+const pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
 
+/**
+ * The record. Several processes may write to the same folder at once (each agent's own server, for example):
+ * an append takes a lock on the folder, reads what others have written since, and only then gives the entry its
+ * number. Every read first picks up what others have appended.
+ */
 export class LedgerRecord {
-  private volumes: Entry[][] = [];
+  private volumes: Entry[][] = [[]];
+  /** How many bytes of each volume's file have been read. */
+  private offsets: number[] = [0];
 
   /** `dir`: where the volumes are kept. Without it the record lives in memory only. */
   constructor(private readonly dir?: string) {
-    if (!dir) { this.volumes = [[]]; return; }
+    if (!dir) return;
     mkdirSync(dir, { recursive: true });
-    const files = readdirSync(dir).filter((f) => /^volume-\d{4}\.jsonl$/.test(f)).sort();
-    this.volumes = files.map((f) => readFileSync(join(dir, f), "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Entry));
-    if (!this.volumes.length) { this.volumes = [[]]; writeFileSync(join(dir, volumeFile(1)), ""); }
+    this.locked(() => { if (!existsSync(join(dir, volumeFile(1)))) writeFileSync(join(dir, volumeFile(1)), ""); });
+    this.refresh();
   }
 
-  get size(): number { return this.volumes.reduce((n, v) => n + v.length, 0); }
+  /** Run `fn` while holding the folder's lock. A lock left by a process that died is taken over after 10 seconds. */
+  private locked<T>(fn: () => T): T {
+    if (!this.dir) return fn();
+    const lock = join(this.dir, ".lock");
+    for (let waited = 0; ; waited += 5) {
+      try { mkdirSync(lock); break; }
+      catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+        try { if (Date.now() - statSync(lock).mtimeMs > 10_000) { rmdirSync(lock); continue; } } catch { continue; }
+        if (waited > 30_000) throw new Error(`The record in ${this.dir} is locked by another process.`);
+        pause(5);
+      }
+    }
+    try { return fn(); } finally { try { rmdirSync(lock); } catch { /* taken over as stale: nothing to release */ } }
+  }
+
+  /** Read what other processes have written since the last look: new lines of known volumes, and new volumes. */
+  private refresh(): void {
+    if (!this.dir) return;
+    const files = readdirSync(this.dir).filter((f) => /^volume-\d{4}\.jsonl$/.test(f)).sort();
+    files.forEach((f, v) => {
+      const path = join(this.dir!, f);
+      const from = this.offsets[v] ?? 0;
+      const size = statSync(path).size;
+      if (!this.volumes[v]) { this.volumes[v] = []; this.offsets[v] = 0; }
+      if (size <= from) return;
+      const fd = openSync(path, "r");
+      try {
+        const buffer = Buffer.alloc(size - from);
+        readSync(fd, buffer, 0, buffer.length, from);
+        // Only whole lines: a writer may be in the middle of one.
+        const end = buffer.lastIndexOf(10);
+        if (end < 0) return;
+        for (const line of buffer.subarray(0, end).toString("utf8").split("\n")) if (line) this.volumes[v]!.push(JSON.parse(line) as Entry);
+        this.offsets[v] = from + end + 1;
+      } finally { closeSync(fd); }
+    });
+  }
+
+  get size(): number { this.refresh(); return this.volumes.reduce((n, v) => n + v.length, 0); }
   /** The volume entries are appended to. */
-  get current(): readonly Entry[] { return this.volumes.at(-1)!; }
+  get current(): readonly Entry[] { this.refresh(); return this.volumes.at(-1)!; }
   /** The volumes that are full, oldest first. */
-  get older(): readonly (readonly Entry[])[] { return this.volumes.slice(0, -1); }
+  get older(): readonly (readonly Entry[])[] { this.refresh(); return this.volumes.slice(0, -1); }
 
   append(input: NewEntry): Entry {
     if (!input.text?.trim()) throw new Error("An entry needs text.");
-    const e: Entry = { n: this.size + 1, writer: input.writer, kind: input.kind, text: input.text, at: input.at ?? new Date().toISOString(), ...(input.meta ? { meta: input.meta } : {}) };
-    this.volumes.at(-1)!.push(e);
-    if (this.dir) appendFileSync(join(this.dir, volumeFile(this.volumes.length)), `${JSON.stringify(e)}\n`);
-    return e;
+    return this.locked(() => {
+      this.refresh();
+      const e: Entry = { n: this.volumes.reduce((n, v) => n + v.length, 0) + 1, writer: input.writer, kind: input.kind, text: input.text, at: input.at ?? new Date().toISOString(), ...(input.meta ? { meta: input.meta } : {}) };
+      if (this.dir) { appendFileSync(join(this.dir, volumeFile(this.volumes.length)), `${JSON.stringify(e)}\n`); this.refresh(); }
+      else this.volumes.at(-1)!.push(e);
+      return e;
+    });
   }
 
   /** The entry with this number, from any volume. */
   get(n: number): Entry | undefined {
+    this.refresh();
     for (const v of this.volumes) { const first = v[0]?.n; if (first !== undefined && n >= first && n < first + v.length) return v[n - first]; }
     return undefined;
   }
 
-  /** Close the current volume and start the next. Numbers go on. */
+  /** Close the current volume and start the next. Numbers go on. If another process has just done so, nothing happens. */
   startVolume(): void {
-    if (!this.current.length) return;
-    this.volumes.push([]);
-    if (this.dir && !existsSync(join(this.dir, volumeFile(this.volumes.length)))) writeFileSync(join(this.dir, volumeFile(this.volumes.length)), "");
+    this.locked(() => {
+      this.refresh();
+      if (!this.volumes.at(-1)!.length) return;
+      this.volumes.push([]); this.offsets.push(0);
+      if (this.dir) writeFileSync(join(this.dir, volumeFile(this.volumes.length)), "");
+    });
   }
 }
