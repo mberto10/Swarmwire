@@ -15,19 +15,19 @@ export const rowMid = (n: number): Pt => ({ x: ROWS.x + ROWS.w / 2, y: rowTop(n)
 export const SLOT = { x: 90, y: 856, w: 780, h: 88 }; // the question: last message, never cached
 export const SEGMENT = 6; // entries per cached segment (illustrative)
 
-export const SNAP = { x: 940, y: 330, w: 350, h: 670 };
+export const SNAP = { x: 940, y: 330, w: 350, h: 630 };
 export const SNAP_IN: Pt = { x: SNAP.x, y: SNAP.y + 90 };
 export const GOAL = { x: 1330, y: 30, w: 550, h: 260 };
 export const critY = (c: number) => GOAL.y + 128 + (c - 1) * 42;
 
 export interface Who { id: string; name: string; model: string; color: string; x: number; y: number; appear: number; late?: boolean }
-export const ORCH: Who = { id: "orch", name: "Orchestrator", model: "Claude Opus", color: C.white, x: 990, y: 120, appear: 175 };
+export const ORCH: Who = { id: "orch", name: "Orchestrator", model: "Claude Opus", color: C.text, x: 990, y: 120, appear: 175 };
 export const AGENTS: Who[] = [
-  { id: "a1", name: "Agent 1", model: "Claude Sonnet", color: C.red, x: 1580, y: 380, appear: 185 },
-  { id: "a2", name: "Agent 2", model: "GPT-5", color: C.purple, x: 1580, y: 510, appear: 197 },
-  { id: "a3", name: "Agent 3", model: "Gemini", color: C.teal, x: 1580, y: 640, appear: 209 },
-  { id: "a4", name: "Agent 4", model: "Claude Haiku", color: C.pink, x: 1580, y: 770, appear: 221 },
-  { id: "a5", name: "Agent 5", model: "Llama", color: C.brown, x: 1580, y: 900, appear: 2910, late: true },
+  { id: "a1", name: "Agent 1", model: "Claude Sonnet", color: C.text, x: 1580, y: 380, appear: 185 },
+  { id: "a2", name: "Agent 2", model: "GPT-5", color: C.text, x: 1580, y: 510, appear: 197 },
+  { id: "a3", name: "Agent 3", model: "Gemini", color: C.text, x: 1580, y: 640, appear: 209 },
+  { id: "a4", name: "Agent 4", model: "Claude Haiku", color: C.text, x: 1580, y: 770, appear: 221 },
+  { id: "a5", name: "Agent 5", model: "Llama", color: C.text, x: 1580, y: 900, appear: 2910, late: true },
 ];
 export const who = (id: string) => (id === "orch" ? ORCH : AGENTS.find((a) => a.id === id)!);
 export const trayPos = (id: string): Pt => ({ x: 1410, y: who(id).y });
@@ -147,45 +147,46 @@ export const EXTRA_STATUS: { who: string; t: number; text: string }[] = [
 
 // ---------- close-ups ----------
 export const POPUPS: { a: number; b: number; x: number; y: number; w: number; c: string; title: string; lines: { text: string; c?: string; italic?: boolean }[] }[] = [
-  { a: 1850, b: 1996, x: 910, y: 640, w: 440, c: C.pink, title: "Agent 4 · board_inbox → 1 new", lines: [{ text: "#10 · Agent 1 · result", c: C.red }, { text: "db-2 clock is 39.6 s ahead" }, { text: "why: may answer your question #06", italic: true, c: C.greyA }] },
-  { a: 2542, b: 2702, x: 910, y: 300, w: 440, c: C.savant, title: "ledger_ask → Savant's reading", lines: [{ text: "Root causes found: #10, #13." }, { text: "Fix deployed: #14." }, { text: "Open: errors for one hour." }, { text: "a reading, resting on 3 entries", italic: true, c: C.greyA }] },
-  { a: 3300, b: 3428, x: 910, y: 770, w: 440, c: C.brown, title: "Agent 5 · board_inbox → 2 new", lines: [{ text: "#08 · Agent 2 · pool max 5", c: C.purple }, { text: "#14 · Agent 2 · fix deployed", c: C.purple }, { text: "found by looking back, before you joined", italic: true, c: C.greyA }] },
-  { a: 3612, b: 3738, x: 910, y: 770, w: 440, c: C.brown, title: "Agent 5 · ledger_recall → 1 entry", lines: [{ text: "#10 · Agent 1 · result", c: C.red }, { text: "db-2 clock is 39.6 s ahead" }, { text: "word for word: no model wrote this", italic: true, c: C.greyA }] },
+  { a: 1850, b: 1996, x: 910, y: 640, w: 440, c: C.snap, title: "Agent 4 · board_inbox → 1 new", lines: [{ text: "#10 · Agent 1 · result" }, { text: "db-2 clock is 39.6 s ahead" }, { text: "why: may answer your question #06", italic: true, c: C.muted }] },
+  { a: 2542, b: 2702, x: 910, y: 300, w: 440, c: C.savant, title: "ledger_ask → Savant's reading", lines: [{ text: "Root causes found: #10, #13." }, { text: "Fix deployed: #14." }, { text: "Open: errors for one hour." }, { text: "a reading, resting on 3 entries", italic: true, c: C.muted }] },
+  { a: 3300, b: 3428, x: 910, y: 770, w: 440, c: C.savant, title: "Agent 5 · board_inbox → 2 new", lines: [{ text: "#08 · Agent 2 · pool max 5" }, { text: "#14 · Agent 2 · fix deployed" }, { text: "found by looking back, before you joined", italic: true, c: C.muted }] },
+  { a: 3612, b: 3738, x: 910, y: 770, w: 440, c: C.savant, title: "Agent 5 · ledger_recall → 1 entry", lines: [{ text: "#10 · Agent 1 · result" }, { text: "db-2 clock is 39.6 s ahead" }, { text: "word for word: no model wrote this", italic: true, c: C.muted }] },
 ];
 
-// ---------- words on screen ----------
-export const CAPTIONS: [number, number, string][] = [
-  [160, 330, "A swarm: an orchestrator and four agents, each on a different model."],
-  [335, 535, "Everything they do goes into one logbook. The whole logbook is a single cached SubQ Savant request."],
-  [540, 712, "The orchestrator states the goal. Code keeps it in the goal state, and it becomes entry #01."],
-  [717, 958, "Each agent states its focus and is told the goal. A focus is an entry too: a claim the others can find."],
-  [962, 1146, "Agents work, and append every action, result and question as written. Writing calls no model."],
-  [1150, 1350, "The logbook is cut into segments that never change. An append only adds to the last one, so it stays in cache."],
-  [1355, 1442, "A new entry: Agent 1 finds db-2's clock 39.6 s ahead. It goes to Snap, once."],
-  [1446, 1587, "Snap asks one yes/no per agent, per open question and per goal criterion, all in one request."],
-  [1591, 1690, "What it flags as an answer or as evidence gets a second, separate check."],
-  [1695, 1806, "#10 waits in Agent 4's inbox, and is proposed as evidence for criterion 1."],
-  [1810, 1996, "Before starting something new, an agent pulls its inbox. Each item says why it was sent."],
-  [2000, 2086, "Agent 4 skips a diagnostic someone already ran, and closes its question."],
-  [2090, 2326, "Every entry is routed this way, about a second after it is written. Nobody has to read everything."],
-  [2330, 2420, "Meanwhile the orchestrator steers. It reads the goal state, with the evidence Snap proposed."],
-  [2424, 2536, "And it asks the logbook how far the group is. For ask, Savant reads the whole cached request."],
-  [2540, 2704, "Savant answers in its own words, and names the entries the answer rests on."],
-  [2708, 2902, "The orchestrator reads the evidence and marks criteria met, naming the entry. Every agent is told."],
-  [2906, 3020, "Agent 5 joins late. Routing forward cannot reach what was written before it came."],
-  [3024, 3136, "So on its first inbox, Savant looks back once over the whole cached logbook."],
-  [3140, 3190, "Savant only points: labels, never an answer of its own."],
-  [3194, 3296, "Code checks each label exists. Snap checks each entry fits Agent 5's work."],
-  [3300, 3428, "Agent 5 starts with what was found before it joined, word for word."],
-  [3432, 3516, "Any agent can ask the logbook a question nobody planned for."],
-  [3520, 3740, "Savant points to #10, Snap checks it, and code returns it exactly as written. No model writes the answer."],
-  [3744, 3890, "A new result. Snap proposes it as evidence for the last criterion."],
-  [3894, 3996, "The orchestrator confirms it. Every criterion met, each with the entry that shows it."],
-  [4010, 4100, "SubQ Savant holds the whole logbook as one cached request. It points to entries, and reads it all for ask."],
-  [4104, 4190, "Snap routes every new entry to the inboxes and the goal, and checks every label Savant names."],
-  [4194, 4280, "Code keeps the logbook and the goal state, and returns every entry word for word."],
-  [4284, 4374, "Agents write and pull their inboxes. The orchestrator steers the goal and confirms what is met."],
+// ---------- the beats: what is said, which step it belongs to, and which parts are lit ----------
+// Regions: log (the logbook rows), slot (the question to Savant), snap, goal, orch, agents, inbox,
+// and one agent or inbox by id ("a4", "inbox:a4"). Everything else is dimmed while a beat plays.
+export interface Beat { from: number; to: number; step: string; text: string; focus: string[] }
+export const BEATS: Beat[] = [
+  { from: 160, to: 335, step: "", text: "A swarm: an orchestrator and four agents, each on a different model.", focus: ["orch", "agents"] },
+  { from: 335, to: 540, step: "1 · The logbook", text: "Everything the swarm does goes into one logbook, held as a single cached SubQ Savant request.", focus: ["log", "slot"] },
+  { from: 540, to: 717, step: "2 · The goal", text: "The orchestrator sets the goal. Code keeps it in the goal state, and it is also entry #01.", focus: ["orch", "goal", "log"] },
+  { from: 717, to: 962, step: "3 · Focus", text: "Each agent states its focus: an entry the others can find.", focus: ["agents", "log"] },
+  { from: 962, to: 1150, step: "4 · Work", text: "Agents append every action and result as written. Writing calls no model.", focus: ["agents", "log"] },
+  { from: 1150, to: 1355, step: "4 · Work", text: "Full segments never change, so they stay in Savant's cache. Only the question is new.", focus: ["log", "slot"] },
+  { from: 1355, to: 1446, step: "5 · Routing", text: "A new entry goes to Snap, once.", focus: ["log", "snap"] },
+  { from: 1446, to: 1591, step: "5 · Routing", text: "In one request, Snap decides: who needs it, does it answer a question, does it show a criterion?", focus: ["snap"] },
+  { from: 1591, to: 1695, step: "5 · Routing", text: "Anything flagged as an answer or as evidence is checked a second time.", focus: ["snap"] },
+  { from: 1695, to: 1810, step: "5 · Routing", text: "#10 waits in Agent 4's inbox, and is proposed as evidence for criterion 1.", focus: ["snap", "inbox:a4", "goal"] },
+  { from: 1810, to: 2000, step: "6 · The inbox", text: "Before its next step, an agent pulls its inbox. Each item says why it was sent.", focus: ["a4", "inbox:a4"] },
+  { from: 2000, to: 2090, step: "6 · The inbox", text: "Agent 4 skips a diagnostic someone already ran.", focus: ["a4"] },
+  { from: 2090, to: 2330, step: "5 · Routing", text: "Every new entry is routed this way. No agent has to read everything.", focus: ["log", "snap", "inbox", "agents"] },
+  { from: 2330, to: 2424, step: "7 · Steering", text: "The orchestrator checks the goal state and the evidence Snap proposed.", focus: ["orch", "goal"] },
+  { from: 2424, to: 2540, step: "7 · Steering", text: "It asks how far the group is. Savant reads the whole cached logbook.", focus: ["orch", "log", "slot"] },
+  { from: 2540, to: 2708, step: "7 · Steering", text: "Savant answers in its own words, and names the entries it rests on.", focus: ["orch", "log", "slot"] },
+  { from: 2708, to: 2906, step: "7 · Steering", text: "The orchestrator confirms criteria, naming the entry that shows each. Every agent is told.", focus: ["orch", "goal", "log", "inbox"] },
+  { from: 2906, to: 3024, step: "8 · Joining late", text: "Agent 5 joins late. Routing only sends what is new.", focus: ["a5", "log"] },
+  { from: 3024, to: 3140, step: "8 · Joining late", text: "So on its first inbox, Savant looks back over the whole logbook.", focus: ["a5", "log", "slot"] },
+  { from: 3140, to: 3194, step: "8 · Joining late", text: "Savant only points to entries, by label.", focus: ["log", "slot"] },
+  { from: 3194, to: 3300, step: "8 · Joining late", text: "Code checks the labels exist. Snap checks each entry fits.", focus: ["slot", "snap"] },
+  { from: 3300, to: 3432, step: "8 · Joining late", text: "Agent 5 starts with what was found before it joined.", focus: ["a5", "inbox:a5"] },
+  { from: 3432, to: 3520, step: "9 · Recall", text: "Any agent can ask the logbook a question nobody planned for.", focus: ["a5", "log", "slot"] },
+  { from: 3520, to: 3744, step: "9 · Recall", text: "Savant points, Snap checks, code returns the entry word for word. No model writes the answer.", focus: ["a5", "log", "slot", "snap"] },
+  { from: 3744, to: 3894, step: "10 · Done", text: "A new result. Snap proposes it as evidence for the last criterion.", focus: ["log", "snap", "goal"] },
+  { from: 3894, to: 4004, step: "10 · Done", text: "The orchestrator confirms it. Every criterion is met, each with its entry.", focus: ["orch", "goal"] },
+  { from: 4004, to: 4104, step: "Who does what", text: "SubQ Savant holds the whole logbook as one cached request, and points to entries.", focus: ["log", "slot"] },
+  { from: 4104, to: 4194, step: "Who does what", text: "Snap routes every new entry to inboxes and the goal, and checks what Savant names.", focus: ["snap", "inbox"] },
+  { from: 4194, to: 4284, step: "Who does what", text: "Code keeps the logbook and the goal state, and returns every entry word for word.", focus: ["log", "goal"] },
+  { from: 4284, to: 4380, step: "Who does what", text: "Agents write and pull their inboxes. The orchestrator steers the goal.", focus: ["orch", "agents", "inbox"] },
 ];
-
-// Which part of the stack is lit in the closing summary.
-export const SUMMARY = { start: 3998, savant: [4010, 4100], snap: [4104, 4190], code: [4194, 4280], agents: [4284, 4374], outro: 4385 } as const;
+export const OUTRO = 4385;
