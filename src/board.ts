@@ -6,6 +6,8 @@
 //                           If not, it stays open, and entries that may answer it are put in your inbox.
 //   close(agent, label)     you have your answer: stop sending entries for this question.
 //   inbox(agent)            the new entries that concern your work, and the answers to your open questions.
+//   goal                    what the group is working towards (src/goal.ts). A new goal reaches every inbox, and each
+//                           open criterion is checked against every new entry, like a standing question.
 //
 // Looking forward and looking back are done by different models. Forward: each new entry goes to Snap once (below).
 // Back: when an agent states its focus, Savant is asked once which entries already in the record concern that work,
@@ -18,6 +20,7 @@
 // An entry that Snap says answers a question is checked a second time (the ledger's gate) before it is sent, and
 // the question stays open: in our test the first entry Snap flagged was the right one for only 7 of 20 questions,
 // while a right entry was among the first five sent for 18 of 20. After five the question is paused.
+import { addEvidence, Goal, GOAL_KINDS, openCriteria } from "./goal.ts";
 import type { SavantLedger, Recalled } from "./ledger.ts";
 import { label, type Entry } from "./record.ts";
 import { gate, route, type SnapOptions } from "./snap.ts";
@@ -31,7 +34,9 @@ interface State {
   questions: { n: number; agent: string; text: string; sent: number; closed?: true }[];
   inbox: Record<string, Delivery[]>;
 }
-interface Delivery { n: number; why: "focus" | "answer" | "reply"; question?: number; probability: number }
+interface Delivery { n: number; why: "focus" | "answer" | "reply" | "goal"; question?: number; probability: number }
+interface OpenCriterion { goal: number; index: number; text: string; since: number }
+interface Evidence extends OpenCriterion { n: number; probability: number }
 const LEASE_MS = 90_000;
 /** Entries routed under one claim, so progress is saved as it is made. */
 const BATCH = 40;
@@ -47,14 +52,18 @@ export interface BoardOptions {
   answersAt?: number;
   /** A question is paused after this many possible answers were sent (default 5). */
   maxAnswers?: number;
+  /** A criterion of the goal keeps at most this many entries as possible evidence, the most probable ones (default 50). It is not paused: it collects until someone says it is met. */
+  maxEvidence?: number;
   snap?: SnapOptions;
   parallel?: number;
 }
-export interface InboxItem { label: string; entry: Entry; why: "concerns your work" | "may answer your question" | "replies to your entry"; question?: string; questionLabel?: string; probability: number }
+export interface InboxItem { label: string; entry: Entry; why: "concerns your work" | "may answer your question" | "replies to your entry" | "the group's goal"; question?: string; questionLabel?: string; probability: number }
 export interface Watch { answered: boolean; entries: Recalled[]; question?: string }
 
 export class Board {
-  constructor(readonly ledger: SavantLedger, private readonly options: BoardOptions = {}) {}
+  /** What the group is working towards. Its open criteria are checked against every new entry, like standing questions. */
+  readonly goal: Goal;
+  constructor(readonly ledger: SavantLedger, private readonly options: BoardOptions = {}) { this.goal = new Goal(ledger); }
   private get record() { return this.ledger.record; }
   private update<T>(fn: (s: State) => T): T {
     return this.record.locked(() => { const s = this.record.readSide<State>(FILE, structuredClone(EMPTY)); const out = fn(s); this.record.writeSide(FILE, s); return out; });
@@ -101,7 +110,7 @@ export class Board {
         if (s.claim && Date.now() - s.claim.at < LEASE_MS) return "busy" as const;
         const from = s.routedTo + 1, to = Math.min(size, s.routedTo + BATCH);
         s.claim = { to, at: Date.now() };
-        return { from, to, focus: { ...s.focus }, questions: s.questions.filter((q) => !q.closed && q.sent < (this.options.maxAnswers ?? 5)) };
+        return { from, to, focus: { ...s.focus }, questions: s.questions.filter((q) => !q.closed && q.sent < (this.options.maxAnswers ?? 5)), criteria: openCriteria(this.record) };
       });
       if (claim === "done") break;
       if (claim === "busy") { if (Date.now() > giveUp) break; await new Promise((r) => setTimeout(r, 200)); continue; }
@@ -115,6 +124,7 @@ export class Board {
           if (d.why === "answer") { const q = s.questions.find((x) => x.n === d.question); if (!q || q.closed || q.sent >= (this.options.maxAnswers ?? 5)) continue; q.sent++; }
           box.push(d);
         }
+        addEvidence(this.record, batch.evidence, this.options.maxEvidence);
         s.routedTo = claim.to;
         delete s.claim;
       });
@@ -123,10 +133,11 @@ export class Board {
     return { routed, decisions };
   }
 
-  private async routeBatch(claim: { from: number; to: number; focus: State["focus"]; questions: State["questions"] }): Promise<{ deliveries: { agent: string; d: Delivery }[]; decisions: number }> {
+  private async routeBatch(claim: { from: number; to: number; focus: State["focus"]; questions: State["questions"]; criteria: OpenCriterion[] }): Promise<{ deliveries: { agent: string; d: Delivery }[]; evidence: Evidence[]; decisions: number }> {
     const pending: Entry[] = [];
     for (let n = claim.from; n <= claim.to; n++) { const e = this.record.get(n); if (e) pending.push(e); }
     const deliveries: { agent: string; d: Delivery }[] = [];
+    const evidence: Evidence[] = [];
     let decisions = 0, next = 0;
     const concernsAt = this.options.concernsAt ?? 0.5, answersAt = this.options.answersAt ?? 0.5;
     await Promise.all(Array.from({ length: this.options.parallel ?? 8 }, async () => {
@@ -135,27 +146,41 @@ export class Board {
         // A reply always reaches the writer of the entry it replies to. No model decides that.
         const repliedTo = e.re ? this.record.get(e.re) : undefined;
         if (repliedTo && repliedTo.writer !== e.writer) deliveries.push({ agent: repliedTo.writer, d: { n: e.n, why: "reply", probability: 1 } });
-        // Nobody is told about their own entry; a focus or a question is not an answer to a question.
+        // A goal, and word that one of its criteria is met or open again, reaches everyone who has stated a focus. No model decides that either.
+        if (GOAL_KINDS.includes(e.kind)) {
+          for (const name of Object.keys(claim.focus)) if (name !== e.writer && name !== repliedTo?.writer) deliveries.push({ agent: name, d: { n: e.n, why: "goal", probability: 1 } });
+          continue;
+        }
+        // Nobody is told about their own entry; a focus or a question is not an answer to a question, and shows nothing about the goal.
         const readers = Object.entries(claim.focus).filter(([name]) => name !== e.writer && name !== repliedTo?.writer).map(([name, f]) => ({ name, workingOn: f.text }));
-        const standing = e.kind === "question" || e.kind === "focus" ? [] : claim.questions.filter((q) => q.agent !== e.writer && q.n < e.n);
+        const plain = e.kind !== "question" && e.kind !== "focus";
+        // Open criteria of the goal are asked like standing questions. Unlike those, the writer's own entry counts.
+        const standing: { text: string; question?: State["questions"][number]; criterion?: OpenCriterion }[] = !plain ? [] : [
+          ...claim.questions.filter((q) => q.agent !== e.writer && q.n < e.n).map((q) => ({ text: q.text, question: q })),
+          ...claim.criteria.filter((c) => c.since < e.n).map((c) => ({ text: c.text, criterion: c })),
+        ];
         // Snap takes 128 decisions in a request: a larger group is asked in several.
         const asks: { readers: typeof readers; standing: typeof standing }[] = [];
         for (let k = 0; k < readers.length; k += PER_REQUEST) asks.push({ readers: readers.slice(k, k + PER_REQUEST), standing: [] });
         for (let k = 0; k < standing.length; k += PER_REQUEST) asks.push({ readers: [], standing: standing.slice(k, k + PER_REQUEST) });
         if (asks.length === 2 && asks[0]!.readers.length + asks[1]!.standing.length <= PER_REQUEST) asks.splice(0, 2, { readers: asks[0]!.readers, standing: asks[1]!.standing });
         for (const ask of asks) {
-          const p = await route(e, ask.readers, ask.standing.map((q) => ({ id: String(q.n), question: q.text })), this.options.snap);
+          const p = await route(e, ask.readers, ask.standing.map((q, k) => ({ id: String(k), question: q.text, ...(q.criterion ? { criterion: true } : {}) })), this.options.snap);
           decisions += ask.readers.length + ask.standing.length;
           ask.readers.forEach((r, k) => { if (p.readers[k]! >= concernsAt) deliveries.push({ agent: r.name, d: { n: e.n, why: "focus", probability: p.readers[k]! } }); });
           // A second, stricter look at each entry the first pass says answers a question.
           const flagged = ask.standing.filter((_, k) => p.standing[k]! >= answersAt);
-          const second = await Promise.all(flagged.map((q) => gate(q.text, [e], this.options.snap).then((x) => x[0]!)));
+          const second = await Promise.all(flagged.map((q) => gate(q.criterion ? `Which entry shows that this holds: ${q.text}` : q.text, [e], this.options.snap).then((x) => x[0]!)));
           decisions += flagged.length;
-          flagged.forEach((q, k) => { if (second[k]! >= answersAt) deliveries.push({ agent: q.agent, d: { n: e.n, why: "answer", question: q.n, probability: second[k]! } }); });
+          flagged.forEach((q, k) => {
+            if (second[k]! < answersAt) return;
+            if (q.question) deliveries.push({ agent: q.question.agent, d: { n: e.n, why: "answer", question: q.question.n, probability: second[k]! } });
+            else if (q.criterion) evidence.push({ ...q.criterion, n: e.n, probability: second[k]! });
+          });
         }
       }
     }));
-    return { deliveries, decisions };
+    return { deliveries, evidence, decisions };
   }
 
   /** What is new for this agent. Routes anything not yet routed, then hands over and empties the agent's inbox. */
@@ -167,7 +192,7 @@ export class Board {
       const entry = this.record.get(d.n);
       if (!entry) return [];
       const q = d.question === undefined ? undefined : questions.find((x) => x.n === d.question)?.text;
-      return [{ label: label(d.n), entry, why: d.why === "answer" ? ("may answer your question" as const) : d.why === "reply" ? ("replies to your entry" as const) : ("concerns your work" as const), ...(q ? { question: q, questionLabel: label(d.question!) } : {}), probability: d.probability }];
+      return [{ label: label(d.n), entry, why: d.why === "answer" ? ("may answer your question" as const) : d.why === "reply" ? ("replies to your entry" as const) : d.why === "goal" ? ("the group's goal" as const) : ("concerns your work" as const), ...(q ? { question: q, questionLabel: label(d.question!) } : {}), probability: d.probability }];
     });
   }
 

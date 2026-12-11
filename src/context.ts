@@ -29,7 +29,7 @@ export interface Message { role: "system" | "user"; content: string }
 
 export const SYSTEM = "You are the memory of a group. You point to entries of its record by label. You answer only in the given structure.";
 
-export type ContextOptions = { describe?: string; sealChars?: number; maxEntryChars?: number; /** The current time, told to the model with the question (default: now). */ now?: Date };
+export type ContextOptions = { describe?: string; sealChars?: number; maxEntryChars?: number; /** The current time, told to the model with the question (default: now). */ now?: Date; /** The group's goal and its state, told to the model with the question of an ask. It goes in the last message, which is never read from the cache, so changing it costs nothing. */ goal?: string };
 const clock = (options: ContextOptions) => `It is now ${(options.now ?? new Date()).toISOString().slice(0, 16).replace("T", " ")} UTC.`;
 
 /** The record as messages, the same for recall and for ask. (Savant still keeps a cache per reasoning effort, and the two use different efforts.) */
@@ -55,7 +55,7 @@ export function messages(entries: readonly Entry[], question: string, options: C
 export function askMessages(entries: readonly Entry[], question: string, options: ContextOptions = {}): Message[] {
   return [
     ...recordMessages(entries, options),
-    { role: "user", content: `${clock(options)}\nQuestion: ${question}\n\nAnswer from the record only, as shortly as the question allows. When the answer is a list, give every item that applies and no other; when it is a count, count the entries, do not estimate. Name things as the record names them. Then give the labels of the entries your answer rests on, at most twelve, copied exactly, such as #00041. If the record does not hold enough to answer, say so in the answer and set \`enough\` to false.` },
+    { role: "user", content: `${clock(options)}\n${options.goal ? `${options.goal}\n(The goal and the state of its criteria are kept beside the record and are current.)\n\n` : ""}Question: ${question}\n\nAnswer from the record only, as shortly as the question allows. When the answer is a list, give every item that applies and no other; when it is a count, count the entries, do not estimate. Name things as the record names them. Then give the labels of the entries your answer rests on, at most twelve, copied exactly, such as #00041. If the record does not hold enough to answer, say so in the answer and set \`enough\` to false.` },
   ];
 }
 

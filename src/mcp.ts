@@ -61,18 +61,22 @@ server.registerTool("ledger_recall", {
 });
 
 server.registerTool("ledger_ask", {
-  description: "Ask the shared record a question that needs many entries read together: which agents did something, how many, what has happened on a task so far. A model reads the whole record and answers in its own words, with the entries it relied on. The answer is a reading, not a quote: check it against the entries when it matters. For finding one thing, use ledger_recall. It takes about 30 to 60 seconds.",
+  description: "Ask the shared record a question that needs many entries read together: which agents did something, how many, what has happened on a task so far, how far the group is from its goal. A model reads the whole record and answers in its own words, with the entries it relied on. The answer is a reading, not a quote: check it against the entries when it matters. For finding one thing, use ledger_recall. It takes about 30 to 60 seconds.",
   inputSchema: { question: z.string().describe("What you want to know about the record as a whole") },
 }, async ({ question }) => {
   const r = await ledger.ask(question);
-  const text = `${r.answer}\n\n(A model's reading of the record, not a quote from it.${r.enough ? "" : " The model says the record does not hold enough to answer."}${r.entriesNotRead ? ` ${r.entriesNotRead} older entries were not read.` : ""})${r.restsOn.length ? `\n\nIt rests on:\n${r.restsOn.map((e) => `${e.label} | ${e.entry.writer} | ${e.entry.kind}: ${e.entry.text.replace(/\s+/g, " ").slice(0, 200)}`).join("\n")}` : ""}`;
+  const text = `${r.answer}\n\n(A model's reading of the record, not a quote from it.${r.goal ? ` It was told the goal ${r.goal}.` : ""}${r.enough ? "" : " The model says the record does not hold enough to answer."}${r.entriesNotRead ? ` ${r.entriesNotRead} older entries were not read.` : ""})${r.restsOn.length ? `\n\nIt rests on:\n${r.restsOn.map((e) => `${e.label} | ${e.entry.writer} | ${e.entry.kind}: ${e.entry.text.replace(/\s+/g, " ").slice(0, 200)}`).join("\n")}` : ""}`;
   return { content: [{ type: "text", text }] };
 });
 
 server.registerTool("board_focus", {
   description: "Tell the group what you are working on, in a sentence or two. Do this when you start and when your work changes. Others can find it, and new entries that concern it are put in your inbox.",
   inputSchema: { agent: z.string().describe("Your name in the group"), working_on: z.string().describe("What you are working on now") },
-}, async ({ agent, working_on }) => show(`Noted as ${`#${String(board.focus(agent, working_on).n).padStart(5, "0")}`}.`));
+}, async ({ agent, working_on }) => {
+  const e = board.focus(agent, working_on);
+  const goal = board.goal.text({ evidence: true });
+  return show(`Noted as ${lab(e.n)}.${goal ? `\n\n${goal}` : ""}`);
+});
 
 server.registerTool("board_inbox", {
   description: "What is new for you: entries by others that concern your work, and entries that may answer a question you are waiting on. Reading empties it. Check it before starting something new.",
@@ -94,6 +98,40 @@ server.registerTool("board_close", {
   description: "Close a question you asked with board_watch, once you have your answer.",
   inputSchema: { agent: z.string().describe("Your name in the group"), question_label: z.string().describe("The label board_watch gave, such as #00041") },
 }, async ({ agent, question_label }) => show(board.close(agent, question_label) ? "Closed." : "No open question of yours has that label."));
+
+server.registerTool("goal_set", {
+  description: "State what the group is working towards, or change it. The goal is written to the shared record and everyone who has stated a focus is told. Give criteria that an entry in the record can show to hold, such as a passing test run or a confirmed cause: each new entry is checked against every open criterion. A criterion worded as before keeps its state.",
+  inputSchema: { writer: z.string().describe("Your name in the group"), statement: z.string().describe("The goal, in a sentence or two"), criteria: z.array(z.string()).optional().describe("The goal is reached when all of these hold"), constraints: z.array(z.string()).optional().describe("Limits the work has to stay within") },
+}, async ({ writer, statement, criteria, constraints }) => {
+  const g = board.goal.set(writer, { statement, ...(criteria ? { criteria } : {}), ...(constraints ? { constraints } : {}) });
+  kick();
+  return show(`Written as ${g.label}.\n\n${board.goal.text({ evidence: true })}`);
+});
+
+server.registerTool("goal_get", {
+  description: "What the group is working towards: the goal, its limits, and each criterion as open or met. For an open criterion it names the entries that may show it holds; these were picked by a model and are to be checked, read them with ledger_get.",
+  inputSchema: {},
+}, async () => {
+  await board.route({ waitMs: 0 }).catch(() => undefined);
+  const g = board.goal.get();
+  return show(g ? `${board.goal.text({ evidence: true })}${g.reached ? "\n\nEvery criterion is met." : ""}` : "No goal is set.");
+});
+
+server.registerTool("goal_met", {
+  description: "Say that a criterion of the goal is met, naming the one entry that shows it. Read that entry first. Your statement is written to the record as a reply to it, and everyone is told.",
+  inputSchema: { writer: z.string().describe("Your name in the group"), criterion: z.number().int().describe("The criterion's number, as goal_get lists it"), evidence: z.string().describe("The label of the entry that shows it, such as #00041"), note: z.string().optional().describe("Anything to add") },
+}, async ({ writer, criterion, evidence, note }) => {
+  try { const e = board.goal.met(writer, criterion, evidence, note); kick(); return show(`Written as ${lab(e.n)}.${board.goal.get()?.reached ? " Every criterion is met." : ""}`); }
+  catch (e) { return show(e instanceof Error ? e.message : String(e)); }
+});
+
+server.registerTool("goal_reopen", {
+  description: "Take back that a criterion of the goal is met, with the reason. It is checked against new entries again from now on.",
+  inputSchema: { writer: z.string().describe("Your name in the group"), criterion: z.number().int().describe("The criterion's number, as goal_get lists it"), reason: z.string().describe("Why it is open again") },
+}, async ({ writer, criterion, reason }) => {
+  try { const e = board.goal.reopen(writer, criterion, reason); kick(); return show(`Written as ${lab(e.n)}.`); }
+  catch (e) { return show(e instanceof Error ? e.message : String(e)); }
+});
 
 server.registerTool("ledger_stats", { description: "How many entries the shared record holds.", inputSchema: {} }, async () => ({ content: [{ type: "text", text: JSON.stringify(ledger.stats()) }] }));
 

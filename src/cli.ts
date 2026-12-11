@@ -9,6 +9,10 @@
 // savant-ledger watch <agent> <question...>        a question to be told about when someone answers it
 // savant-ledger close <agent> <label>              close a question you asked
 // savant-ledger board                              who works on what, open questions
+// savant-ledger goal                               what the group is working towards, each criterion open or met
+// savant-ledger goal set <writer> <statement...>   state or change the goal (--done <criterion>, --within <limit>; both may repeat)
+// savant-ledger goal met <writer> <number> <label> [note...]   say a criterion is met, naming the entry that shows it
+// savant-ledger goal reopen <writer> <number> <reason...>      take that back
 // savant-ledger stats                              how large the record is
 // savant-ledger measure                            plant known notes in a copy and report recall, time and cost
 // The record is kept in --dir (default ./ledgers/default). SUBQ_API_KEY is read from the environment or ./.env.
@@ -24,10 +28,14 @@ const at = args.indexOf("--dir");
 const dir = at >= 0 ? args.splice(at, 2)[1]! : "./ledgers/default";
 const reAt = args.indexOf("--re");
 const replyTo = reAt >= 0 ? args.splice(reAt, 2)[1] : undefined;
+const taken = (flag: string) => { const out: string[] = []; for (let i; (i = args.indexOf(flag)) >= 0; ) out.push(args.splice(i, 2)[1] ?? ""); return out; };
+const done = taken("--done"), within = taken("--within");
 const [command, ...rest] = args;
 const ledger = new SavantLedger({ dir, ...(process.env.SAVANT_LEDGER_DESCRIBE ? { describe: process.env.SAVANT_LEDGER_DESCRIBE } : {}), ...(Number(process.env.SAVANT_LEDGER_VOLUME_TOKENS) > 0 ? { volumeTokens: Number(process.env.SAVANT_LEDGER_VOLUME_TOKENS) } : {}) });
 const board = new Board(ledger);
 const shown = (e: { writer: string; kind: string; text: string }) => `${e.writer} | ${e.kind}\n${e.text}`;
+/** A goal command that cannot be carried out (no such criterion, no such entry) says why and writes nothing. */
+const said = (fn: () => string) => { try { console.log(fn()); } catch (e) { console.log(e instanceof Error ? e.message : String(e)); process.exitCode = 1; } };
 
 if (command === "append" && rest.length >= 3) {
   const e = ledger.append({ writer: rest[0]!, kind: rest[1]!, text: rest.slice(2).join(" "), ...(replyTo ? { replyTo } : {}) });
@@ -48,6 +56,7 @@ if (command === "append" && rest.length >= 3) {
   const r = await ledger.ask(rest.join(" "));
   console.log(`${r.answer}\n\nThis is Savant's reading of the record, not a quote from it.${r.enough ? "" : " Savant says the record does not hold enough to answer."}`);
   if (r.restsOn.length) console.log(`It rests on: ${r.restsOn.map((e) => e.label).join(", ")}`);
+  if (r.goal) console.log(`Savant was told the goal ${r.goal}.`);
   if (r.entriesNotRead) console.log(`${r.entriesNotRead} entries in closed volumes were not read.`);
   console.log(`${r.savant.seconds.toFixed(1)} s; Savant read ${r.savant.inputTokens} tokens, ${r.savant.cachedTokens} from cache`);
 } else if (command === "focus" && rest.length >= 2) {
@@ -60,6 +69,16 @@ if (command === "append" && rest.length >= 3) {
   console.log(w.answered ? `Already in the record:\n\n${w.entries.map((e) => `${e.label} | ${shown(e.entry)}`).join("\n\n")}` : `Not in the record yet. Open as ${w.question}; possible answers will arrive in your inbox.`);
 } else if (command === "close" && rest.length === 2) {
   console.log(board.close(rest[0]!, rest[1]!) ? "Closed." : "No open question of yours has that label.");
+} else if (command === "goal" && rest.length === 0) {
+  await board.route({ waitMs: 0 }).catch(() => undefined); // without a key the goal is still shown, with the evidence found so far
+  const g = board.goal.get();
+  console.log(g ? `${board.goal.text({ evidence: true })}${g.reached ? "\n\nEvery criterion is met." : ""}` : "No goal is set.");
+} else if (command === "goal" && rest[0] === "set" && rest.length >= 3) {
+  said(() => `${board.goal.set(rest[1]!, { statement: rest.slice(2).join(" "), criteria: done, constraints: within }).label}\n${board.goal.text()}`);
+} else if (command === "goal" && rest[0] === "met" && rest.length >= 4) {
+  said(() => `#${String(board.goal.met(rest[1]!, Number(rest[2]), rest[3]!, rest.slice(4).join(" ")).n).padStart(5, "0")}${board.goal.get()?.reached ? "\nEvery criterion is met." : ""}`);
+} else if (command === "goal" && rest[0] === "reopen" && rest.length >= 4) {
+  said(() => `#${String(board.goal.reopen(rest[1]!, Number(rest[2]), rest.slice(3).join(" ")).n).padStart(5, "0")}`);
 } else if (command === "board") {
   console.log(JSON.stringify(board.status(), null, 2));
 } else if (command === "stats") {
@@ -69,6 +88,6 @@ if (command === "append" && rest.length >= 3) {
   const { rows: _rows, ...summary } = m;
   console.log(JSON.stringify(summary, null, 2));
 } else {
-  console.log("savant-ledger append <writer> <kind> <text...> [--re <label>] | show <label> | thread <label> | recall <question...> | ask <question...> | focus <agent> <text...> | inbox <agent> | watch <agent> <question...> | close <agent> <label> | board | stats | measure   [--dir <folder>]");
+  console.log("savant-ledger append <writer> <kind> <text...> [--re <label>] | show <label> | thread <label> | recall <question...> | ask <question...> | focus <agent> <text...> | inbox <agent> | watch <agent> <question...> | close <agent> <label> | board | goal | goal set <writer> <statement...> [--done <criterion>]... [--within <limit>]... | goal met <writer> <number> <label> [note...] | goal reopen <writer> <number> <reason...> | stats | measure   [--dir <folder>]");
   process.exitCode = command ? 1 : 0;
 }

@@ -76,6 +76,31 @@ await board.watch("ben", "Has anyone found out why refunds are counted twice?");
 for (const item of await board.inbox("ana")) console.log(item.label, item.why, item.entry.text);
 ```
 
+## The goal: what the group is working towards
+
+A long task needs one thing that every agent can read at any time and that does not sink into the record: the goal, and how to tell that it is reached.
+
+| Call | What it does |
+|---|---|
+| `board.goal.set(writer, { statement, criteria, constraints })` | State the goal, or change it. It is an entry of the record; a change replies to the goal before, so the record shows what the goal was at any time. |
+| `board.goal.get()` | The goal, each criterion open or met, and the entries that may show an open criterion holds. |
+| `board.goal.met(writer, criterion, evidence)` | Say a criterion is met, naming the entry that shows it. It is written as a reply to that entry. |
+| `board.goal.reopen(writer, criterion, reason)` | Take that back. |
+
+- **Code knows which goal is current.** That, and the state of each criterion, is kept in `goal.json` beside the volumes. No model decides what the goal is or that it is reached.
+- **`ask` is told the goal with the question.** It goes in the last message of the request, which is never read from the cache: a changed goal costs nothing, and the goal is still seen after the volume holding its entry has closed. It is not put in the first message, where a change would make Savant read the whole record anew. `recall` is not told the goal.
+- **Each open criterion is a standing question.** Snap checks every new entry against it in the same request that routes the entry, and an entry that passes both checks is kept as possible evidence. Snap also flags entries that are close (see the board's test above), so evidence only proposes. A criterion is not paused after five entries as a watched question is; it keeps the 50 most probable.
+- **A criterion is met when someone writes so.** The statement names one entry, has a writer and a label, and reaches every agent's inbox, as does a new goal.
+
+```ts
+board.goal.set("lead", { statement: "Ship the date parser fix", criteria: ["The date tests pass on main", "The fix is deployed"], constraints: ["No change to the public API"] });
+// ... agents work and append entries ...
+for (const c of board.goal.get()!.criteria) console.log(c.number, c.text, c.met ? `met, ${c.met.label}` : c.evidence.map((e) => e.label));
+board.goal.met("ana", 1, "#00412");
+```
+
+The goal is covered by tests with stand-ins for both models. It has not been run against Savant and Snap: how well Snap tells an entry that shows a criterion holds from one that only comes close, and whether the goal text changes what `ask` gets right, are not measured.
+
 ## Why
 
 Agents working together repeat each other's work and contradict each other, because each sees only its own history. The usual fixes lose information: an orchestrator passes on short messages, and a memory system extracts facts and so decides at write time what later questions will not need. The ledger keeps the raw record and makes it askable. A question nobody anticipated can still be answered, and every answer has an address: a label, a writer, the exact text.
@@ -116,6 +141,8 @@ From the command line:
 npm run cli -- append agent-03 result "pytest: 2 failed, test_dates.py::test_leap_year"
 npm run cli -- recall "Did anyone run the date tests, and what failed?"
 npm run cli -- ask "Which agents have run the date tests so far?"
+npm run cli -- goal set lead "Ship the date parser fix" --done "The date tests pass on main" --done "The fix is deployed"
+npm run cli -- goal         # the goal, each criterion open or met
 npm run cli -- measure      # plant known notes in a copy of your record and report recall, time and cost
 ```
 
@@ -137,7 +164,7 @@ SAVANT_LEDGER_DIR=./ledgers/team node dist/mcp.js --http 8377
 
 The shared server listens on this machine only and has no sign-in; do not expose it to a network. Agents that each start their own copy over stdio can also write to one folder safely: an append locks the record, reads what others wrote, and only then numbers the entry (five processes writing 300 entries at once got the numbers 1 to 300; before this, 126 different numbers).
 
-It gives the agent nine tools: `ledger_append` (with `reply_to`), `ledger_get`, `ledger_recall`, `ledger_ask`, `ledger_stats`, and for the board `board_focus`, `board_inbox`, `board_watch` and `board_close`.
+It gives the agent thirteen tools: `ledger_append` (with `reply_to`), `ledger_get`, `ledger_recall`, `ledger_ask`, `ledger_stats`, for the board `board_focus`, `board_inbox`, `board_watch` and `board_close`, and for the goal `goal_set`, `goal_get`, `goal_met` and `goal_reopen`. `board_focus` answers with the current goal, so an agent that joins late starts from it.
 
 A group of agents replayed from public traces, with questions asked while the record grows:
 
@@ -180,6 +207,7 @@ We would rather you know this before you build on it.
 - **It does not discover connections.** Neither call answers "what contradicts what?" across a large record.
 - **It is not instant.** A recall takes about 10 to 30 seconds.
 - **The board's routing was tested on agents with clearly separate tasks.** Whether it routes as well when work overlaps, and whether agents with an inbox finish more or repeat less, is not measured yet.
+- **The goal is not measured.** Its rules are tested in code; its use by live models is not (see the section on the goal). The group is not stopped or steered by it: it is told, and it is asked.
 - **The gate is a filter, not a proof.** It lets through entries that are close but wrong.
 - **The cache expires** after some minutes without a request. The next recall then reads the whole record at the full input price and takes about half a minute at 300K tokens. `ledger.warm()` reads it once.
 - **Many agents asking a large record at once will queue.** At 400K tokens, about four requests fit at once and eleven in a minute; at 1M, two at once and four in a minute. Set `volumeTokens` lower for a busy group.
@@ -195,6 +223,7 @@ We would rather you know this before you build on it.
 | `src/scheduler.ts` | Savant's limits, as measured |
 | `src/ledger.ts` | `append`, `recall`, `ask`, `warm`, `stats` |
 | `src/board.ts` | `focus`, `inbox`, `watch`, `close`: routing new entries to the agents they concern |
+| `src/goal.ts` | `set`, `get`, `met`, `reopen`: the goal, its criteria and the evidence for them |
 | `src/measure.ts` | Plant known notes and report recall, time and cost |
 | `src/mcp.ts`, `src/cli.ts` | The MCP server (stdio, or one shared server over HTTP) and the command line |
 | `examples/replay-swarm.ts` | A group of agents replayed from public traces |

@@ -63,18 +63,23 @@ export async function scan(questions: readonly string[], entries: readonly Entry
 }
 
 export interface Reader { name: string; workingOn: string }
-export interface Standing { id: string; question: string }
+export interface Standing { id: string; question: string; /** The text is a criterion of the group's goal, not a question someone asked: does the entry show that it holds? */ criterion?: boolean }
 
 /**
  * One new entry, many decisions in one request: for each reader, would they want to know about it; for each open
- * question, does it answer it. Up to 128 decisions per entry.
+ * question, does it answer it; for each open criterion of the goal, does it show that the criterion holds. Up to
+ * 128 decisions per entry.
  */
 export async function route(entry: Entry, readers: readonly Reader[], standing: readonly Standing[], options: SnapOptions = {}): Promise<{ readers: number[]; standing: number[] }> {
   if (readers.length + standing.length === 0) return { readers: [], standing: [] };
   if (readers.length + standing.length > 128) throw new SnapError("Snap takes at most 128 decisions in one request.");
   const questions: Record<string, unknown> = {};
   readers.forEach((r, i) => { questions[`r${i}`] = { type: "noul", instructions: `${r.name} is working on this: ${r.workingOn}\nWould ${r.name} want to be told about this entry?`, criteria: { true: "The entry is about the same problem, code or files, reports something this work depends on, or repeats or contradicts it", false: "The entry is about other work" } }; });
-  standing.forEach((q, i) => { questions[`s${i}`] = { type: "noul", instructions: `Someone is waiting for an answer to this: ${q.question}\nDoes this entry answer it?`, criteria: { true: "The entry shows what the question asks about", false: "The entry does not answer the question" } }; });
+  standing.forEach((q, i) => {
+    questions[`s${i}`] = q.criterion
+      ? { type: "noul", instructions: `The group's goal is reached when this, among other things, holds: ${q.question}\nDoes this entry show that it holds?`, criteria: { true: "The entry reports a result, a check or a state that shows it holds", false: "The entry is about something else, only plans or attempts it, or shows that it does not hold yet" } }
+      : { type: "noul", instructions: `Someone is waiting for an answer to this: ${q.question}\nDoes this entry answer it?`, criteria: { true: "The entry shows what the question asks about", false: "The entry does not answer the question" } };
+  });
   const answers = await decide(`A new entry of a group's shared record:\n\n${render(entry, 4000)}`, questions, options);
   return { readers: readers.map((_, i) => Number(answers[`r${i}`]?.noul ?? 0)), standing: standing.map((_, i) => Number(answers[`s${i}`]?.noul ?? 0)) };
 }

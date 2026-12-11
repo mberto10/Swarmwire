@@ -6,6 +6,7 @@
 //     3. Snap gives each named entry the probability that it answers the question; entries under the bar are dropped.
 //     4. Code returns the entries that are left, as they were written. No model writes any part of the answer.
 import { askMessages, CHARS_PER_TOKEN, estimateTokens, messages } from "./context.ts";
+import { goalText, readGoal } from "./goal.ts";
 import { label, LedgerRecord, parseLabel, render, type Entry, type NewEntry } from "./record.ts";
 import { point, read, type SavantOptions } from "./savant.ts";
 import { Scheduler, type Limits } from "./scheduler.ts";
@@ -26,6 +27,8 @@ export interface LedgerOptions {
   gateAt?: number | false;
   /** Search closed volumes with Snap (default true). */
   scanOlder?: boolean;
+  /** Tell Savant the group's goal, if one is set, with the question of an ask (default true). A recall is never told it. */
+  goalInAsk?: boolean;
   sealChars?: number;
   maxEntryChars?: number;
   savant?: SavantOptions;
@@ -68,6 +71,8 @@ export interface Reading {
   dropped: string[];
   /** Entries in closed volumes, which Savant did not read for this answer. */
   entriesNotRead: number;
+  /** The label of the goal entry Savant was told with the question; absent when no goal is set. */
+  goal?: string;
   savant: { inputTokens: number; cachedTokens: number; seconds: number };
 }
 
@@ -158,7 +163,8 @@ export class SavantLedger {
     const current = this.record.current;
     const notRead = this.record.size - current.length;
     if (!current.length) return { question, answer: "The record is empty.", enough: false, restsOn: [], dropped: [], entriesNotRead: notRead, savant: { inputTokens: 0, cachedTokens: 0, seconds: 0 } };
-    const msgs = askMessages(current, question, this.options);
+    const goal = this.options.goalInAsk === false ? null : this.record.locked(() => readGoal(this.record));
+    const msgs = askMessages(current, question, { ...this.options, ...(goal ? { goal: goalText(goal) } : {}) });
     const r = await this.scheduler.run(estimateTokens(msgs), () => read(msgs, this.options.savant));
     const restsOn: Reading["restsOn"] = [];
     const dropped = [...r.unreadable];
@@ -166,7 +172,7 @@ export class SavantLedger {
       const entry = current[n - current[0]!.n];
       if (entry && entry.n === n) restsOn.push({ label: label(n), entry }); else dropped.push(label(n));
     }
-    return { question, answer: r.answer, enough: r.enough, restsOn, dropped, entriesNotRead: notRead, savant: { inputTokens: r.inputTokens, cachedTokens: r.cachedTokens, seconds: r.seconds } };
+    return { question, answer: r.answer, enough: r.enough, restsOn, dropped, entriesNotRead: notRead, ...(goal ? { goal: label(goal.n) } : {}), savant: { inputTokens: r.inputTokens, cachedTokens: r.cachedTokens, seconds: r.seconds } };
   }
 
   /**
