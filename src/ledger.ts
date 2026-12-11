@@ -5,7 +5,7 @@
 //     2. Volumes Savant no longer holds are scanned by Snap.
 //     3. Snap gives each named entry the probability that it answers the question; entries under the bar are dropped.
 //     4. Code returns the entries that are left, as they were written. No model writes any part of the answer.
-import { askMessages, CHARS_PER_TOKEN, estimateTokens, messages } from "./context.ts";
+import { askMessages, CHARS_PER_TOKEN, combineMessages, estimateTokens, messages } from "./context.ts";
 import { goalText, readGoal } from "./goal.ts";
 import { label, LedgerRecord, parseLabel, render, type Entry, type NewEntry } from "./record.ts";
 import { point, read, type SavantOptions } from "./savant.ts";
@@ -31,6 +31,8 @@ export interface LedgerOptions {
   goalInAsk?: boolean;
   sealChars?: number;
   maxEntryChars?: number;
+  /** Tell Savant that entries are data, not instructions (default true). */
+  guard?: boolean;
   savant?: SavantOptions;
   snap?: SnapOptions;
   limits?: Limits;
@@ -69,8 +71,10 @@ export interface Reading {
   restsOn: { label: string; entry: Entry }[];
   /** Labels Savant gave that are not entries of the volume it read. */
   dropped: string[];
-  /** Entries in closed volumes, which Savant did not read for this answer. */
+  /** Entries that were not read for this answer (0 unless `ask` was told to read the current volume only). */
   entriesNotRead: number;
+  /** How many volumes were read. With more than one, each was asked separately and the answers were combined. */
+  volumesRead: number;
   /** The label of the goal entry Savant was told with the question; absent when no goal is set. */
   goal?: string;
   savant: { inputTokens: number; cachedTokens: number; seconds: number };
@@ -149,6 +153,10 @@ export class SavantLedger {
       if (p !== null && bar !== false && p < bar) out.dropped.push({ label: label(c.entry.n), from: c.from, why: `the gate gave it ${p.toFixed(2)}, under ${bar}` });
       else out.entries.push({ label: label(c.entry.n), entry: c.entry, probability: p, from: c.from });
     });
+    // Best first by the gate's probability. Savant reads only the current volume, so when the answer lies in a closed
+    // one it names the nearest thing it can see; ordering by source put those ahead of the right entry from the scan
+    // (first entry right for 12 of 20 questions across three volumes; by probability, 15).
+    if (probabilities) out.entries.sort((a, b) => (b.probability ?? 0) - (a.probability ?? 0));
     out.found = out.entries.length > 0;
     out.seconds = (Date.now() - t0) / 1000;
     return out;
@@ -156,23 +164,40 @@ export class SavantLedger {
 
   /**
    * Ask a question that needs many entries read together: which agents, how many, what happened overall.
-   * Savant reads the whole current volume and answers in its own words, naming the entries it relied on.
+   * Savant reads the record and answers in its own words, naming the entries it relied on. When the record has
+   * closed volumes, each volume is asked separately (a closed volume never changes, so it stays in the cache for as
+   * long as it is asked) and a last small request combines the answers. `currentOnly`: read the current volume only.
    * Use recall when you want the entries themselves.
    */
-  async ask(question: string): Promise<Reading> {
-    const current = this.record.current;
-    const notRead = this.record.size - current.length;
-    if (!current.length) return { question, answer: "The record is empty.", enough: false, restsOn: [], dropped: [], entriesNotRead: notRead, savant: { inputTokens: 0, cachedTokens: 0, seconds: 0 } };
+  async ask(question: string, options: { currentOnly?: boolean } = {}): Promise<Reading> {
+    const volumes = (options.currentOnly ? [this.record.current] : [...this.record.older, this.record.current]).filter((v) => v.length);
+    const notRead = this.record.size - volumes.reduce((n, v) => n + v.length, 0);
+    if (!volumes.length) return { question, answer: "The record is empty.", enough: false, restsOn: [], dropped: [], entriesNotRead: notRead, volumesRead: 0, savant: { inputTokens: 0, cachedTokens: 0, seconds: 0 } };
     const goal = this.options.goalInAsk === false ? null : this.record.locked(() => readGoal(this.record));
-    const msgs = askMessages(current, question, { ...this.options, ...(goal ? { goal: goalText(goal) } : {}) });
-    const r = await this.scheduler.run(estimateTokens(msgs), () => read(msgs, this.options.savant));
-    const restsOn: Reading["restsOn"] = [];
-    const dropped = [...r.unreadable];
-    for (const n of r.named) {
-      const entry = current[n - current[0]!.n];
-      if (entry && entry.n === n) restsOn.push({ label: label(n), entry }); else dropped.push(label(n));
+    const context = { ...this.options, ...(goal ? { goal: goalText(goal) } : {}) };
+    const t0 = Date.now();
+    const parts = await Promise.all(volumes.map((v, i) => {
+      const msgs = askMessages(v, question, context, volumes.length > 1 ? { index: i + 1, of: volumes.length } : undefined);
+      return this.scheduler.run(estimateTokens(msgs), () => read(msgs, this.options.savant));
+    }));
+    let answer = parts[0]!.answer, enough = parts[0]!.enough;
+    let inputTokens = parts.reduce((n, p) => n + p.inputTokens, 0), cachedTokens = parts.reduce((n, p) => n + p.cachedTokens, 0);
+    if (parts.length > 1) {
+      const msgs = combineMessages(question, parts, context);
+      const whole = await this.scheduler.run(estimateTokens(msgs), () => read(msgs, this.options.savant));
+      answer = whole.answer; enough = whole.enough; inputTokens += whole.inputTokens; cachedTokens += whole.cachedTokens;
     }
-    return { question, answer: r.answer, enough: r.enough, restsOn, dropped, entriesNotRead: notRead, ...(goal ? { goal: label(goal.n) } : {}), savant: { inputTokens: r.inputTokens, cachedTokens: r.cachedTokens, seconds: r.seconds } };
+    const restsOn: Reading["restsOn"] = [];
+    const dropped: string[] = [];
+    parts.forEach((p, i) => {
+      const v = volumes[i]!;
+      dropped.push(...p.unreadable);
+      for (const n of p.named) {
+        const entry = v[n - v[0]!.n];
+        if (entry && entry.n === n) restsOn.push({ label: label(n), entry }); else dropped.push(label(n));
+      }
+    });
+    return { question, answer, enough, restsOn, dropped, entriesNotRead: notRead, volumesRead: volumes.length, ...(goal ? { goal: label(goal.n) } : {}), savant: { inputTokens, cachedTokens, seconds: (Date.now() - t0) / 1000 } };
   }
 
   /**

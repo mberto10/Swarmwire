@@ -1,0 +1,25 @@
+{"entries":4030,"volumes":3,"currentEntries":1567,"currentTokens":233434,"volumeTokens":400000} volume sizes: 1325, 1138, 1567
+q01: #01165(scan), #00555(scan), #02507(savant), #01413(scan) in 158 s
+q04: #01271(scan), #00847(scan), #02559(savant), #02477(savant), #02553(savant) in 46 s
+q02: #01041(scan), #01205(scan), #02721(savant), #02405(scan) in 229 s
+q05: #03077(savant), #01353(scan), #02837(savant), #03157(savant), #02447(scan), #01773(scan) in 29 s
+q03: #02563(savant), #01593(scan), #02495(savant), #00887(scan), #02525(savant) in 234 s
+q06: none in 41 s
+q07: none in 44 s
+q08: #01236(scan), #02162(scan), #02499(savant) in 48 s
+q09: #01693(scan), #01091(scan), #02239(scan), #02859(savant) in 44 s
+q11: #00832(scan), #01406(scan) in 36 s
+q10: #01086(scan), #01250(scan), #02580(savant), #02768(savant), #02336(scan), #02468(savant) in 41 s
+q12: none in 68 s
+q13: #02845(savant), #02531(savant), #02697(savant), #02319(scan), #01725(scan), #01375(scan) in 77 s
+q14: #00602(scan), #00880(scan) in 176 s
+q15: #01056(scan), #01374(scan), #02154(scan) in 129 s
+q16: #01288(scan), #02092(scan), #02634(savant), #01718(scan) in 126 s
+q17: none in 125 s
+q18: #01243(scan), #01805(scan), #02281(scan), #02541(savant), #02795(savant), #02675(savant) in 112 s
+q19: #00102(scan) in 115 s
+n01: none in 91 s
+n02: none in 83 s
+q20: #00268(scan), #02620(savant), #02550(savant), #01554(scan), #02126(scan) in 104 s
+n03: none in 83 s
+n04: none in 136 s

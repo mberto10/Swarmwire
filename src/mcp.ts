@@ -65,7 +65,7 @@ server.registerTool("ledger_ask", {
   inputSchema: { question: z.string().describe("What you want to know about the record as a whole") },
 }, async ({ question }) => {
   const r = await ledger.ask(question);
-  const text = `${r.answer}\n\n(A model's reading of the record, not a quote from it.${r.goal ? ` It was told the goal ${r.goal}.` : ""}${r.enough ? "" : " The model says the record does not hold enough to answer."}${r.entriesNotRead ? ` ${r.entriesNotRead} older entries were not read.` : ""})${r.restsOn.length ? `\n\nIt rests on:\n${r.restsOn.map((e) => `${e.label} | ${e.entry.writer} | ${e.entry.kind}: ${e.entry.text.replace(/\s+/g, " ").slice(0, 200)}`).join("\n")}` : ""}`;
+  const text = `${r.answer}\n\n(A model's reading of the record, not a quote from it.${r.goal ? ` It was told the goal ${r.goal}.` : ""}${r.enough ? "" : " The model says the record does not hold enough to answer."}${r.volumesRead > 1 ? ` The record was read as ${r.volumesRead} volumes and the answers combined, which is less reliable than one volume: check lists and counts.` : ""}${r.entriesNotRead ? ` ${r.entriesNotRead} older entries were not read.` : ""})${r.restsOn.length ? `\n\nIt rests on:\n${r.restsOn.map((e) => `${e.label} | ${e.entry.writer} | ${e.entry.kind}: ${e.entry.text.replace(/\s+/g, " ").slice(0, 200)}`).join("\n")}` : ""}`;
   return { content: [{ type: "text", text }] };
 });
 

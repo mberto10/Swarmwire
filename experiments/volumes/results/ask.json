@@ -1,0 +1,100 @@
+{
+  "m01": {
+    "answer": "8",
+    "volumesRead": 3,
+    "seconds": 208.554,
+    "inputTokens": 2116010,
+    "cachedTokens": 0
+  },
+  "m02": {
+    "answer": "4",
+    "volumesRead": 3,
+    "seconds": 57.6,
+    "inputTokens": 2116072,
+    "cachedTokens": 2114944
+  },
+  "m03": {
+    "answer": "19",
+    "volumesRead": 3,
+    "seconds": 85.328,
+    "inputTokens": 2116251,
+    "cachedTokens": 2097024
+  },
+  "m04": {
+    "answer": "A01, A02, A03, A05, A06, A07",
+    "volumesRead": 3,
+    "seconds": 43.018,
+    "inputTokens": 2116056,
+    "cachedTokens": 2114944
+  },
+  "m05": {
+    "answer": "A25, A26, A28, A31",
+    "volumesRead": 3,
+    "seconds": 143.29,
+    "inputTokens": 2116064,
+    "cachedTokens": 2114944
+  },
+  "m06": {
+    "answer": "A04, A05, A06, A08, A10, A15, A16, A18, A19, A22, A25, A26, A28, A31, A44, A49, A54, A55, A61, A62, A63, A64, A65, A66, A67, A68, A69, A70, A71, A72, A73, A75, A77, A78, A86, A90, A91, A92, A93, A94, A95, A96, A98, A99, A100, A101, A102, A104, A107, A108, A111",
+    "volumesRead": 3,
+    "seconds": 301.066,
+    "inputTokens": 2116161,
+    "cachedTokens": 2114944
+  },
+  "m07": {
+    "answer": "A01, A02, A03, A04, A07",
+    "volumesRead": 3,
+    "seconds": 229.148,
+    "inputTokens": 2116048,
+    "cachedTokens": 2114944
+  },
+  "m08": {
+    "answer": "aws-cloudformation__cloudformation-cli-python-plugin-236, benjamincorcoran__sasdocs-41, robotpy__robotpy-cppheaderparser-28, pior__pyramid_useragent-3, joke2k__faker-828, reata__sqllineage-17, iterative__dvc-9212",
+    "volumesRead": 3,
+    "seconds": 362.253,
+    "inputTokens": 2116011,
+    "cachedTokens": 17920
+  },
+  "m09": {
+    "answer": "A01, A16, A32, A40, A74, A76, A89, A90, A93",
+    "volumesRead": 3,
+    "seconds": 106.493,
+    "inputTokens": 2116021,
+    "cachedTokens": 2097024
+  },
+  "m10": {
+    "answer": "A41, A42, A43, A44, A45, A46, A47, A48",
+    "volumesRead": 3,
+    "seconds": 63.817,
+    "inputTokens": 2116078,
+    "cachedTokens": 2114944
+  },
+  "m11": {
+    "answer": "A20, A19, A60",
+    "volumesRead": 3,
+    "seconds": 513.297,
+    "inputTokens": 2115998,
+    "cachedTokens": 2114944
+  },
+  "m12": {
+    "answer": "37",
+    "volumesRead": 3,
+    "seconds": 645.582,
+    "inputTokens": 2116181,
+    "cachedTokens": 0
+  },
+  "m13": {
+    "answer": "A11, A12, A40, A13",
+    "volumesRead": 3,
+    "seconds": 515.925,
+    "inputTokens": 2115971,
+    "cachedTokens": 17920
+  },
+  "m14": {
+    "answer": "AnalogJ__lexicon-336, aws-cloudformation__cloudformation-cli-python-plugin-236, benjamincorcoran__sasdocs-41, iterative__dvc-7205, peterbe__premailer-218, pior__pyramid_useragent-3, facelessuser__pymdown-extensions-2039, joke2k__faker-828, tempoCollaboration__OQuPy-74, aio-libs__aioftp-97, alexander-akhmetov__python-telegram-168, google__docker-explorer-64, hynek__argon2-cffi-174, hynek__structlog-221, wireservice__csvkit-800, andialbrecht__sqlparse-445, iterative__dvc-9212",
+    "volumesRead": 3,
+    "seconds": 365.215,
+    "inputTokens": 2116238,
+    "cachedTokens": 17920
+  }
+}

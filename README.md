@@ -260,6 +260,8 @@ node --import tsx examples/replay-swarm.ts --agents 16 --ask
 - **Keep the cache warm.** Savant drops its cache after some minutes without a request. `ledger.warm()` reads the record once, so the next question is answered from cache.
 - **Size the volume to the group.** A volume closes at 1M tokens by default. At 400K, a recall takes about 12 s and eleven requests fit in a minute; set `volumeTokens` lower for a busy group.
 - **Closed volumes stay searchable.** Snap scans them on every recall, and the goal travels with every `ask`.
+- **Past one volume, recall holds and `ask` weakens.** With the record in three volumes, the first entry returned was right for 16 of 20 questions. `ask` over three volumes was exactly right on 8 of 14, and says in its answer when it read more than one.
+- **Entries are data, not instructions.** Four planted instructions did not steer Savant. One steered Snap (47 of 47 inboxes) until its guard was added; with it, none.
 
 ## Layout
 

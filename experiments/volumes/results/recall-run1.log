@@ -1,0 +1,35 @@
+{"entries":4030,"volumes":3,"currentEntries":1567,"currentTokens":233434,"volumeTokens":400000} volume sizes: 1325, 1138, 1567
+q01: #02507(savant), #02679(savant), #02739(savant), #01165(scan), #00555(scan), #01413(scan) in 16 s
+q03: #02495(savant), #02525(savant), #02563(savant), #01593(scan), #00887(scan), #01057(scan) in 27 s
+q04: #02477(savant), #02553(savant), #02625(savant), #00847(scan), #01271(scan) in 16 s
+q05: #02837(savant), #02447(scan), #01773(scan), #01353(scan) in 17 s
+q02: #02721(savant), #01205(scan), #02405(scan), #01041(scan) in 48 s
+q08: #02499(savant), #02575(savant), #01236(scan), #02162(scan) in 53 s
+q09: #02859(savant), #01693(scan), #01091(scan), #02239(scan) in 9 s
+q07: #02496(savant), #02534(savant), #02572(savant) in 70 s
+q10: #02468(savant), #02580(savant), #02678(savant), #02336(scan), #01250(scan), #01086(scan) in 12 s
+q12: none in 7 s
+q13: #02531(savant), #02697(savant), #02845(savant), #01375(scan), #02319(scan), #01725(scan) in 17 s
+q14: #00602(scan), #00880(scan) in 10 s
+q06: none in 130 s
+q15: #02154(scan), #01056(scan), #01374(scan) in 20 s
+q17: #02502(savant) in 15 s
+q16: #02634(savant), #02814(savant), #02092(scan), #01718(scan), #01288(scan) in 38 s
+q18: #02675(savant), #02905(savant), #02541(savant), #01243(scan), #01805(scan), #02281(scan) in 14 s
+q20: #02620(savant), #02550(savant), #02126(scan), #01554(scan), #00268(scan) in 11 s
+n01: none in 5 s
+n02: none in 7 s
+q19: #00102(scan) in 35 s
+n04: none in 10 s
+n03: none in 19 s
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+DOMException [TimeoutError]: The operation was aborted due to timeout
+    at new DOMException (node:internal/per_context/domexception:79:18)
+    at Timeout._onTimeout (node:internal/abort_controller:212:9)
+    at listOnTimeout (node:internal/timers:685:17)
+    at process.processTimers (node:internal/timers:618:7)
+
+Node.js v26.13.1

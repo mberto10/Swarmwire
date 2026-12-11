@@ -26,8 +26,10 @@ interface Raw { out: any; inputTokens: number; cachedTokens: number; outputToken
 async function structured(msgs: readonly Message[], name: string, schema: unknown, effort: "low" | "high" | "max", options: SavantOptions): Promise<Raw> {
   for (let attempt = 0; ; attempt++) {
     try { return await once(msgs, name, schema, effort, options); }
-    catch (e) {
-      const again = e instanceof SavantError && (e.status === 429 || e.status >= 500 || e.status === -1);
+    catch (thrown) {
+      // A request that timed out or lost its connection is tried again like an empty answer.
+      const e = thrown instanceof SavantError ? thrown : new SavantError(`Savant could not be reached: ${thrown instanceof Error ? thrown.message : String(thrown)}`, -1);
+      const again = e.status === 429 || e.status >= 500 || e.status === -1;
       if (!again || attempt >= 2) throw e;
       await new Promise((r) => setTimeout(r, e.status === 429 ? 20_000 : 3000));
     }

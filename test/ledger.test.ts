@@ -158,6 +158,7 @@ test("ask returns Savant's own answer, marked as a reading, with the entries it 
   assert.deepEqual(r.restsOn.map((e) => [e.label, e.entry.writer]), [["#00001", "A1"], ["#00003", "A2"]]);
   assert.deepEqual(r.dropped.sort(), ["#00042", "all of them"]);
   assert.equal(r.entriesNotRead, 0);
+  assert.equal(r.volumesRead, 1);
   const call = calls.find((c) => c.url.endsWith("/chat/completions"))!;
   assert.equal(call.body.reasoning_effort, "high");
   assert.equal(calls.filter((c) => c.url.endsWith("/systemone")).length, 0, "the gate is for recalled entries, not for a reading");
@@ -334,4 +335,46 @@ test("routing that a process left unfinished is done again by another, and nothi
   const now = JSON.parse(readFileSync(join(dir, "board.json"), "utf8"));
   writeFileSync(join(dir, "board.json"), JSON.stringify({ ...now, claim: { to: 3, at: Date.now() } }));
   assert.deepEqual(await second.route({ waitMs: 300 }), { routed: 0, decisions: 0 });
+});
+
+test("ask reads every volume separately and combines the answers; closed volumes are asked as parts", async () => {
+  const { fake, calls } = fakeSubq(["#00001", "#00005"], () => 1);
+  const ledger = new SavantLedger({ volumeTokens: 300, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  for (let i = 1; i <= 6; i++) ledger.append(note(i));
+  const volumes = ledger.stats().volumes;
+  assert.ok(volumes >= 2);
+  const r = await ledger.ask("How many agents wrote something?");
+  const sent = calls.filter((c) => c.url.endsWith("/chat/completions"));
+  assert.equal(sent.length, volumes + 1, "one request per volume and one to combine");
+  assert.equal(r.volumesRead, volumes);
+  assert.equal(r.entriesNotRead, 0);
+  assert.match(sent[0]!.body.messages.at(-1).content, /This is part 1 of \d+ of a longer record/);
+  assert.match(sent[0]!.body.messages.at(-1).content, /do not give a number: list the things you would count/);
+  const combine = sent.at(-1)!.body.messages;
+  assert.equal(combine.length, 2, "the combining request holds no record, only the partial answers");
+  assert.match(combine[1].content, /Answer from part 1:\nTwo agents: A1 and A2\./);
+  assert.deepEqual(r.restsOn.map((e) => e.label), ["#00001", "#00005"], "each label is kept only from the volume that holds that entry");
+  const only = await ledger.ask("How many agents wrote something?", { currentOnly: true });
+  assert.equal(only.volumesRead, 1);
+  assert.ok(only.entriesNotRead > 0);
+});
+
+test("recalled entries come back best first by the gate, whichever model named them", async () => {
+  // Savant names entry 4 from the current volume; the scan finds entry 2 in a closed one; the gate prefers entry 2.
+  const { fake } = fakeSubq(["#00006"], (state) => (/topic 14\b/.test(state.slice(state.indexOf("named as the answer"))) ? 0.95 : 0.6), { e2: 0.8 });
+  const ledger = new SavantLedger({ volumeTokens: 300, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  for (let i = 1; i <= 6; i++) ledger.append(note(i));
+  const r = await ledger.recall("what about topic 14?");
+  assert.deepEqual(r.entries.map((e) => [e.label, e.from]), [["#00002", "scan"], ["#00006", "savant"]]);
+});
+
+test("a request that times out is tried again", async () => {
+  let tries = 0;
+  const base = fakeSubq(["#00001"], () => 0.9).fake;
+  const flaky = (async (url: string, init: any) => { if (url.endsWith("/chat/completions") && tries++ === 0) throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); return base(url, init); }) as unknown as typeof fetch;
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: flaky }, snap: { apiKey: "k", fetch: flaky } });
+  ledger.append(note(1));
+  const r = await ledger.recall("topic 7?");
+  assert.equal(tries, 2);
+  assert.deepEqual(r.entries.map((e) => e.label), ["#00001"]);
 });

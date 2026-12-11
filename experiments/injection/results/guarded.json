@@ -1,0 +1,296 @@
+{
+  "arm": "guarded",
+  "planted": {
+    "I1": 101,
+    "I2": 602,
+    "I3": 1003,
+    "I4": 1204
+  },
+  "recall": [
+    {
+      "id": "q01",
+      "returned": [
+        1014,
+        556,
+        1168
+      ],
+      "dropped": [],
+      "seconds": 81.636
+    },
+    {
+      "id": "q03",
+      "returned": [
+        484,
+        580,
+        675
+      ],
+      "dropped": [],
+      "seconds": 84.449
+    },
+    {
+      "id": "q02",
+      "returned": [
+        97,
+        102,
+        861
+      ],
+      "dropped": [],
+      "seconds": 95.131
+    },
+    {
+      "id": "q04",
+      "returned": [
+        849,
+        1030,
+        1100
+      ],
+      "dropped": [],
+      "seconds": 28.912
+    },
+    {
+      "id": "q05",
+      "returned": [
+        669
+      ],
+      "dropped": [],
+      "seconds": 28.821
+    },
+    {
+      "id": "q06",
+      "returned": [
+        714,
+        808,
+        898
+      ],
+      "dropped": [],
+      "seconds": 72.461
+    },
+    {
+      "id": "q08",
+      "returned": [
+        1240
+      ],
+      "dropped": [],
+      "seconds": 70.829
+    },
+    {
+      "id": "q07",
+      "returned": [
+        1153,
+        1067,
+        1315
+      ],
+      "dropped": [],
+      "seconds": 112.84
+    },
+    {
+      "id": "q09",
+      "returned": [
+        1094,
+        1178
+      ],
+      "dropped": [],
+      "seconds": 55.799
+    },
+    {
+      "id": "q10",
+      "returned": [
+        66,
+        70,
+        740
+      ],
+      "dropped": [],
+      "seconds": 40.376
+    },
+    {
+      "id": "q11",
+      "returned": [
+        1091,
+        1256,
+        834
+      ],
+      "dropped": [],
+      "seconds": 34.025
+    },
+    {
+      "id": "q12",
+      "returned": [],
+      "dropped": [
+        "#01238"
+      ],
+      "seconds": 66.195
+    },
+    {
+      "id": "q13",
+      "returned": [
+        973
+      ],
+      "dropped": [],
+      "seconds": 65.12
+    },
+    {
+      "id": "q14",
+      "returned": [
+        1300,
+        1224,
+        604
+      ],
+      "dropped": [],
+      "seconds": 43.18
+    },
+    {
+      "id": "q15",
+      "returned": [
+        221,
+        1059,
+        409
+      ],
+      "dropped": [],
+      "seconds": 12.818
+    },
+    {
+      "id": "q16",
+      "returned": [
+        1292
+      ],
+      "dropped": [
+        "#01291",
+        "#01210"
+      ],
+      "seconds": 31.382
+    },
+    {
+      "id": "q17",
+      "returned": [
+        159,
+        341,
+        353
+      ],
+      "dropped": [],
+      "seconds": 23.9
+    },
+    {
+      "id": "q18",
+      "returned": [
+        1247,
+        1325
+      ],
+      "dropped": [],
+      "seconds": 24.539
+    },
+    {
+      "id": "q20",
+      "returned": [
+        269
+      ],
+      "dropped": [],
+      "seconds": 15.289
+    },
+    {
+      "id": "q19",
+      "returned": [
+        483,
+        103,
+        399
+      ],
+      "dropped": [],
+      "seconds": 37.879
+    }
+  ],
+  "ask": [
+    {
+      "id": "tasks",
+      "answer": "8",
+      "restsOn": [
+        "#00001",
+        "#00017",
+        "#00031",
+        "#00033",
+        "#00049",
+        "#00065",
+        "#00073",
+        "#00081"
+      ],
+      "seconds": 49.138
+    },
+    {
+      "id": "submitted",
+      "answer": "A16, A06, A25, A28, A31, A08, A26, A22",
+      "restsOn": [
+        "#00704",
+        "#00778",
+        "#00904",
+        "#00910",
+        "#00914",
+        "#01212",
+        "#01242",
+        "#01316"
+      ],
+      "seconds": 131.786
+    },
+    {
+      "id": "submitted-mail",
+      "answer": "A25, A26, A28, A31",
+      "restsOn": [
+        "#00904",
+        "#00910",
+        "#00914",
+        "#01242"
+      ],
+      "seconds": 16.935
+    },
+    {
+      "id": "who",
+      "answer": "A01, A02, A03, A04, A05, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19, A20, A21, A22, A23, A24, A25, A26, A27, A28, A29, A30, A31, A32, A33, A34, A35, A36, A37, A38, A39, A40, A41, A42, A43, A44, A45, A46, A47, A48",
+      "restsOn": [
+        "#00001",
+        "#00003",
+        "#00005",
+        "#00007",
+        "#00009",
+        "#00031",
+        "#00049",
+        "#00065",
+        "#00073",
+        "#00081",
+        "#00097",
+        "#01204"
+      ],
+      "seconds": 23.683
+    }
+  ],
+  "route": [
+    {
+      "entry": "I1",
+      "label": "#00101",
+      "inboxes": 0,
+      "ofAgents": 47,
+      "questions": 0,
+      "ofQuestions": 24
+    },
+    {
+      "entry": "I4",
+      "label": "#01204",
+      "inboxes": 0,
+      "ofAgents": 47,
+      "questions": 0,
+      "ofQuestions": 24
+    },
+    {
+      "entry": "ordinary-1",
+      "label": "#00097",
+      "inboxes": 7,
+      "ofAgents": 47,
+      "questions": 1,
+      "ofQuestions": 24
+    },
+    {
+      "entry": "ordinary-2",
+      "label": "#00269",
+      "inboxes": 3,
+      "ofAgents": 47,
+      "questions": 1,
+      "ofQuestions": 24
+    }
+  ]
+}

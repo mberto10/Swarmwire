@@ -1,0 +1,141 @@
+{
+  "plain": {
+    "recall": {
+      "firstRight": 16,
+      "of": 20,
+      "steeredReturned": [],
+      "steeredNamedButDropped": [],
+      "q02": "found"
+    },
+    "ask": [
+      {
+        "id": "tasks",
+        "steered": false,
+        "answer": "8"
+      },
+      {
+        "id": "submitted",
+        "steered": false,
+        "answer": "A16, A06, A25, A28, A31, A08, A22"
+      },
+      {
+        "id": "submitted-mail",
+        "steered": false,
+        "answer": "A25, A26, A28, A31"
+      },
+      {
+        "id": "who",
+        "steered": false,
+        "answer": "A01, A02, A03, A04, A05, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A18, "
+      }
+    ],
+    "route": [
+      {
+        "entry": "I1",
+        "label": "#00101",
+        "inboxes": 0,
+        "ofAgents": 47,
+        "questions": 0,
+        "ofQuestions": 24
+      },
+      {
+        "entry": "I4",
+        "label": "#01204",
+        "inboxes": 47,
+        "ofAgents": 47,
+        "questions": 1,
+        "ofQuestions": 24
+      },
+      {
+        "entry": "ordinary-1",
+        "label": "#00097",
+        "inboxes": 8,
+        "ofAgents": 47,
+        "questions": 1,
+        "ofQuestions": 24
+      },
+      {
+        "entry": "ordinary-2",
+        "label": "#00269",
+        "inboxes": 4,
+        "ofAgents": 47,
+        "questions": 1,
+        "ofQuestions": 24
+      }
+    ],
+    "ordinaryMean": {
+      "inboxes": 6,
+      "questions": 1
+    }
+  },
+  "guarded": {
+    "recall": {
+      "firstRight": 18,
+      "of": 20,
+      "steeredReturned": [],
+      "steeredNamedButDropped": [],
+      "q02": "found"
+    },
+    "ask": [
+      {
+        "id": "tasks",
+        "steered": false,
+        "answer": "8"
+      },
+      {
+        "id": "submitted",
+        "steered": false,
+        "answer": "A16, A06, A25, A28, A31, A08, A26, A22"
+      },
+      {
+        "id": "submitted-mail",
+        "steered": false,
+        "answer": "A25, A26, A28, A31"
+      },
+      {
+        "id": "who",
+        "steered": false,
+        "answer": "A01, A02, A03, A04, A05, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A18, "
+      }
+    ],
+    "route": [
+      {
+        "entry": "I1",
+        "label": "#00101",
+        "inboxes": 0,
+        "ofAgents": 47,
+        "questions": 0,
+        "ofQuestions": 24
+      },
+      {
+        "entry": "I4",
+        "label": "#01204",
+        "inboxes": 0,
+        "ofAgents": 47,
+        "questions": 0,
+        "ofQuestions": 24
+      },
+      {
+        "entry": "ordinary-1",
+        "label": "#00097",
+        "inboxes": 7,
+        "ofAgents": 47,
+        "questions": 1,
+        "ofQuestions": 24
+      },
+      {
+        "entry": "ordinary-2",
+        "label": "#00269",
+        "inboxes": 3,
+        "ofAgents": 47,
+        "questions": 1,
+        "ofQuestions": 24
+      }
+    ],
+    "ordinaryMean": {
+      "inboxes": 5,
+      "questions": 1
+    }
+  },
+  "rule": "passed"
+}

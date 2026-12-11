@@ -57,6 +57,7 @@ if (command === "append" && rest.length >= 3) {
   console.log(`${r.answer}\n\nThis is Savant's reading of the record, not a quote from it.${r.enough ? "" : " Savant says the record does not hold enough to answer."}`);
   if (r.restsOn.length) console.log(`It rests on: ${r.restsOn.map((e) => e.label).join(", ")}`);
   if (r.goal) console.log(`Savant was told the goal ${r.goal}.`);
+  if (r.volumesRead > 1) console.log(`The record was read as ${r.volumesRead} volumes and the answers were combined. That is less reliable than one volume: in our test 8 of 14 exactly right, against 13 of 14.`);
   if (r.entriesNotRead) console.log(`${r.entriesNotRead} entries in closed volumes were not read.`);
   console.log(`${r.savant.seconds.toFixed(1)} s; Savant read ${r.savant.inputTokens} tokens, ${r.savant.cachedTokens} from cache`);
 } else if (command === "focus" && rest.length >= 2) {

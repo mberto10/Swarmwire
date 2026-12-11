@@ -1,0 +1,35 @@
+{
+  "recall": {
+    "volumes": 3,
+    "firstRight": 16,
+    "anyRight": 16,
+    "of": 20,
+    "firstFromScan": 13,
+    "firstFromSavant": 3,
+    "returnedWhereNoAnswer": 0,
+    "medianSeconds": 91,
+    "wrong": [
+      "q06",
+      "q07",
+      "q12",
+      "q17"
+    ],
+    "rule": "passed"
+  },
+  "ask": {
+    "volumes": 3,
+    "exact": 8,
+    "of": 14,
+    "medianSeconds": 229,
+    "maxSeconds": 646,
+    "wrong": [
+      "m06: 51 named, 51 right of 56; truth 56 items",
+      "m08: 7 named, 2 right of 2; truth 2 items",
+      "m09: 9 named, 9 right of 10; truth 10 items",
+      "m11: 3 named, 0 right of 0; truth 0 items",
+      "m12: 37; truth 41",
+      "m13: 4 named, 1 right of 1; truth 1 items"
+    ],
+    "rule": "failed"
+  }
+}

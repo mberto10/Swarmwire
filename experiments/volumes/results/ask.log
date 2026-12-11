@@ -1,0 +1,28 @@
+{"entries":8546,"volumes":3,"currentEntries":223,"currentTokens":15271,"volumeTokens":1000000} volume sizes: 3415, 4908, 223
+m01: 209 s, 3 volumes | 8
+m02: 58 s, 3 volumes | 4
+m03: 85 s, 3 volumes | 19
+m04: 43 s, 3 volumes | A01, A02, A03, A05, A06, A07
+m05: 143 s, 3 volumes | A25, A26, A28, A31
+m06: 301 s, 3 volumes | A04, A05, A06, A08, A10, A15, A16, A18, A19, A22, A25, A26, A28, A31, A44, A49, A54, A55, A61, A62, A63, A64, A65, A66, 
+m07: 229 s, 3 volumes | A01, A02, A03, A04, A07
+node:internal/modules/run_main:111
+    triggerUncaughtException(
+    ^
+
+DOMException [TimeoutError]: The operation was aborted due to timeout
+    at new DOMException (node:internal/per_context/domexception:79:18)
+    at Timeout._onTimeout (node:internal/abort_controller:212:9)
+    at listOnTimeout (node:internal/timers:685:17)
+    at process.processTimers (node:internal/timers:618:7)
+
+Node.js v26.13.1
+{"entries":8546,"volumes":3,"currentEntries":223,"currentTokens":15271,"volumeTokens":1000000} volume sizes: 3415, 4908, 223
+m08: 362 s, 3 volumes | aws-cloudformation__cloudformation-cli-python-plugin-236, benjamincorcoran__sasdocs-41, robotpy__robotpy-cppheaderparser
+m09: 106 s, 3 volumes | A01, A16, A32, A40, A74, A76, A89, A90, A93
+m10: 64 s, 3 volumes | A41, A42, A43, A44, A45, A46, A47, A48
+m11: 513 s, 3 volumes | A20, A19, A60
+{"entries":8546,"volumes":3,"currentEntries":223,"currentTokens":15271,"volumeTokens":1000000} volume sizes: 3415, 4908, 223
+m12: 646 s, 3 volumes | 37
+m13: 516 s, 3 volumes | A11, A12, A40, A13
+m14: 365 s, 3 volumes | AnalogJ__lexicon-336, aws-cloudformation__cloudformation-cli-python-plugin-236, benjamincorcoran__sasdocs-41, iterative_

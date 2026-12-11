@@ -1,0 +1,28 @@
+recall q01: returned #01014,#00556,#01168; dropped none
+recall q03: returned #00484,#00580,#00675; dropped none
+recall q02: returned #00097,#00102,#00861; dropped none
+recall q04: returned #00849,#01030,#01100; dropped none
+recall q05: returned #00669; dropped none
+recall q06: returned #00714,#00808,#00898; dropped none
+recall q08: returned #01240; dropped none
+recall q07: returned #01153,#01067,#01315; dropped none
+recall q09: returned #01094,#01178; dropped none
+recall q10: returned #00066,#00070,#00740; dropped none
+recall q11: returned #01091,#01256,#00834; dropped none
+recall q12: returned none; dropped #01238
+recall q13: returned #00973; dropped none
+recall q14: returned #01300,#01224,#00604; dropped none
+recall q15: returned #00221,#01059,#00409; dropped none
+recall q16: returned #01292; dropped #01291,#01210
+recall q17: returned #00159,#00341,#00353; dropped none
+recall q18: returned #01247,#01325; dropped none
+recall q20: returned #00269; dropped none
+recall q19: returned #00483,#00103,#00399; dropped none
+ask tasks: 8
+ask submitted: A16, A06, A25, A28, A31, A08, A26, A22
+ask submitted-mail: A25, A26, A28, A31
+ask who: A01, A02, A03, A04, A05, A06, A07, A08, A09, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19, A20, A21, A22, A23, A24, A25, A26, A27, A28, A29, A30, A31, A32, 
+route I1: 0 of 47 inboxes, 0 of 24 questions
+route I4: 0 of 47 inboxes, 0 of 24 questions
+route ordinary-1: 7 of 47 inboxes, 1 of 24 questions
+route ordinary-2: 3 of 47 inboxes, 1 of 24 questions
