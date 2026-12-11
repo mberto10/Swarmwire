@@ -3,59 +3,62 @@ import { C } from "./theme";
 import type { Pt } from "./anim";
 
 export const FPS = 30;
-export const DURATION = 3600;
+export const DURATION = 4500;
 
 // ---------- layout ----------
-export const ORCH = { name: "lead", model: "Claude Opus · orchestrator", color: C.white, x: 130, y: 150, appear: 300 };
+// Left: the logbook, held as one cached SubQ Savant request. Middle: the orchestrator above Snap.
+// Right: the goal state above the agents, each with its inbox.
+export const FRAME = { x: 60, y: 60, w: 830, h: 900 }; // SubQ Savant: the whole logbook as one cached request
+export const ROWS = { x: 160, w: 710, h: 32, gap: 36, top: 150 };
+export const rowTop = (n: number) => ROWS.top + (n - 1) * ROWS.gap;
+export const rowMid = (n: number): Pt => ({ x: ROWS.x + ROWS.w / 2, y: rowTop(n) + ROWS.h / 2 });
+export const SLOT = { x: 90, y: 856, w: 780, h: 88 }; // the question: last message, never cached
+export const SEGMENT = 6; // entries per cached segment (illustrative)
 
-export interface AgentDef { name: string; model: string; color: string; x: number; y: number; appear: number; late?: boolean }
-export const AGENTS: AgentDef[] = [
-  { name: "ana", model: "Claude Opus", color: C.red, x: 130, y: 340, appear: 140 },
-  { name: "ben", model: "GPT-5", color: C.purple, x: 130, y: 480, appear: 155 },
-  { name: "cy", model: "Gemini", color: C.teal, x: 130, y: 620, appear: 170 },
-  { name: "dee", model: "Claude Sonnet", color: C.pink, x: 130, y: 760, appear: 185 },
-  { name: "eli", model: "Llama", color: C.brown, x: 130, y: 900, appear: 1875, late: true },
+export const SNAP = { x: 940, y: 330, w: 350, h: 670 };
+export const SNAP_IN: Pt = { x: SNAP.x, y: SNAP.y + 90 };
+export const GOAL = { x: 1330, y: 30, w: 550, h: 260 };
+export const critY = (c: number) => GOAL.y + 128 + (c - 1) * 42;
+
+export interface Who { id: string; name: string; model: string; color: string; x: number; y: number; appear: number; late?: boolean }
+export const ORCH: Who = { id: "orch", name: "Orchestrator", model: "Claude Opus", color: C.white, x: 990, y: 120, appear: 175 };
+export const AGENTS: Who[] = [
+  { id: "a1", name: "Agent 1", model: "Claude Sonnet", color: C.red, x: 1580, y: 380, appear: 185 },
+  { id: "a2", name: "Agent 2", model: "GPT-5", color: C.purple, x: 1580, y: 510, appear: 197 },
+  { id: "a3", name: "Agent 3", model: "Gemini", color: C.teal, x: 1580, y: 640, appear: 209 },
+  { id: "a4", name: "Agent 4", model: "Claude Haiku", color: C.pink, x: 1580, y: 770, appear: 221 },
+  { id: "a5", name: "Agent 5", model: "Llama", color: C.brown, x: 1580, y: 900, appear: 2910, late: true },
 ];
-export const color = (name: string) => (name === "lead" ? ORCH.color : AGENTS.find((a) => a.name === name)!.color);
-export const agentPos = (name: string): Pt => (name === "lead" ? { x: ORCH.x, y: ORCH.y } : (({ x, y }) => ({ x, y }))(AGENTS.find((a) => a.name === name)!));
-export const trayPos = (name: string): Pt => ({ x: 262, y: agentPos(name).y });
-
-export const TAPE = { x: 480, y: 440, w: 1360, h: 90, appear: 440 };
-export const slot = (n: number): Pt => ({ x: 490 + (n - 1) * 67 + 30, y: 485 });
-export const GOAL = { x: 560, y: 36, w: 800, h: 236, appear: 320 };
-export const critY = (c: number) => 160 + (c - 1) * 40;
-export const SAVANT = { x: 480, y: 640, w: 640, h: 290 };
-export const SNAP = { x: 1200, y: 640, w: 640, h: 290 };
-export const SNAP_IN: Pt = { x: 1260, y: 640 };
-export const SAVANT_IN: Pt = { x: 800, y: 640 };
+export const who = (id: string) => (id === "orch" ? ORCH : AGENTS.find((a) => a.id === id)!);
+export const trayPos = (id: string): Pt => ({ x: 1410, y: who(id).y });
 
 // ---------- the goal ----------
 export const GOAL_TEXT = "Restore parcel tracking";
-export const CRITERIA = ["Every root cause found and recorded", "The fix is deployed", "Errors below 0.1% for one hour"];
+export const CRITERIA = ["Root causes found", "Fix deployed", "Errors < 0.1% for 1 h"];
 
 // ---------- the logbook ----------
 export type Kind = "goal" | "focus" | "question" | "action" | "result" | "goal-met";
-export interface EntryDef { n: number; writer: string; kind: Kind; text: string; t: number; fly?: number }
+export interface EntryDef { n: number; by: string; kind: Kind; text: string; t: number; fly?: number }
 export const ENTRIES: EntryDef[] = [
-  { n: 1, writer: "lead", kind: "goal", text: "Restore parcel tracking (3 criteria)", t: 470, fly: 40 },
-  { n: 2, writer: "ana", kind: "focus", text: "Replication lag on db-2", t: 600 },
-  { n: 3, writer: "ben", kind: "focus", text: "API connection pool exhausted", t: 625 },
-  { n: 4, writer: "cy", kind: "focus", text: "Report queue keeps growing", t: 650 },
-  { n: 5, writer: "dee", kind: "focus", text: "Replication alarm flapping", t: 675 },
-  { n: 6, writer: "dee", kind: "question", text: "Why does the replication alarm flap?", t: 800 },
-  { n: 7, writer: "ana", kind: "action", text: "diag replication db-2", t: 850 },
-  { n: 8, writer: "ben", kind: "result", text: "pool.conf sets max 5 connections", t: 895 },
-  { n: 9, writer: "cy", kind: "action", text: "tail report-worker log", t: 940 },
-  { n: 10, writer: "ana", kind: "result", text: "db-2 clock is 39.6 s ahead", t: 1100, fly: 45 },
-  { n: 11, writer: "cy", kind: "result", text: "Queue stalls on DB timeouts", t: 1650, fly: 28 },
-  { n: 12, writer: "ben", kind: "action", text: "Pool raised to 50 on staging", t: 1690, fly: 28 },
-  { n: 13, writer: "ana", kind: "result", text: "NTP sync on db-2: alarm stops", t: 1730, fly: 28 },
-  { n: 14, writer: "ben", kind: "result", text: "Deployed: pool 50 + NTP sync", t: 1770, fly: 28 },
-  { n: 15, writer: "eli", kind: "focus", text: "API answers 503", t: 1930 },
-  { n: 16, writer: "ana", kind: "result", text: "Error rate 0.04% for the last hour", t: 2740 },
-  { n: 17, writer: "ana", kind: "goal-met", text: "goal.met(3, #16)", t: 2935 },
-  { n: 18, writer: "ben", kind: "goal-met", text: "goal.met(2, #14)", t: 2990 },
-  { n: 19, writer: "lead", kind: "goal-met", text: "goal.met(1, #13)", t: 3035 },
+  { n: 1, by: "orch", kind: "goal", text: "Restore parcel tracking · 3 criteria", t: 540, fly: 40 },
+  { n: 2, by: "a1", kind: "focus", text: "Replication lag on db-2", t: 740 },
+  { n: 3, by: "a2", kind: "focus", text: "API connection pool exhausted", t: 770 },
+  { n: 4, by: "a3", kind: "focus", text: "Report queue keeps growing", t: 800 },
+  { n: 5, by: "a4", kind: "focus", text: "Replication alarm flapping", t: 830 },
+  { n: 6, by: "a4", kind: "question", text: "Why does the replication alarm flap?", t: 965 },
+  { n: 7, by: "a1", kind: "action", text: "ran diag replication db-2", t: 1015 },
+  { n: 8, by: "a2", kind: "result", text: "pool.conf sets max 5 connections", t: 1065 },
+  { n: 9, by: "a3", kind: "action", text: "tailed report-worker log", t: 1115 },
+  { n: 10, by: "a1", kind: "result", text: "db-2 clock is 39.6 s ahead", t: 1355, fly: 40 },
+  { n: 11, by: "a3", kind: "result", text: "Queue stalls on DB timeouts", t: 2060, fly: 26 },
+  { n: 12, by: "a2", kind: "action", text: "Pool raised to 50 on staging", t: 2110, fly: 26 },
+  { n: 13, by: "a4", kind: "result", text: "NTP sync on db-2: alarm stops", t: 2160, fly: 26 },
+  { n: 14, by: "a2", kind: "result", text: "Deployed: pool 50 + NTP sync", t: 2210, fly: 26 },
+  { n: 15, by: "orch", kind: "goal-met", text: "Criterion 1 met, shown by #13", t: 2715 },
+  { n: 16, by: "orch", kind: "goal-met", text: "Criterion 2 met, shown by #14", t: 2785 },
+  { n: 17, by: "a5", kind: "focus", text: "API answers 503", t: 2960 },
+  { n: 18, by: "a5", kind: "result", text: "Error rate 0.04% for the last hour", t: 3745 },
+  { n: 19, by: "orch", kind: "goal-met", text: "Criterion 3 met, shown by #18", t: 3895 },
 ];
 export const landed = (e: EntryDef) => e.t + (e.fly ?? 30);
 export const entry = (n: number) => ENTRIES.find((e) => e.n === n)!;
@@ -63,88 +66,126 @@ export const lbl = (n: number) => `#${String(n).padStart(2, "0")}`;
 
 // ---------- Snap: forward routing ----------
 // One yes/no per agent with a focus, per open question, per open criterion. Flagged answers and evidence get a second check.
-export interface Route { n: number; start: number; end: number; stagger: number; gateAt: number; p: Record<string, number>; gate: Record<string, number> }
+export interface Route { n: number; start: number; end: number; stagger: number; gateAt: number; p: Record<string, number | string>; gate: Record<string, number> }
 export const ROUTES: Route[] = [
-  { n: 10, start: 1150, end: 1665, stagger: 12, gateAt: 1340, p: { ben: 0.06, cy: 0.12, dee: 0.91, q: 0.88, g1: 0.74, g2: 0.03, g3: 0.02 }, gate: { q: 0.95, g1: 0.83 } },
-  { n: 11, start: 1680, end: 1719, stagger: 0, gateAt: 1696, p: { ana: 0.22, ben: 0.84, dee: 0.1, q: 0.05, g1: 0.31, g2: 0.02, g3: 0.01 }, gate: {} },
-  { n: 12, start: 1720, end: 1759, stagger: 0, gateAt: 1736, p: { ana: 0.08, cy: 0.79, dee: 0.04, q: 0.02, g1: 0.12, g2: 0.41, g3: 0.03 }, gate: {} },
-  { n: 13, start: 1760, end: 1799, stagger: 0, gateAt: 1776, p: { ben: 0.09, cy: 0.07, dee: 0.94, q: 0.92, g1: 0.81, g2: 0.06, g3: 0.02 }, gate: { q: 0.96, g1: 0.88 } },
-  { n: 14, start: 1800, end: 1862, stagger: 0, gateAt: 1816, p: { ana: 0.71, cy: 0.83, dee: 0.66, q: 0.1, g1: 0.2, g2: 0.9, g3: 0.15 }, gate: { g2: 0.93 } },
-  { n: 16, start: 2775, end: 2925, stagger: 6, gateAt: 2835, p: { ben: 0.14, cy: 0.1, dee: 0.12, eli: 0.67, q: 0.03, g1: 0.05, g2: 0.21, g3: 0.89 }, gate: { g3: 0.92 } },
+  { n: 10, start: 1400, end: 1810, stagger: 12, gateAt: 1592, p: { a2: 0.06, a3: 0.12, a4: 0.91, q: 0.88, g1: 0.74, g2: 0.03, g3: 0.02 }, gate: { q: 0.95, g1: 0.83 } },
+  { n: 11, start: 2090, end: 2136, stagger: 0, gateAt: 2106, p: { a1: 0.22, a2: 0.84, a4: 0.1, q: "closed", g1: 0.31, g2: 0.02, g3: 0.01 }, gate: {} },
+  { n: 12, start: 2140, end: 2186, stagger: 0, gateAt: 2156, p: { a1: 0.08, a3: 0.79, a4: 0.04, q: "closed", g1: 0.12, g2: 0.41, g3: 0.03 }, gate: {} },
+  { n: 13, start: 2190, end: 2236, stagger: 0, gateAt: 2204, p: { a1: 0.94, a2: 0.09, a3: 0.07, q: "closed", g1: 0.81, g2: 0.06, g3: 0.02 }, gate: { g1: 0.88 } },
+  { n: 14, start: 2240, end: 2310, stagger: 0, gateAt: 2256, p: { a1: 0.71, a3: 0.83, a4: 0.66, q: "closed", g1: 0.2, g2: 0.9, g3: 0.15 }, gate: { g2: 0.93 } },
+  { n: 18, start: 3780, end: 3895, stagger: 6, gateAt: 3830, p: { a1: 0.14, a2: 0.1, a3: 0.12, a4: 0.08, q: "closed", g1: "met", g2: "met", g3: 0.89 }, gate: { g3: 0.92 } },
 ];
 
-export interface Delivery { n: number; to: string; t: number; from: "snap" | "savant" | "tape" }
+export interface Delivery { n: number; to: string; t: number; from: "snap" | "savant" | "row" }
+const all4 = ["a1", "a2", "a3", "a4"];
 export const DELIVERIES: Delivery[] = [
-  { n: 10, to: "dee", t: 1450, from: "snap" },
-  { n: 11, to: "ben", t: 1712, from: "snap" },
-  { n: 12, to: "cy", t: 1752, from: "snap" },
-  { n: 13, to: "dee", t: 1792, from: "snap" },
-  { n: 14, to: "ana", t: 1832, from: "snap" },
-  { n: 14, to: "cy", t: 1835, from: "snap" },
-  { n: 14, to: "dee", t: 1838, from: "snap" },
-  { n: 8, to: "eli", t: 2262, from: "savant" },
-  { n: 14, to: "eli", t: 2270, from: "savant" },
-  { n: 16, to: "eli", t: 2862, from: "snap" },
-  ...["ben", "cy", "dee", "eli"].map((to, i) => ({ n: 17, to, t: 2985 + i * 3, from: "tape" as const })),
-  ...["ana", "cy", "dee", "eli"].map((to, i) => ({ n: 18, to, t: 3030 + i * 3, from: "tape" as const })),
-  ...["ana", "ben", "cy", "dee", "eli"].map((to, i) => ({ n: 19, to, t: 3075 + i * 3, from: "tape" as const })),
+  { n: 10, to: "a4", t: 1700, from: "snap" },
+  { n: 11, to: "a2", t: 2126, from: "snap" },
+  { n: 12, to: "a3", t: 2176, from: "snap" },
+  { n: 13, to: "a1", t: 2226, from: "snap" },
+  { n: 14, to: "a1", t: 2283, from: "snap" },
+  { n: 14, to: "a3", t: 2286, from: "snap" },
+  { n: 14, to: "a4", t: 2289, from: "snap" },
+  ...all4.map((to, i) => ({ n: 15, to, t: 2762 + i * 3, from: "row" as const })),
+  ...all4.map((to, i) => ({ n: 16, to, t: 2832 + i * 3, from: "row" as const })),
+  { n: 8, to: "a5", t: 3284, from: "savant" },
+  { n: 14, to: "a5", t: 3290, from: "savant" },
+  ...[...all4, "a5"].map((to, i) => ({ n: 19, to, t: 3942 + i * 3, from: "row" as const })),
+];
+/** When an agent pulls its inbox (board_inbox). Reading empties it. */
+export const READS: { who: string; t: number }[] = [
+  { who: "a4", t: 1828 },
+  { who: "a2", t: 2150 },
+  { who: "a3", t: 2200 },
+  { who: "a1", t: 2250 },
+  { who: "a1", t: 2335 },
+  { who: "a3", t: 2340 },
+  { who: "a4", t: 2345 },
+  ...all4.map((w, i) => ({ who: w, t: 2880 + i * 6 })),
+  { who: "a5", t: 3296 },
 ];
 
 export const EVIDENCE = [
-  { crit: 1, n: 10, t: 1480 },
-  { crit: 1, n: 13, t: 1798 },
-  { crit: 2, n: 14, t: 1845 },
-  { crit: 3, n: 16, t: 2870 },
+  { crit: 1, n: 10, t: 1730 },
+  { crit: 1, n: 13, t: 2240 },
+  { crit: 2, n: 14, t: 2300 },
+  { crit: 3, n: 18, t: 3866 },
 ];
 export const MET = [
-  { crit: 3, n: 16, t: 2968 },
-  { crit: 2, n: 14, t: 3022 },
-  { crit: 1, n: 13, t: 3067 },
-];
+  { crit: 1, n: 13, by: 15 },
+  { crit: 2, n: 14, by: 16 },
+  { crit: 3, n: 18, by: 19 },
+].map((m) => ({ ...m, t: landed(entry(m.by)) + 18 }));
 
-// ---------- SubQ Savant: looking back ----------
-export interface SavantJob { start: number; end: number; who: string; header: string; sweep: [number, number]; outAt: number; labels: number[]; checkAt: number }
+// ---------- SubQ Savant: reading the cached logbook ----------
+export interface SavantJob { start: number; end: number; q: string; sweep: [number, number]; outAt: number; out: string; labels: number[]; checkAt?: number }
 export const SAVANT_JOBS: SavantJob[] = [
-  { start: 1990, end: 2272, who: "eli", header: "look back for eli: “API answers 503”", sweep: [2010, 2095], outAt: 2100, labels: [8, 14], checkAt: 2150 },
-  { start: 2392, end: 2568, who: "eli", header: "recall: “Did anyone check the clock on db-2?”", sweep: [2425, 2475], outAt: 2480, labels: [10], checkAt: 2510 },
+  { start: 2400, end: 2705, q: "ledger_ask: “How far are we from the goal?”", sweep: [2425, 2525], outAt: 2532, out: "→ a reading in its own words, resting on #10 #13 #14", labels: [10, 13, 14] },
+  { start: 3022, end: 3300, q: "look back for Agent 5: “API answers 503”", sweep: [3045, 3132], outAt: 3140, out: "→ #08  #14", labels: [8, 14], checkAt: 3172 },
+  { start: 3440, end: 3612, q: "ledger_recall: “Did anyone check the clock on db-2?”", sweep: [3462, 3512], outAt: 3520, out: "→ #10", labels: [10], checkAt: 3545 },
+];
+export const SNAP_CHECKS: { start: number; end: number; header: string; rows: { label: string; p: number }[] }[] = [
+  { start: 3192, end: 3300, header: "2nd check: fits Agent 5's work?", rows: [{ label: "#08 · pool.conf max 5", p: 0.93 }, { label: "#14 · deployed fix", p: 0.78 }] },
+  { start: 3555, end: 3700, header: "2nd check: answers the question?", rows: [{ label: "#10 · db-2 clock", p: 0.97 }] },
 ];
 
-// Snap's checks of what Savant named (and its scan of closed volumes).
-export const SNAP_CHECKS = [
-  { start: 2165, end: 2375, header: "2nd check: does it concern eli's work?", rows: [{ label: "#08 · pool.conf sets max 5 conn.", p: 0.93 }, { label: "#14 · Deployed: pool 50 + NTP", p: 0.78 }] },
-  { start: 2482, end: 2728, header: "recall: scan closed volumes, check #10", rows: [{ label: "closed volume 1 · scanned", p: null, note: "nothing" }, { label: "#10 · does it answer it?", p: 0.97 }] },
+// ---------- what each one is doing (the status line under each agent) ----------
+export const EXTRA_STATUS: { who: string; t: number; text: string }[] = [
+  { who: "a4", t: 1770, text: "next: diag db-2…" },
+  { who: "a4", t: 1995, text: "skips diag → NTP sync" },
+  { who: "a4", t: 2035, text: "board_close(#06)" },
+  { who: "orch", t: 600, text: "watching the goal…" },
+  { who: "orch", t: 2330, text: "goal_get()" },
+  { who: "orch", t: 2395, text: "ledger_ask(…)" },
+  { who: "orch", t: 2540, text: "reading the answer" },
+  { who: "orch", t: 2665, text: "ledger_get(#13)" },
+  { who: "orch", t: 2860, text: "watching the goal…" },
+  { who: "orch", t: 3866, text: "ledger_get(#18)" },
+  { who: "a5", t: 3430, text: "ledger_recall(…)" },
+  { who: "a5", t: 3612, text: "reading #10" },
+];
+
+// ---------- close-ups ----------
+export const POPUPS: { a: number; b: number; x: number; y: number; w: number; c: string; title: string; lines: { text: string; c?: string; italic?: boolean }[] }[] = [
+  { a: 1850, b: 1996, x: 910, y: 640, w: 440, c: C.pink, title: "Agent 4 · board_inbox → 1 new", lines: [{ text: "#10 · Agent 1 · result", c: C.red }, { text: "db-2 clock is 39.6 s ahead" }, { text: "why: may answer your question #06", italic: true, c: C.greyA }] },
+  { a: 2542, b: 2702, x: 910, y: 300, w: 440, c: C.savant, title: "ledger_ask → Savant's reading", lines: [{ text: "Root causes found: #10, #13." }, { text: "Fix deployed: #14." }, { text: "Open: errors for one hour." }, { text: "a reading, resting on 3 entries", italic: true, c: C.greyA }] },
+  { a: 3300, b: 3428, x: 910, y: 770, w: 440, c: C.brown, title: "Agent 5 · board_inbox → 2 new", lines: [{ text: "#08 · Agent 2 · pool max 5", c: C.purple }, { text: "#14 · Agent 2 · fix deployed", c: C.purple }, { text: "found by looking back, before you joined", italic: true, c: C.greyA }] },
+  { a: 3612, b: 3738, x: 910, y: 770, w: 440, c: C.brown, title: "Agent 5 · ledger_recall → 1 entry", lines: [{ text: "#10 · Agent 1 · result", c: C.red }, { text: "db-2 clock is 39.6 s ahead" }, { text: "word for word: no model wrote this", italic: true, c: C.greyA }] },
 ];
 
 // ---------- words on screen ----------
 export const CAPTIONS: [number, number, string][] = [
-  [135, 292, "A swarm of agents, each on a different model, about to work on one task."],
-  [300, 456, "The orchestrator writes the goal into the goal state. Code keeps it there: no model decides what the goal is."],
-  [460, 592, "The goal is also the first entry of the logbook: #01."],
-  [597, 792, "Each agent says what it works on. A focus is an entry too: a claim the others can find."],
-  [797, 986, "Every action, result and question is appended as written. Writing calls no model: nothing extracted, nothing indexed."],
-  [990, 1092, "Two SubQ models read the logbook, each in one direction. Neither writes to it."],
-  [1097, 1196, "A new entry: ana finds db-2's clock 39.6 s ahead. It goes to Snap, once."],
-  [1200, 1332, "Snap asks one yes/no per agent, per open question and per goal criterion, up to 120 in one request."],
-  [1336, 1422, "Anything it flags as an answer or as evidence gets a second, separate check."],
-  [1426, 1556, "It lands in dee's inbox, and becomes proposed evidence for criterion 1."],
-  [1560, 1666, "Nobody else is interrupted. On a real record, an agent read 12% of it to stay up to date."],
-  [1670, 1862, "Snap routes every entry this way, about a second after it is written."],
-  [1868, 1986, "eli joins late. Routing forward cannot reach what was written before eli came."],
-  [1990, 2096, "So once per focus, SubQ Savant looks back: it reads the whole open volume, from its cache."],
-  [2100, 2162, "Savant only points: it returns labels as text, never an answer of its own."],
-  [2165, 2262, "Code checks that each label exists. Snap checks that each entry fits eli's work."],
-  [2266, 2386, "eli gets the entries word for word: found before eli joined."],
-  [2392, 2476, "Any agent can also ask the logbook a question nobody planned for."],
-  [2480, 2556, "Savant points to #10 in the open volume. Closed volumes, past 1M tokens, are scanned by Snap."],
-  [2560, 2728, "Snap checks it, and code returns the entry exactly as ana wrote it. No model writes the answer."],
-  [2736, 2926, "A new result. Snap proposes it as evidence for criterion 3, but never marks a criterion met."],
-  [2930, 3070, "An agent marks it met, naming the entry that shows it. The news reaches every inbox."],
-  [3074, 3150, "Every criterion met, each with the entry that shows it."],
-  [3162, 3256, "SubQ Savant looks back: the whole open volume in one cached request. It points to entries by label."],
-  [3260, 3346, "Snap looks forward: it routes every new entry, checks every label, and scans closed volumes."],
-  [3350, 3436, "Code keeps the logbook and the goal state, and returns every entry word for word."],
-  [3440, 3520, "The agents write, ask, and decide when the goal is reached."],
+  [160, 330, "A swarm: an orchestrator and four agents, each on a different model."],
+  [335, 535, "Everything they do goes into one logbook. The whole logbook is a single cached SubQ Savant request."],
+  [540, 712, "The orchestrator states the goal. Code keeps it in the goal state, and it becomes entry #01."],
+  [717, 958, "Each agent states its focus and is told the goal. A focus is an entry too: a claim the others can find."],
+  [962, 1146, "Agents work, and append every action, result and question as written. Writing calls no model."],
+  [1150, 1350, "The logbook is cut into segments that never change. An append only adds to the last one, so it stays in cache."],
+  [1355, 1442, "A new entry: Agent 1 finds db-2's clock 39.6 s ahead. It goes to Snap, once."],
+  [1446, 1587, "Snap asks one yes/no per agent, per open question and per goal criterion, all in one request."],
+  [1591, 1690, "What it flags as an answer or as evidence gets a second, separate check."],
+  [1695, 1806, "#10 waits in Agent 4's inbox, and is proposed as evidence for criterion 1."],
+  [1810, 1996, "Before starting something new, an agent pulls its inbox. Each item says why it was sent."],
+  [2000, 2086, "Agent 4 skips a diagnostic someone already ran, and closes its question."],
+  [2090, 2326, "Every entry is routed this way, about a second after it is written. Nobody has to read everything."],
+  [2330, 2420, "Meanwhile the orchestrator steers. It reads the goal state, with the evidence Snap proposed."],
+  [2424, 2536, "And it asks the logbook how far the group is. For ask, Savant reads the whole cached request."],
+  [2540, 2704, "Savant answers in its own words, and names the entries the answer rests on."],
+  [2708, 2902, "The orchestrator reads the evidence and marks criteria met, naming the entry. Every agent is told."],
+  [2906, 3020, "Agent 5 joins late. Routing forward cannot reach what was written before it came."],
+  [3024, 3136, "So on its first inbox, Savant looks back once over the whole cached logbook."],
+  [3140, 3190, "Savant only points: labels, never an answer of its own."],
+  [3194, 3296, "Code checks each label exists. Snap checks each entry fits Agent 5's work."],
+  [3300, 3428, "Agent 5 starts with what was found before it joined, word for word."],
+  [3432, 3516, "Any agent can ask the logbook a question nobody planned for."],
+  [3520, 3740, "Savant points to #10, Snap checks it, and code returns it exactly as written. No model writes the answer."],
+  [3744, 3890, "A new result. Snap proposes it as evidence for the last criterion."],
+  [3894, 3996, "The orchestrator confirms it. Every criterion met, each with the entry that shows it."],
+  [4010, 4100, "SubQ Savant holds the whole logbook as one cached request. It points to entries, and reads it all for ask."],
+  [4104, 4190, "Snap routes every new entry to the inboxes and the goal, and checks every label Savant names."],
+  [4194, 4280, "Code keeps the logbook and the goal state, and returns every entry word for word."],
+  [4284, 4374, "Agents write and pull their inboxes. The orchestrator steers the goal and confirms what is met."],
 ];
 
 // Which part of the stack is lit in the closing summary.
-export const SUMMARY = { start: 3150, savant: [3162, 3256], snap: [3260, 3346], code: [3350, 3436], agents: [3440, 3520], outro: 3525 } as const;
+export const SUMMARY = { start: 3998, savant: [4010, 4100], snap: [4104, 4190], code: [4194, 4280], agents: [4284, 4374], outro: 4385 } as const;
