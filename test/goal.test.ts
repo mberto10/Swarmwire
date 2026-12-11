@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Board } from "../src/board.ts";
-import { Goal } from "../src/goal.ts";
+import { addEvidence, Goal } from "../src/goal.ts";
 import { SavantLedger } from "../src/ledger.ts";
 
 // A stand-in for SubQ: Savant answers a reading and names nothing; Snap gives each decision the probability the test sets.
@@ -84,12 +85,13 @@ test("ask tells Savant the goal with the question, and recall does not; the reco
   assert.equal(without.goal, undefined);
   const goal = new Goal(ledger);
   goal.set("lead", GOAL);
-  goal.met("ana", 1, 1);
+  ledger.append({ writer: "cy", kind: "result", text: "pytest tests/test_dates.py: 14 passed, after the fix" });
+  goal.met("ana", 1, 3);
   const r = await ledger.ask("How far are we?");
   assert.equal(r.goal, "#00002");
   const asked = calls.filter((c) => c.url.endsWith("/chat/completions"));
   const last = asked[1]!.body.messages.at(-1).content as string;
-  assert.match(last, /^It is now .* UTC\.\nThe group's goal, as entry #00002 states it: Ship the date parser fix\nIt is reached when all of these hold:\n1\. The date tests pass \[met \(#00003 says so, shown by #00001\)\]\n2\. The fix is deployed to production \[open\]\nWithin these limits:\n- No change to the public API\n/);
+  assert.match(last, /^It is now .* UTC\.\nThe group's goal, as entry #00002 states it: Ship the date parser fix\nIt is reached when all of these hold:\n1\. The date tests pass \[met \(#00004 says so, shown by #00003\)\]\n2\. The fix is deployed to production \[open\]\nWithin these limits:\n- No change to the public API\n/);
   assert.match(last, /\n\nQuestion: How far are we\?\n/);
   assert.ok(!JSON.stringify(asked[1]!.body.messages.slice(0, -1)).includes("The group's goal, as entry"), "the goal is in the last message only, so the cached start of the request is untouched");
   await ledger.recall("did the date tests pass?");
@@ -167,4 +169,94 @@ test("a criterion keeps only the most probable entries as evidence", async () =>
   assert.equal(kept.length, 3);
   assert.ok(kept.every((e) => e.probability >= 0.7), "the three with the highest probability");
   assert.deepEqual(kept.map((e) => e.entry.n), [...kept.map((e) => e.entry.n)].sort((a, b) => a - b), "in the order they were written");
+});
+
+// Run a few lines in a process of its own, against the record in `dir`: `goal` and `ledger` are there. Prints what the lines return, or "error: ...".
+const SRC = join(import.meta.dirname, "..", "src");
+const inProcess = (dir: string, lines: string) => new Promise<string>((done) => execFile(process.execPath, ["--import", "tsx", "--input-type=module", "-e",
+  `import { Goal } from ${JSON.stringify(join(SRC, "goal.ts"))}; import { SavantLedger } from ${JSON.stringify(join(SRC, "ledger.ts"))};
+   const ledger = new SavantLedger({ dir: ${JSON.stringify(dir)} }); const goal = new Goal(ledger);
+   try { console.log(String((() => { ${lines} })())); } catch (e) { console.log("error: " + e.message); }`], { cwd: join(SRC, "..") }, (_, out, err) => done((out + err).trim())));
+
+test("several processes say at once that a criterion is met: one entry is written, the others are told it is met already", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-goal-met-"));
+  const ledger = new SavantLedger({ dir });
+  const goal = new Goal(ledger);
+  goal.set("lead", GOAL);                                                                     // 1
+  ledger.append({ writer: "cy", kind: "result", text: "pytest tests/test_dates.py: 14 passed" }); // 2
+  const said = await Promise.all(["ana", "ben", "cy", "dee", "eli"].map((who) => inProcess(dir, `return goal.met("${who}", 1, 2).n;`)));
+  assert.deepEqual(said.filter((x) => x === "3").length, 1, `one of them wrote the entry: ${said.join(" | ")}`);
+  assert.ok(said.filter((x) => x !== "3").every((x) => /^error: Criterion 1 is already marked as met, by #00003\.$/.test(x)), said.join(" | "));
+  assert.equal(ledger.record.size, 3, "who came too late wrote nothing");
+  assert.deepEqual(goal.get()!.criteria[0]!.met!.label, "#00003");
+  assert.equal(JSON.parse(readFileSync(join(dir, "goal.json"), "utf8")).criteria[0].met.n, 3, "goal.json names the entry that was written");
+  // The same for taking it back.
+  const back = await Promise.all(["ana", "ben", "cy"].map((who) => inProcess(dir, `return goal.reopen("${who}", 1, "test_dst fails").kind;`)));
+  assert.deepEqual(back.filter((x) => x === "goal-reopened").length, 1, back.join(" | "));
+  assert.ok(back.filter((x) => x !== "goal-reopened").every((x) => x === "error: Criterion 1 is open."), back.join(" | "));
+  assert.equal(ledger.record.size, 4);
+});
+
+test("several processes set a goal at once: each replies to the one before it, and the last one stands", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-goal-set-"));
+  const who = ["ana", "ben", "cy", "dee", "eli"];
+  const set = await Promise.all(who.map((w) => inProcess(dir, `const g = goal.set("${w}", { statement: "The goal of ${w}", criteria: ["Shared criterion", "Criterion of ${w}"] }); return g.label + " " + g.statement + " | " + g.entry.writer;`)));
+  const ledger = new SavantLedger({ dir });
+  assert.equal(ledger.record.size, 5);
+  for (let n = 1; n <= 5; n++) assert.equal(ledger.get(n)!.re, n === 1 ? undefined : n - 1, "a goal replies to the goal that was current when it was written");
+  const current = new Goal(ledger).get()!;
+  assert.equal(current.label, "#00005");
+  assert.equal(current.statement, `The goal of ${ledger.get(5)!.writer}`);
+  for (const [i, w] of who.entries()) assert.match(set[i]!, new RegExp(`^#0000\\d The goal of ${w} \\| ${w}$`), "set returns the goal it wrote, not one that came after");
+  const stored = JSON.parse(readFileSync(join(dir, "goal.json"), "utf8"));
+  assert.deepEqual(stored.criteria.map((c: { since: number }) => c.since), [1, 5], "the criterion every goal words the same is checked from the first goal on");
+});
+
+test("the entry that says a criterion is met names the goal and the number as they are when it is written", () => {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-goal-now-"));
+  const mine = new Goal(new SavantLedger({ dir })), theirs = new Goal(new SavantLedger({ dir }));
+  mine.set("lead", { statement: "Green", criteria: ["The tests pass", "Deployed"] });            // 1
+  mine.ledger.append({ writer: "cy", kind: "result", text: "14 passed" });                       // 2
+  assert.equal(mine.get()!.criteria[0]!.text, "The tests pass");                                  // this process has read the goal
+  theirs.set("lead", { statement: "Green", criteria: ["Deployed", "The tests pass"] });           // 3: another process puts the criteria the other way round
+  const said = mine.met("ana", 2, "#00002");
+  assert.equal(said.text, "Criterion 2 of the goal #00003 is met: The tests pass\nShown by #00002.");
+  assert.deepEqual(theirs.get()!.criteria.map((c) => [c.number, c.text, c.met?.label]), [[1, "Deployed", undefined], [2, "The tests pass", "#00004"]]);
+  assert.throws(() => mine.reopen("ana", 1, "why"), /Criterion 1 is open/);
+  assert.equal(mine.reopen("ana", 2, "main is red").text, "Criterion 2 of the goal #00003 is open again: The tests pass\nmain is red");
+});
+
+test("only an entry that can show something, written after the criterion was set or opened again, is taken as showing it", () => {
+  const ledger = new SavantLedger();
+  const goal = new Goal(ledger);
+  ledger.append({ writer: "cy", kind: "result", text: "14 passed (last week)" });                // 1
+  goal.set("lead", GOAL);                                                                        // 2
+  ledger.append({ writer: "ana", kind: "focus", text: "the date tests" });                       // 3
+  ledger.append({ writer: "ana", kind: "question", text: "do the date tests pass?" });           // 4
+  ledger.append({ writer: "cy", kind: "result", text: "14 passed" });                            // 5
+  assert.throws(() => goal.met("ana", 1, 1), /#00001 was written before criterion 1 was set or opened again \(#00002\)/);
+  assert.throws(() => goal.met("ana", 1, 2), /#00002 is a goal entry: it cannot show/);
+  assert.throws(() => goal.met("ana", 1, 3), /#00003 is a focus entry/);
+  assert.throws(() => goal.met("ana", 1, 4), /#00004 is a question entry/);
+  assert.equal(ledger.record.size, 5, "a refused claim writes nothing");
+  goal.met("ana", 1, 5);                                                                         // 6
+  assert.throws(() => goal.met("ana", 2, 6), /#00006 is a goal-met entry/);
+  goal.reopen("cy", 1, "test_dst fails on main");                                                // 7
+  assert.throws(() => goal.met("ana", 2, 7), /#00007 is a goal-reopened entry/);
+  assert.throws(() => goal.met("ana", 1, 5), /#00005 was written before criterion 1 was set or opened again \(#00007\)/, "what showed it before it was opened again does not show it now");
+  ledger.append({ writer: "cy", kind: "result", text: "14 passed, test_dst fixed" });            // 8
+  assert.equal(goal.met("ana", 1, 8).re, 8);
+  for (const bad of [NaN, 0, 1.5, -1, 3, "1" as unknown as number]) assert.throws(() => goal.met("ana", bad, 8), /no criterion/);
+  assert.throws(() => ledger.append({ writer: "cy", kind: "goal-met", text: "Criterion 2 is met, trust me" }), /written by the goal/);
+});
+
+test("evidence found for a goal that was replaced meanwhile is kept where the new goal words the criterion the same", () => {
+  const ledger = new SavantLedger();
+  const goal = new Goal(ledger);
+  const first = goal.set("lead", { statement: "Green", criteria: ["The tests pass", "Deployed"] }); // 1
+  ledger.append({ writer: "cy", kind: "result", text: "14 passed; deploy 412 is live" });        // 2
+  const second = goal.set("lead", { statement: "Green", criteria: ["Deployed to production", "The tests pass"] }); // 3: while the board was routing entry 2
+  addEvidence(ledger.record, [{ goal: first.entry.n, index: 0, text: "The tests pass", n: 2, probability: 0.9 }, { goal: first.entry.n, index: 1, text: "Deployed", n: 2, probability: 0.8 }]);
+  assert.equal(second.entry.n, 3);
+  assert.deepEqual(goal.get()!.criteria.map((c) => [c.text, c.evidence.map((e) => e.label)]), [["Deployed to production", []], ["The tests pass", ["#00002"]]]);
 });

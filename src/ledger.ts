@@ -5,9 +5,16 @@
 //     2. Volumes Savant no longer holds are scanned by Snap.
 //     3. Snap gives each named entry the probability that it answers the question; entries under the bar are dropped.
 //     4. Code returns the entries that are left, as they were written. No model writes any part of the answer.
-import { askMessages, CHARS_PER_TOKEN, combineMessages, estimateTokens, messages } from "./context.ts";
-import { goalText, readGoal } from "./goal.ts";
-import { label, LedgerRecord, parseLabel, render, type Entry, type NewEntry } from "./record.ts";
+//
+//   ask(question)
+//     Savant reads the record and answers in its own words, naming the entries the answer rests on. Code returns
+//     those entries beside the answer. With closed volumes, each volume is asked separately and a last small
+//     request combines the answers.
+//
+// Every request to Savant, and every new attempt of one, goes through the scheduler.
+import { askMessages, CHARS_PER_TOKEN, combineMessages, estimateTokens, messages, type Message } from "./context.ts";
+import { GOAL_KINDS, goalText, readGoal } from "./goal.ts";
+import { label, LedgerRecord, parseLabel, render, sizeOption, type Entry, type NewEntry } from "./record.ts";
 import { point, read, type SavantOptions } from "./savant.ts";
 import { Scheduler, type Limits } from "./scheduler.ts";
 import { gate, scan, type SnapOptions } from "./snap.ts";
@@ -83,17 +90,17 @@ export interface Reading {
 export class SavantLedger {
   readonly record: LedgerRecord;
   private readonly scheduler: Scheduler;
-  /** The size of the current volume as the model reads it, counted up to entry `countedTo` of the volume starting at `countedFrom`. */
+  /** The size of the current volume as the model reads it: `chars` characters in its first `to` entries. `from` is the number of the volume's first entry, by which a new volume is told from the one counted. */
   private counted = { from: 0, to: 0, chars: 0 };
 
   constructor(private readonly options: LedgerOptions = {}) {
+    sizeOption("volumeTokens", options.volumeTokens); sizeOption("sealChars", options.sealChars); sizeOption("maxEntryChars", options.maxEntryChars);
     this.record = new LedgerRecord(options.dir);
     this.scheduler = new Scheduler(options.limits);
   }
 
   /** Characters of the current volume, including what other processes have appended. */
-  private currentChars(): number {
-    const current = this.record.current;
+  private currentChars(current: readonly Entry[] = this.record.current): number {
     const first = current[0]?.n ?? 0;
     if (first !== this.counted.from) this.counted = { from: first, to: 0, chars: 0 };
     for (let i = this.counted.to; i < current.length; i++) this.counted.chars += render(current[i]!, this.options.maxEntryChars).length + 2;
@@ -103,8 +110,15 @@ export class SavantLedger {
 
   /** Append an entry. It gets the next number; nothing already written changes. */
   append(input: NewEntry): Entry {
-    if (this.currentChars() / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? VOLUME_TOKENS)) this.record.startVolume();
-    return this.record.append(input);
+    if (GOAL_KINDS.includes(input.kind)) throw new Error(`Entries of kind "${input.kind}" are written by the goal: use board.goal.`);
+    // Whether the volume is full is decided while the record is locked. Decided before, two processes could each close a volume for the same reason, and the second would close one that holds a single entry.
+    return this.record.append(input, { newVolumeIf: (current) => this.currentChars(current) / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? VOLUME_TOKENS) });
+  }
+
+  /** Savant's options for one request: each attempt, the first and any after it, takes its turn in the scheduler and is counted there. */
+  private through(msgs: readonly Message[]): SavantOptions {
+    const tokens = estimateTokens(msgs);
+    return { ...this.options.savant, schedule: (send) => this.scheduler.run(tokens, send) };
   }
 
   /** The entry with this label or number, exactly as it was written. */
@@ -124,19 +138,21 @@ export class SavantLedger {
     const t0 = Date.now();
     const out: Recall = { question, found: false, entries: [], dropped: [], scannedVolumes: 0, seconds: 0 };
     const candidates: { entry: Entry; from: "savant" | "scan" }[] = [];
-    const current = this.record.current;
-    const older = this.options.scanOlder === false ? [] : this.record.older.filter((v) => v.length);
+    // The volumes as they are now. Entries appended while Savant reads are not in the request, and a label it names is looked up among what it was sent.
+    const now = this.record.snapshot();
+    const current = now.current;
+    const older = this.options.scanOlder === false ? [] : now.older.filter((v) => v.length);
 
     const [pointed, scanned] = await Promise.all([
-      current.length ? (async () => { const msgs = messages(current, question, this.options); return this.scheduler.run(estimateTokens(msgs), () => point(msgs, this.options.savant)); })() : null,
+      current.length ? (async () => { const msgs = messages(current, question, this.options); return point(msgs, this.through(msgs)); })() : null,
       Promise.all(older.map((v) => scan([question], v, this.options.snap))),
     ]);
     if (pointed) {
       out.savant = { inputTokens: pointed.inputTokens, cachedTokens: pointed.cachedTokens, seconds: pointed.seconds };
       for (const x of pointed.unreadable) out.dropped.push({ label: x, from: "savant", why: "not a label" });
       for (const n of pointed.named) {
-        const entry = current[n - current[0]!.n];
-        if (entry && entry.n === n) candidates.push({ entry, from: "savant" });
+        const entry = current.find((e) => e.n === n);
+        if (entry) candidates.push({ entry, from: "savant" });
         else out.dropped.push({ label: label(n), from: "savant", why: "no such entry in the volume Savant read" });
       }
     }
@@ -170,21 +186,23 @@ export class SavantLedger {
    * Use recall when you want the entries themselves.
    */
   async ask(question: string, options: { currentOnly?: boolean } = {}): Promise<Reading> {
-    const volumes = (options.currentOnly ? [this.record.current] : [...this.record.older, this.record.current]).filter((v) => v.length);
-    const notRead = this.record.size - volumes.reduce((n, v) => n + v.length, 0);
-    if (!volumes.length) return { question, answer: "The record is empty.", enough: false, restsOn: [], dropped: [], entriesNotRead: notRead, volumesRead: 0, savant: { inputTokens: 0, cachedTokens: 0, seconds: 0 } };
+    // What is read is the record as it is now: a label is looked up in the volume Savant was shown, not in one that has grown since.
+    const now = this.record.snapshot();
+    const volumes = (options.currentOnly ? [now.current] : [...now.older, now.current]).filter((v) => v.length);
+    const notRead = [...now.older, now.current].reduce((n, v) => n + v.length, 0) - volumes.reduce((n, v) => n + v.length, 0);
+    if (!volumes.length) return { question, answer: notRead ? `The current volume is empty. The ${notRead} entries of the record are in closed volumes, which were not read.` : "The record is empty.", enough: false, restsOn: [], dropped: [], entriesNotRead: notRead, volumesRead: 0, savant: { inputTokens: 0, cachedTokens: 0, seconds: 0 } };
     const goal = this.options.goalInAsk === false ? null : this.record.locked(() => readGoal(this.record));
     const context = { ...this.options, ...(goal ? { goal: goalText(goal) } : {}) };
     const t0 = Date.now();
     const parts = await Promise.all(volumes.map((v, i) => {
       const msgs = askMessages(v, question, context, volumes.length > 1 ? { index: i + 1, of: volumes.length } : undefined);
-      return this.scheduler.run(estimateTokens(msgs), () => read(msgs, this.options.savant));
+      return read(msgs, this.through(msgs));
     }));
     let answer = parts[0]!.answer, enough = parts[0]!.enough;
     let inputTokens = parts.reduce((n, p) => n + p.inputTokens, 0), cachedTokens = parts.reduce((n, p) => n + p.cachedTokens, 0);
     if (parts.length > 1) {
       const msgs = combineMessages(question, parts, context);
-      const whole = await this.scheduler.run(estimateTokens(msgs), () => read(msgs, this.options.savant));
+      const whole = await read(msgs, this.through(msgs));
       answer = whole.answer; enough = whole.enough; inputTokens += whole.inputTokens; cachedTokens += whole.cachedTokens;
     }
     const restsOn: Reading["restsOn"] = [];
@@ -193,8 +211,8 @@ export class SavantLedger {
       const v = volumes[i]!;
       dropped.push(...p.unreadable);
       for (const n of p.named) {
-        const entry = v[n - v[0]!.n];
-        if (entry && entry.n === n) restsOn.push({ label: label(n), entry }); else dropped.push(label(n));
+        const entry = v.find((e) => e.n === n);
+        if (entry) restsOn.push({ label: label(n), entry }); else dropped.push(label(n));
       }
     });
     return { question, answer, enough, restsOn, dropped, entriesNotRead: notRead, volumesRead: volumes.length, ...(goal ? { goal: label(goal.n) } : {}), savant: { inputTokens, cachedTokens, seconds: (Date.now() - t0) / 1000 } };
@@ -209,12 +227,14 @@ export class SavantLedger {
     const current = this.record.current;
     if (!current.length) return [];
     const out = [];
-    if (which !== "ask") { const msgs = messages(current, "Which entry is the first of the record?", this.options); const p = await this.scheduler.run(estimateTokens(msgs), () => point(msgs, this.options.savant)); out.push({ inputTokens: p.inputTokens, cachedTokens: p.cachedTokens, seconds: p.seconds }); }
-    if (which !== "recall") { const msgs = askMessages(current, "Which entry is the first of the record?", this.options); const r = await this.scheduler.run(estimateTokens(msgs), () => read(msgs, this.options.savant)); out.push({ inputTokens: r.inputTokens, cachedTokens: r.cachedTokens, seconds: r.seconds }); }
+    if (which !== "ask") { const msgs = messages(current, "Which entry is the first of the record?", this.options); const p = await point(msgs, this.through(msgs)); out.push({ inputTokens: p.inputTokens, cachedTokens: p.cachedTokens, seconds: p.seconds }); }
+    if (which !== "recall") { const msgs = askMessages(current, "Which entry is the first of the record?", this.options); const r = await read(msgs, this.through(msgs)); out.push({ inputTokens: r.inputTokens, cachedTokens: r.cachedTokens, seconds: r.seconds }); }
     return out;
   }
 
-  stats(): { entries: number; volumes: number; currentEntries: number; currentTokens: number; volumeTokens: number } {
-    return { entries: this.record.size, volumes: this.record.older.length + 1, currentEntries: this.record.current.length, currentTokens: Math.round(this.currentChars() / CHARS_PER_TOKEN), volumeTokens: this.options.volumeTokens ?? VOLUME_TOKENS };
+  /** `damaged`: lines in the volumes that are not entries (a writer died in the middle of one, or a file was edited). They are passed over; 0 in a sound record. */
+  stats(): { entries: number; volumes: number; currentEntries: number; currentTokens: number; volumeTokens: number; damaged: number } {
+    const now = this.record.snapshot();
+    return { entries: this.record.size, volumes: now.older.length + 1, currentEntries: now.current.length, currentTokens: Math.round(this.currentChars(now.current) / CHARS_PER_TOKEN), volumeTokens: this.options.volumeTokens ?? VOLUME_TOKENS, damaged: this.record.damaged };
   }
 }

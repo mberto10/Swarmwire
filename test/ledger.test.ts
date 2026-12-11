@@ -334,7 +334,7 @@ test("routing that a process left unfinished is done again by another, and nothi
   second.ledger.append({ writer: "cy", kind: "result", text: "the parser also fails on DST" });
   const now = JSON.parse(readFileSync(join(dir, "board.json"), "utf8"));
   writeFileSync(join(dir, "board.json"), JSON.stringify({ ...now, claim: { to: 3, at: Date.now() } }));
-  assert.deepEqual(await second.route({ waitMs: 300 }), { routed: 0, decisions: 0 });
+  assert.deepEqual(await second.route({ waitMs: 300 }), { routed: 0, decisions: 0, busy: true });
 });
 
 test("ask reads every volume separately and combines the answers; closed volumes are asked as parts", async () => {

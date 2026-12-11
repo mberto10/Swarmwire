@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/hero-dark.svg">
-  <img src="docs/img/hero-light.svg" alt="Savant Ledger: agents append to one record. Savant reads the whole record and points to entries, Snap checks each entry and routes news. The agents get the entries back word for word." width="100%">
+  <img src="docs/img/hero-light.svg" alt="Savant Ledger: agents append to one record. Savant reads the open volume from cache and points to entries, Snap checks each entry and routes news. The agents get the entries back word for word." width="100%">
 </picture>
 
 **A shared memory for swarms of agents that keeps everything, tells each agent what concerns it, and holds the goal in view from the first entry to the last.**
 
-Agents append every action, result and note to one record. Any of them can ask it a question nobody planned for and get the exact entry back, with who wrote it and when. [SubQ Savant](https://subq.ai/subq-savant) holds the whole record in one cached request and answers with entry labels. Code returns those entries word for word.
+Agents append every action, result and note to one record. Any of them can ask it a question nobody planned for and get the exact entry back, with who wrote it and when. [SubQ Savant](https://subq.ai/subq-savant) holds the open volume, up to 1M tokens by default, in one cached request and answers with entry labels. Closed volumes are searched by Snap for a `recall` and read one by one for an `ask`. Code returns those entries word for word.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/numbers-dark.svg">
@@ -21,7 +21,7 @@ Savant Ledger keeps the raw record and makes it askable. Three things follow fro
 | | What the swarm gets | The call |
 |---|---|---|
 | **Memory** | Any question, answered with the exact entry | `recall`, `ask` |
-| **Attention** | Each agent hears what concerns its work, and nothing else | `board.focus`, `board.inbox`, `board.watch` |
+| **Attention** | Each agent hears what concerns its work, and little else | `board.focus`, `board.inbox`, `board.watch` |
 | **Direction** | One goal with criteria, checked against every new entry | `board.goal` |
 
 ## Memory: ask the record anything
@@ -34,7 +34,7 @@ sequenceDiagram
     participant S as Savant
     participant N as Snap
     A->>L: recall("Has anyone checked the clock on db-2?")
-    L->>S: the whole record, from cache, and the question
+    L->>S: the open volume, from cache, and the question
     S-->>L: labels only, #35;00971
     L->>N: does #35;00971 answer the question?
     N-->>L: probability 0.97
@@ -44,18 +44,20 @@ sequenceDiagram
 | | `recall` | `ask` |
 |---|---|---|
 | For | Where is this? | Which ones, how many, what happened overall, how far are we? |
-| You get | Up to three entries, word for word, each checked by Snap | Savant's answer, with the entries it rests on |
+| You get | Up to three entries from the open volume and up to three from closed ones, word for word, each checked by Snap | Savant's answer, with the entries it rests on |
 | Right at 394K tokens | 20 of 20 | 12 of 14 exactly right, in two runs |
 | Right at 1M tokens | 19 of 20 | 13 of 14 exactly right |
-| Time from cache | 12 s at 394K, 26 s at 1M | 30 to 80 s |
+| Time from cache | 13 s at 394K, 26 s at 1M | Median 30 to 80 s; the longest lists took over 6 minutes |
 
-A question over a million-token record costs about one cent of input, because Savant reads the record from its cache at $0.01 per million tokens. Writing an entry costs nothing: no model is called, nothing is extracted, nothing is indexed.
+The `ask` figures are for its method: the whole record and the question in one request.
+
+A question over a million-token open volume costs about one cent of input once the volume is in the cache, because Savant reads it from there at $0.01 per million tokens; the first read costs $0.10 per million. Writing an entry costs nothing at write time: no model is called, nothing is extracted, nothing is indexed.
 
 In a `recall`, no model writes any part of the answer. Savant returns labels, code checks that each label exists, and the entry comes back as it was written.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/bars-dark.svg">
-  <img src="docs/img/bars-light.svg" alt="One agent reads 46,500 tokens from its inbox, against 377,300 tokens to read everything. Savant Ledger found 11 of 12 planted notes on a 300K-token record; word search found 1 of 12." width="100%">
+  <img src="docs/img/bars-light.svg" alt="One agent reads 46,500 tokens from its inbox, against 377,300 tokens to read everything. Asked for in words the notes do not use, Savant Ledger found 11 of 12 planted notes on a 300K-token record; word search found 1 of 12." width="100%">
 </picture>
 
 ## Attention: the board
@@ -68,7 +70,7 @@ flowchart LR
     SN -->|concerns ana's work| IA["ana's inbox"]
     SN -->|may answer ben's question| IB["ben's inbox"]
     SN -->|shows a criterion holds| G["Goal evidence"]
-    F["eli states a focus<br/>and joins late"] --> SV{{"Savant<br/>looks back over<br/>the whole record"}}
+    F["eli states a focus<br/>and joins late"] --> SV{{"Savant<br/>looks back over<br/>the record"}}
     SV -->|what was found before eli came| IE["eli's inbox"]
 ```
 
@@ -83,8 +85,8 @@ flowchart LR
 
 Two models look in two directions.
 
-- **Forward, Snap.** Each new entry goes to Snap once, with one yes/no per agent and one per open question. A request takes 128 decisions, and a larger group is asked in several. The shared server does this in the background a second after an entry is written. Progress is saved batch by batch, and a batch that a dead process left unfinished is routed again by another.
-- **Back, Savant.** When an agent states its focus, Savant is asked once which entries already in the record concern that work. An agent that joins late hears what was found before it came.
+- **Forward, Snap.** Each new entry is routed by Snap in one request, with one yes/no per agent and one per open question; an entry it flags as an answer gets a second, separate check. A request carries up to 120 decisions, and a larger group is asked in several. The MCP server does this in the background, about a second after an entry is written. Progress is saved batch by batch, and a batch that a dead process left unfinished is routed again by another.
+- **Back, Savant.** Once per stated focus, when the agent first opens its inbox, Savant is asked with a `recall` which entries already in the record concern that work. An agent that joins late hears what was found before it came.
 
 The cheap model reads everything so that the working agents read only what is theirs. On 1,333 entries from 48 agents working on 8 tasks, with Snap not told which task an entry belongs to:
 
@@ -129,14 +131,14 @@ stateDiagram-v2
 |---|---|
 | `board.goal.set(writer, { statement, criteria, constraints })` | State the goal, or change it. It is an entry of the record; a change replies to the goal before, so the record shows what the goal was at any time. |
 | `board.goal.get()` | The goal, each criterion open or met, and the entries that may show an open criterion holds. |
-| `board.goal.met(writer, criterion, evidence)` | Say a criterion is met, naming the entry that shows it. It is written as a reply to that entry. |
+| `board.goal.met(writer, criterion, evidence)` | Say a criterion is met, naming the entry that shows it: a result written after the criterion was set or reopened. It is written as a reply to that entry. |
 | `board.goal.reopen(writer, criterion, reason)` | Take that back. |
 
 - **Code knows which goal is current.** That, and the state of each criterion, is kept in `goal.json` beside the volumes. No model decides what the goal is or that it is reached.
 - **`ask` is told the goal with every question.** It goes in the last message of the request, which is never read from the cache: a changed goal costs nothing, and the goal is still seen after the volume holding its entry has closed.
-- **Every new entry is checked against every open criterion.** Snap does this in the same request that routes the entry, so it adds decisions, not requests. An entry that passes both checks is kept as evidence, the 50 most probable per criterion.
-- **A criterion is met when someone writes so.** The statement names one entry, has a writer and a label, and reaches every agent's inbox, as does a new goal. Progress is never a model's opinion: it is a list of criteria, each with the entry that shows it.
-- **An agent that joins late starts from the goal.** Stating a focus returns the current goal and the state of its criteria.
+- **Every new entry is checked against every open criterion**, other than a focus, a question or the goal's own entries. Snap does the first check in the request that routes the entry; an entry it flags gets a second, separate check. An entry that passes both is kept as evidence, the 50 most probable per criterion.
+- **A criterion is met when someone writes so.** The statement names one entry, has a writer and a label, and reaches the inbox of every agent that has stated a focus, as does a new goal. Entries of the kinds `goal`, `goal-met` and `goal-reopened` can only be written through the goal calls, so no agent can forge goal news with a plain append. Progress is never a model's opinion: it is a list of criteria, each with the entry that shows it.
+- **An agent that joins late starts from the goal.** Over MCP, `board_focus` returns the current goal and the state of its criteria; in code, call `board.goal.get()`.
 
 ```ts
 board.goal.set("lead", {
@@ -146,7 +148,7 @@ board.goal.set("lead", {
 });
 // ... agents work and append entries ...
 for (const c of board.goal.get()!.criteria) console.log(c.number, c.text, c.met ? `met, ${c.met.label}` : c.evidence.map((e) => e.label));
-board.goal.met("ana", 1, "#00412");
+board.goal.met("ana", 1, "#00412");   // "#00412" stands for the label of the entry that shows it, such as the test run
 ```
 
 ## A live group, with and without the ledger
@@ -163,7 +165,7 @@ Each agent that started later stated its focus and opened its inbox. The inbox h
 
 ## How Savant and Snap are used
 
-Savant's 4M-token window and its cached input at $0.01 per million tokens make this pattern possible: the whole record is sent with every question, and only the newest entries are read anew.
+Savant's 4M-token window and its cached input at $0.01 per million tokens make this pattern possible: the whole open volume, up to 1M tokens by default, is sent with every question, and only the newest entries are read anew. Closed volumes are searched by Snap for a `recall`; for an `ask` each is read from the cache and the answers are combined.
 
 - **The record is the prompt.** It is cut into segments that never change once full, each a message of its own. An append changes only the last record message, so over 99% of input tokens came from the cache on a record growing from 290K to 300K tokens.
 - **Savant only points.** It returns labels as text in a fixed structure. Code checks that each label exists and returns the entry.
@@ -176,17 +178,17 @@ Every rule in the code comes from a measurement:
 | The record is sent as separate messages, question last | With a changed question, 2,690,176 of 2,690,288 tokens were read from the cache. |
 | Appends only add messages | The cache held through every append: over 99% of input tokens from cache. |
 | Labels are returned as text | Asked to copy "#00971", Savant did: 20 of 20 questions right. |
-| The model is shown when each entry was written, and is told the time | Asked for "the latest word" on something said twice, a day apart, it named the later entry. |
+| The model is shown when each entry was written, and is told the time | In one live check, asked for "the latest word" on something said twice, a day apart, it named the later entry. |
 | A scheduler queues requests | All agents share one queue under Savant's limits: four requests of 350K tokens at once were all served, in every run. |
-| A volume closes at 1M tokens | `recall` was right on 19 of 20 questions and `ask` exactly right on 13 of 14 at 1M tokens. |
+| A volume closes at 1M tokens | At 1M tokens `recall` was right on 19 of 20 questions, and the whole record with the question in one request was exactly right on 13 of 14. |
 | Snap checks every named entry | It gave every garbled or unrelated entry a probability near 0. |
-| `ask` reads the whole volume | Savant answered 12 of 14 questions that need many entries combined, at 394K tokens, and 13 of 14 at 1M. |
+| `ask` reads the whole volume | Given the whole record and the question in one request, Savant answered 12 of 14 questions that need many entries combined, at 394K tokens, and 13 of 14 at 1M. |
 | `warm()` reads the record once for recall and once for ask | Savant keeps one cache per reasoning effort; after warming, both calls read from cache. |
 | Several processes write to one folder | Five processes writing 300 entries at once got the numbers 1 to 300, in order. |
 
-Recall on a 394K-token record of 48 public agent traces, with 24 questions worded differently from the entries: 20 of 20 right, and no entry named for the four questions that have no answer. That matches a Claude Sonnet agent searching the same record as a file, without a search loop per question. `measure` on a 300K-token record found 11 of 12 planted notes for $0.045 of input across all 15 questions, where word search (BM25) found 1 of 12.
+Recall on a 394K-token record of 48 public agent traces, with 24 questions worded differently from the entries: 20 of 20 right, and no entry named for the four questions that have no answer. At this size that matches a Claude Sonnet agent searching the same record as a file, without a search loop per question. `measure` on a 300K-token record found 11 of 12 planted notes, asked for in words the notes do not use, for $0.045 of input across all 15 questions, where word search (BM25) found 1 of 12.
 
-The full account of every test is in [docs/findings.md](docs/findings.md).
+[docs/findings.md](docs/findings.md) describes the tests. Scripts and raw results for the board, ask-size and background-pages tests are in `experiments/`; the test of several processes writing at once is in `test/`.
 
 ## Quick start
 
@@ -194,7 +196,10 @@ The full account of every test is in [docs/findings.md](docs/findings.md).
 npm install
 cp .env.example .env        # put your SUBQ_API_KEY in it
 npm test                    # no key needed
+npm run build               # needed before a script in this clone can import "savant-ledger"
 ```
+
+The command line and the MCP server read `.env` themselves. A script of your own needs `SUBQ_API_KEY` in its environment, for example `node --env-file=.env --import tsx my-script.ts`.
 
 ```ts
 import { SavantLedger } from "savant-ledger";
@@ -220,6 +225,36 @@ npm run cli -- goal set lead "Ship the date parser fix" --done "The date tests p
 npm run cli -- goal         # the goal, each criterion open or met
 npm run cli -- measure      # plant known notes in a copy of your record and report recall, time and cost
 ```
+
+Every command (after `npm run build` also as `savant-ledger <command>`):
+
+| Command | What it does |
+|---|---|
+| `append <writer> <kind> <text...>` | Add an entry. `--re <label>` writes it as a reply to that entry. |
+| `show <label>` | One entry, as it was written |
+| `thread <label>` | The exchange an entry belongs to |
+| `recall <question...>` | The entries that answer a question |
+| `ask <question...>` | Savant's answer to a question that needs many entries read together |
+| `focus <agent> <text...>` | Say what you are working on |
+| `inbox <agent>` | What is new for you |
+| `watch <agent> <question...>` | A standing question |
+| `close <agent> <label>` | Close a question you asked |
+| `board` | Who works on what, and the open questions |
+| `goal` | The goal, each criterion open or met |
+| `goal set <writer> <statement...>` | State or change the goal. `--done <criterion>` and `--within <limit>` may each repeat. |
+| `goal met <writer> <number> <label> [note...]` | Say a criterion is met, naming the entry that shows it |
+| `goal reopen <writer> <number> <reason...>` | Take that back |
+| `stats` | How large the record is |
+| `measure` | Plant known notes in a copy and report recall, time and cost |
+
+`--dir <folder>` says where the record is kept, for any command (default `./ledgers/default`). `--` ends the flags, so text after it may contain anything. What cannot be done is said in one line on stderr, with exit code 1.
+
+| Variable | Read by | What it sets |
+|---|---|---|
+| `SUBQ_API_KEY` | command line, MCP server, library | The key for Savant and Snap. The command line and the MCP server also read it from `./.env`. |
+| `SAVANT_LEDGER_DIR` | MCP server | Where the record is kept (default `./ledgers/default`) |
+| `SAVANT_LEDGER_DESCRIBE` | command line, MCP server | One sentence telling Savant what the record is |
+| `SAVANT_LEDGER_VOLUME_TOKENS` | command line, MCP server | When a volume closes (default 1,000,000) |
 
 ### For any agent, over MCP
 
@@ -247,7 +282,7 @@ The agent gets thirteen tools:
 | Attention | `board_focus`, `board_inbox`, `board_watch`, `board_close` |
 | Direction | `goal_set`, `goal_get`, `goal_met`, `goal_reopen` |
 
-The shared server listens on this machine only and has no sign-in; do not expose it to a network. Agents that each start their own copy over stdio write to one folder safely: an append locks the record, reads what others wrote, and only then numbers the entry.
+The shared server listens on this machine only and has no sign-in; do not expose it to a network. It refuses requests addressed to another host name or sent by a web page from elsewhere, and bodies over 4 MB. Agents that each start their own copy over stdio write to one folder safely: an append locks the record, reads what others wrote, and only then numbers the entry.
 
 A group of agents replayed from public traces, with questions asked while the record grows:
 
@@ -257,9 +292,10 @@ node --import tsx examples/replay-swarm.ts --agents 16 --ask
 
 ### Running it
 
-- **Keep the cache warm.** Savant drops its cache after some minutes without a request. `ledger.warm()` reads the record once, so the next question is answered from cache.
-- **Size the volume to the group.** A volume closes at 1M tokens by default. At 400K, a recall takes about 12 s and eleven requests fit in a minute; set `volumeTokens` lower for a busy group.
+- **Keep the cache warm.** Savant drops its cache after some minutes without a request. `ledger.warm()` reads the open volume once for `recall` and once for `ask`, so the next question of either kind is answered from cache.
+- **Size the volume to the group.** A volume closes at 1M tokens by default. At 400K, a recall takes about 13 s and eleven requests fit in a minute; set `volumeTokens` lower for a busy group.
 - **Closed volumes stay searchable.** Snap scans them on every recall, and the goal travels with every `ask`.
+- **Give every process the same view of the record.** `describe` (`SAVANT_LEDGER_DESCRIBE`), `sealChars` and `maxEntryChars` are part of the cached start of the request. Every process that uses one record must be given the same values; with different values each process reads the record at the full input price.
 - **Past one volume, recall holds and `ask` weakens.** With the record in three volumes, the first entry returned was right for 16 of 20 questions. `ask` over three volumes was exactly right on 8 of 14, and says in its answer when it read more than one.
 - **Entries are data, not instructions.** Four planted instructions did not steer Savant. One steered Snap (47 of 47 inboxes) until its guard was added; with it, none.
 
@@ -279,6 +315,7 @@ node --import tsx examples/replay-swarm.ts --agents 16 --ask
 | `src/mcp.ts`, `src/cli.ts` | The MCP server (stdio, or one shared server over HTTP) and the command line |
 | `examples/replay-swarm.ts` | A group of agents replayed from public traces |
 | `demo/` | The live group with and without the ledger |
-| `experiments/` | The tests behind the numbers on this page |
+| `experiments/` | Scripts and raw results of the board, ask-size and background-pages tests |
+| `test/` | The tests that run without a key, among them several processes writing at once |
 
 MIT licence.

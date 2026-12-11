@@ -4,7 +4,7 @@
 // stands for the cheapest alternative. It does not stand for an agent that searches: in our own tests a capable
 // agent with file search matched Savant's recall, and you should expect that here too.
 import { SavantLedger, type LedgerOptions } from "./ledger.ts";
-import type { Entry } from "./record.ts";
+import { label, type Entry } from "./record.ts";
 
 export const PLANTS: { note: string; ask: string }[] = [
   { note: "Mara rotates the password of the staging database on the 14th of each month.", ask: "Who changes the credentials of the pre-production data store, and when?" },
@@ -29,7 +29,7 @@ export const ABSENT = [
 export interface Measured {
   entries: number;
   tokens: number;
-  savant: { rightFirst: number; rightAny: number; of: number; namedWhereNoAnswer: number; ofAbsent: number; medianSeconds: number; maxSeconds: number; cachedShare: number; inputCostUsd: number };
+  savant: { rightFirst: number; rightAny: number; of: number; namedWhereNoAnswer: number; ofAbsent: number; medianSeconds: number; maxSeconds: number; cachedShare: number; /** Savant's input tokens for the first read and the questions, at $0.10 a million read new and $0.01 a million from the cache. */ inputCostUsd: number; /** What `inputCostUsd` does not count. */ inputCostLeavesOut: string };
   wordSearch: { rightFirst: number; of: number };
   rows: { ask: string; planted: string | null; named: string[]; right: boolean; seconds: number }[];
 }
@@ -71,7 +71,9 @@ export async function measure(entries: readonly Entry[], options: LedgerOptions 
   const all = copy.record.current;
   const stats = copy.stats();
   options.log?.(`${stats.entries} entries, about ${stats.currentTokens} tokens; reading the record once`);
-  await copy.warm("recall");
+  // The first read is the one request that is paid in full: it belongs in the cost, though not in the share read from the cache.
+  const first = await copy.warm("recall");
+  const firstInput = first.reduce((n, r) => n + r.inputTokens, 0), firstCached = first.reduce((n, r) => n + r.cachedTokens, 0);
   const questions = [...PLANTS.map((p, i) => ({ ask: p.ask, n: planted.get(i)! as number | null })), ...ABSENT.map((ask) => ({ ask, n: null as number | null }))];
   const rows: Measured["rows"] = [];
   let cached = 0, input = 0;
@@ -81,12 +83,14 @@ export async function measure(entries: readonly Entry[], options: LedgerOptions 
       const r = await copy.recall(q.ask);
       cached += r.savant?.cachedTokens ?? 0; input += r.savant?.inputTokens ?? 0;
       const named = r.entries.map((e) => e.entry.n);
-      rows.push({ ask: q.ask, planted: q.n === null ? null : `#${String(q.n).padStart(5, "0")}`, named: r.entries.map((e) => e.label), right: q.n === null ? named.length === 0 : named[0] === q.n, seconds: r.seconds });
+      rows.push({ ask: q.ask, planted: q.n === null ? null : label(q.n), named: r.entries.map((e) => e.label), right: q.n === null ? named.length === 0 : named[0] === q.n, seconds: r.seconds });
       options.log?.(`${rows.at(-1)!.right ? "right" : "WRONG"}  ${r.seconds.toFixed(1)} s  ${q.ask}`);
     }
   }));
   const withAnswer = rows.filter((r) => r.planted), absent = rows.filter((r) => !r.planted);
   const secs = rows.map((r) => r.seconds).sort((a, b) => a - b);
+  const leavesOut = "Savant's output tokens and Snap's requests (the gate, one for each entry Savant names)";
+  options.log?.(`The input cost counts Savant's first read and the questions. It leaves out ${leavesOut}.`);
   return {
     entries: stats.entries, tokens: stats.currentTokens,
     savant: {
@@ -94,7 +98,8 @@ export async function measure(entries: readonly Entry[], options: LedgerOptions 
       namedWhereNoAnswer: absent.filter((r) => !r.right).length, ofAbsent: absent.length,
       medianSeconds: secs[Math.floor(secs.length / 2)] ?? 0, maxSeconds: secs.at(-1) ?? 0,
       cachedShare: input ? cached / input : 0,
-      inputCostUsd: ((input - cached) * 0.1 + cached * 0.01) / 1e6,
+      inputCostUsd: ((input + firstInput - cached - firstCached) * 0.1 + (cached + firstCached) * 0.01) / 1e6,
+      inputCostLeavesOut: leavesOut,
     },
     wordSearch: { rightFirst: PLANTS.filter((p, i) => wordSearch(all, p.ask) === planted.get(i)).length, of: PLANTS.length },
     rows,

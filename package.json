@@ -1,7 +1,7 @@
 {
   "name": "savant-ledger",
   "version": "0.1.0",
-  "description": "An append-only record that SubQ Savant holds in a cached request and points into. Code returns the entries word for word.",
+  "description": "A shared, append-only record for groups of AI agents: any agent can ask it and get entries back word for word, each agent is sent what concerns its work, and the group's goal is checked against every new entry.",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22" },
@@ -12,6 +12,7 @@
   "files": ["dist", "README.md", "LICENSE"],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
+    "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --import tsx --test test/*.test.ts",
     "cli": "node --import tsx src/cli.ts",

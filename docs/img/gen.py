@@ -46,7 +46,7 @@ def hero(c):
     mx = 950
     b += t(mx, 216, "SUBQ MODELS", 12, c["ink3"], 600, extra=' letter-spacing="1.2"')
     b += box(mx, 230, 198, 108, c["blueT"], c["blue"])
-    b += t(mx + 18, 262, "Savant", 20, c["ink"], 700) + t(mx + 18, 286, "reads the whole record", 14, c["ink2"]) + t(mx + 18, 306, "from cache and points:", 14, c["ink2"]) + t(mx + 18, 326, "#00971", 14, c["blue"], 600, font=M)
+    b += t(mx + 18, 262, "Savant", 20, c["ink"], 700) + t(mx + 18, 286, "reads the open volume", 14, c["ink2"]) + t(mx + 18, 306, "from cache and points:", 14, c["ink2"]) + t(mx + 18, 326, "#00971", 14, c["blue"], 600, font=M)
     b += box(mx, 358, 198, 108, c["orangeT"], c["orange"])
     b += t(mx + 18, 390, "Snap", 20, c["ink"], 700) + t(mx + 18, 414, "checks each entry and", 14, c["ink2"]) + t(mx + 18, 434, "routes news to whoever", 14, c["ink2"]) + t(mx + 18, 454, "it concerns", 14, c["ink2"])
     # arrows
@@ -86,9 +86,9 @@ def bars(c):
             s += t(x + W + 14, y + 41, lab, 15, c["ink"], 600)
         return s
     b += panel(40, "What one agent reads", "Tokens, on a record of 1,333 entries", [("Its inbox", 46500, "46,500", True), ("Everything", 377300, "377,300", False)], 377300, "")
-    b += panel(640, "Finding a planted note", "Notes found, of 12, on a 300K-token record", [("Savant Ledger", 11, "11 of 12", True), ("Word search (BM25)", 1, "1 of 12", False)], 12, "")
+    b += panel(640, "Finding a planted note", "Of 12 notes on a 300K-token record, asked for in words they do not use", [("Savant Ledger", 11, "11 of 12", True), ("Word search (BM25)", 1, "1 of 12", False)], 12, "")
     b += f'<line x1="602" y1="34" x2="602" y2="226" stroke="{c["line"]}"/>'
-    return svg(1204, 250, b, c, "An agent reads 46,500 tokens from its inbox against 377,300 for everything. The ledger found 11 of 12 planted notes, word search found 1.")
+    return svg(1204, 250, b, c, "An agent reads 46,500 tokens from its inbox against 377,300 for everything. Asked for in words the notes do not use, the ledger found 11 of 12 planted notes, word search found 1.")
 
 for name, fn in [("hero", hero), ("numbers", numbers), ("bars", bars)]:
     for mode in ("light", "dark"):

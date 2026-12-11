@@ -1,7 +1,8 @@
 // The record: entries that are appended and never changed. Each has a number that is never reused, and a label
 // made from it ("#00971"). Entries are kept as JSON lines in volumes: when a volume is full a new one is started,
 // and the numbering goes on.
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, rmdirSync, statSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export interface Entry {
@@ -33,109 +34,262 @@ export function parseLabel(x: unknown): number | null {
  * Text longer than `maxChars` is cut for the model only; the record keeps all of it.
  */
 export function render(e: Entry, maxChars = 6000): string {
+  sizeOption("maxEntryChars", maxChars);
   const meta = e.meta ? Object.entries(e.meta).map(([k, v]) => ` | ${k} ${v}`).join("") : "";
   const when = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(e.at) ? ` | ${e.at.slice(0, 10)} ${e.at.slice(11, 16)}` : "";
   const re = e.re ? ` | reply to ${label(e.re)}` : "";
   const text = e.text.trim();
-  return `[${label(e.n)}] ${e.writer} | ${e.kind}${when}${re}${meta}\n${text.length > maxChars ? `${text.slice(0, maxChars)} [cut]` : text}`;
+  // A character outside the basic plane is two code units: the cut never falls between them.
+  const cut = text.length > maxChars ? Math.max(0, Math.floor(maxChars) - (/[\uD800-\uDBFF]/.test(text[Math.floor(maxChars) - 1] ?? "") ? 1 : 0)) : -1;
+  return `[${label(e.n)}] ${e.writer} | ${e.kind}${when}${re}${meta}\n${cut >= 0 ? `${text.slice(0, cut)} [cut]` : text}`;
 }
+
+/** A size given as an option has to be a number above zero. NaN would switch the limit off without a word. */
+export function sizeOption(name: string, value: number | undefined): void {
+  if (value !== undefined && !(typeof value === "number" && Number.isFinite(value) && value > 0)) throw new RangeError(`${name} must be a number above zero, not ${String(value)}.`);
+}
+
+const oneLine = (x: unknown) => typeof x === "string" && x.trim() !== "" && !/[\r\n\u2028\u2029]/.test(x);
+/** The number of the entry a reply names: a whole number from 1, or a label. Anything else names no entry. */
+const replyNumber = (x: unknown): number | null => { const n = typeof x === "number" ? x : typeof x === "string" ? parseLabel(x) : null; return n !== null && Number.isInteger(n) && n >= 1 ? n : null; };
+/** What an entry must be before it gets a number. The writer and the kind stand in the entry's first line as the model reads it, so neither may hold a line break. */
+function check(input: NewEntry): void {
+  if (typeof input?.text !== "string" || !input.text.trim()) throw new Error("An entry needs text.");
+  if (!oneLine(input.writer)) throw new Error("An entry needs a writer: a name, on one line.");
+  if (!oneLine(input.kind)) throw new Error("An entry needs a kind: a word such as note or result, on one line.");
+  if (input.replyTo !== undefined && replyNumber(input.replyTo) === null) throw new Error(`There is no entry ${String(input.replyTo)} to reply to.`);
+}
+/** A line of a volume as an entry, or null when it is not one (a line a writer did not finish, or a file someone edited). */
+function parseEntry(line: string): Entry | null {
+  let e: any;
+  try { e = JSON.parse(line); } catch { return null; }
+  if (!e || typeof e !== "object" || !Number.isInteger(e.n) || e.n < 1 || typeof e.writer !== "string" || typeof e.kind !== "string" || typeof e.text !== "string" || typeof e.at !== "string") return null;
+  if (e.meta && typeof e.meta === "object") Object.freeze(e.meta);
+  return Object.freeze(e) as Entry;
+}
+
+/** The lock was taken over while this process held it. Thrown before anything is written, so the step can be done again. */
+export class LockLost extends Error { constructor(message: string) { super(message); this.name = "LockLost"; } }
+const STALE_MS = 10_000;
+
+
 
 const volumeFile = (v: number) => `volume-${String(v).padStart(4, "0")}.jsonl`;
 const pause = (ms: number) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+const code = (e: unknown) => (e as NodeJS.ErrnoException).code;
 
 /**
  * The record. Several processes may write to the same folder at once (each agent's own server, for example):
  * an append takes a lock on the folder, reads what others have written since, and only then gives the entry its
- * number. Every read first picks up what others have appended.
+ * number. Every read first picks up what others have appended. Entries are frozen: what is read from the record
+ * cannot be changed through it.
  */
 export class LedgerRecord {
   private volumes: Entry[][] = [[]];
   /** How many bytes of each volume's file have been read. */
   private offsets: number[] = [0];
+  /** The number of the last entry. */
+  private last = 0;
+  /** Lines that are not entries, and how many of them came since the last entry (each may have been one, so the next number may be that much higher). */
+  private damagedLines = 0;
+  private slack = 0;
+  /** This process's token in the lock file while it holds the lock. */
+  private held: string | null = null;
 
   /** `dir`: where the volumes are kept. Without it the record lives in memory only. */
   constructor(private readonly dir?: string) {
     if (!dir) return;
     mkdirSync(dir, { recursive: true });
-    this.locked(() => { if (!existsSync(join(dir, volumeFile(1)))) writeFileSync(join(dir, volumeFile(1)), ""); });
+    this.locked(() => { if (!existsSync(join(dir, volumeFile(1)))) writeFileSync(join(dir, volumeFile(1)), "", { flag: "wx" }); });
     this.refresh();
   }
 
-  /** Run `fn` while holding the folder's lock. A lock left by a process that died is taken over after 10 seconds. Not re-entrant. */
+  /**
+   * Run `fn` while holding the folder's lock. The lock is a file that holds its owner's token. One older than 10
+   * seconds was left by a process that died (or one that stalled) and is taken over; a process that was taken over
+   * finds out before it writes (`LockLost`) and writes nothing. Not re-entrant.
+   */
   locked<T>(fn: () => T): T {
     if (!this.dir) return fn();
-    const lock = join(this.dir, ".lock");
-    for (let waited = 0; ; waited += 5) {
-      try { mkdirSync(lock); break; }
-      catch (e) {
-        if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
-        try { if (Date.now() - statSync(lock).mtimeMs > 10_000) { rmdirSync(lock); continue; } } catch { continue; }
-        if (waited > 30_000) throw new Error(`The record in ${this.dir} is locked by another process.`);
-        pause(5);
-      }
+    if (this.held) throw new Error("The record's lock is held here already: `locked` cannot be called inside `locked`.");
+    const lock = join(this.dir, ".lock"), token = `${process.pid}.${randomBytes(8).toString("hex")}`, since = Date.now();
+    for (;;) {
+      try { writeFileSync(lock, token, { flag: "wx" }); break; }
+      catch (e) { if (code(e) !== "EEXIST" && code(e) !== "EISDIR") throw e; }
+      if (this.takeOver(lock)) continue;
+      if (Date.now() - since > 30_000) throw new Error(`The record in ${this.dir} is locked by another process.`);
+      pause(5);
     }
-    try { return fn(); } finally { try { rmdirSync(lock); } catch { /* taken over as stale: nothing to release */ } }
+    this.held = token;
+    try { return fn(); }
+    finally {
+      this.held = null;
+      // Only its owner releases a lock: after a takeover the file is someone else's, or gone.
+      try { if (readFileSync(lock, "utf8") === token) rmSync(lock); } catch { /* nothing to release */ }
+    }
   }
 
-  /** A small JSON file kept beside the volumes (the board's state). Read and write it inside `locked`. */
+  /**
+   * Remove the lock if it is stale; true when it was. Several processes may find it stale at the same moment, and
+   * the second must not remove the lock the first has made since. So removing is a turn only one process has at a
+   * time (a file of its own, made and removed within the step), and the lock's age is looked at again inside it.
+   * A lock that cannot be removed is an error, not a wait.
+   */
+  private takeOver(lock: string): boolean {
+    const age = (path: string) => { try { return Date.now() - statSync(path).mtimeMs; } catch { return -1; } };
+    if (age(lock) <= STALE_MS) return false;
+    const turn = `${lock}.takeover`;
+    try {
+      try { writeFileSync(turn, "", { flag: "wx" }); }
+      catch (e) {
+        if (code(e) !== "EEXIST") throw e;
+        // Another process has the turn. It lasts no longer than a few file operations: one this old was left by a process that died in it.
+        if (age(turn) > STALE_MS) rmSync(turn, { force: true });
+        return false;
+      }
+      try {
+        if (age(lock) <= STALE_MS) return false;
+        rmSync(lock, { recursive: true, force: true }); // an earlier version's lock was a folder
+        return true;
+      } finally { rmSync(turn, { force: true }); }
+    } catch (e) { throw new Error(`The record in ${this.dir} is locked by another process: the lock is older than 10 seconds and cannot be removed (${(e as Error).message}).`); }
+  }
+
+  /** Before anything is written under the lock: is the lock still this process's? It is not after a stall of more than 10 seconds. */
+  private stillHeld(): void {
+    if (!this.dir || !this.held) return;
+    let owner: string | null = null;
+    try { owner = readFileSync(join(this.dir, ".lock"), "utf8"); } catch { /* gone */ }
+    if (owner !== this.held) throw new LockLost(`The lock on the record in ${this.dir} was taken over while this process held it (a lock held for more than 10 seconds counts as left behind). Nothing was written.`);
+  }
+
+  /** A small JSON file kept beside the volumes (the board's state, the goal's). Read and write it inside `locked`. What is given and what is returned are copies. */
   readSide<T>(name: string, empty: T): T {
-    if (!this.dir) return (this.side.get(name) as T | undefined) ?? empty;
+    if (!this.dir) return this.side.has(name) ? (structuredClone(this.side.get(name)) as T) : empty;
     const path = join(this.dir, name);
     return existsSync(path) ? (JSON.parse(readFileSync(path, "utf8")) as T) : empty;
   }
+  /** Written to a file of its own and then renamed, so a reader never finds half of it. */
   writeSide(name: string, value: unknown): void {
-    if (!this.dir) { this.side.set(name, value); return; }
-    writeFileSync(join(this.dir, name), JSON.stringify(value));
+    if (!this.dir) { this.side.set(name, structuredClone(value)); return; }
+    const text = JSON.stringify(value), temporary = join(this.dir, `${name}.${process.pid}.tmp`);
+    this.stillHeld();
+    writeFileSync(temporary, text);
+    renameSync(temporary, join(this.dir, name));
   }
   private side = new Map<string, unknown>();
 
   /** Read what other processes have written since the last look: new lines of known volumes, and new volumes. */
   private refresh(): void {
     if (!this.dir) return;
-    const files = readdirSync(this.dir).filter((f) => /^volume-\d{4}\.jsonl$/.test(f)).sort();
-    files.forEach((f, v) => {
-      const path = join(this.dir!, f);
-      const from = this.offsets[v] ?? 0;
-      const size = statSync(path).size;
-      if (!this.volumes[v]) { this.volumes[v] = []; this.offsets[v] = 0; }
-      if (size <= from) return;
-      const fd = openSync(path, "r");
-      try {
-        const buffer = Buffer.alloc(size - from);
-        readSync(fd, buffer, 0, buffer.length, from);
-        // Only whole lines: a writer may be in the middle of one.
-        const end = buffer.lastIndexOf(10);
-        if (end < 0) return;
-        for (const line of buffer.subarray(0, end).toString("utf8").split("\n")) if (line) this.volumes[v]!.push(JSON.parse(line) as Entry);
-        this.offsets[v] = from + end + 1;
-      } finally { closeSync(fd); }
-    });
+    // A read without the lock can see a new volume's first entry and not the last entry of the volume before it,
+    // which was written between the two looks. The second look sees both.
+    let wrong: Error | null = null;
+    for (let look = 0; look < 3; look++) { wrong = this.readNew(); if (!wrong) return; }
+    throw wrong!;
   }
 
-  get size(): number { this.refresh(); return this.volumes.reduce((n, v) => n + v.length, 0); }
-  /** The volume entries are appended to. */
-  get current(): readonly Entry[] { this.refresh(); return this.volumes.at(-1)!; }
-  /** The volumes that are full, oldest first. */
-  get older(): readonly (readonly Entry[])[] { this.refresh(); return this.volumes.slice(0, -1); }
+  /** One look. Everything is read and checked before any of it is kept, so a look that fails leaves no entry behind twice. */
+  private readNew(): Error | null {
+    const dir = this.dir!;
+    const found = new Set(readdirSync(dir).flatMap((f) => { const m = /^volume-(\d{4,})\.jsonl$/.exec(f); return m && volumeFile(Number(m[1])) === f ? [Number(m[1])] : []; }));
+    // A volume is the one its file name says, not the one its place in the folder's listing suggests.
+    const highest = Math.max(this.volumes.length, ...found);
+    for (let v = 1; v <= highest; v++) if (!found.has(v)) throw new Error(`The record in ${dir} is missing ${volumeFile(v)}. Its volumes are numbered without a gap: put the file back.`);
+    const read: { v: number; entries: Entry[]; offset: number }[] = [];
+    let last = this.last, slack = this.slack, damaged = 0;
+    for (let v = 0; v < highest; v++) {
+      const path = join(dir, volumeFile(v + 1)), from = this.offsets[v] ?? 0, size = statSync(path).size;
+      if (size <= from) continue;
+      const fd = openSync(path, "r");
+      let buffer = Buffer.alloc(size - from);
+      try { buffer = buffer.subarray(0, readSync(fd, buffer, 0, buffer.length, from)); } finally { closeSync(fd); }
+      // Only whole lines: a writer may be in the middle of one.
+      const end = buffer.lastIndexOf(10);
+      if (end < 0) continue;
+      const entries: Entry[] = [];
+      for (const line of buffer.subarray(0, end).toString("utf8").split("\n")) {
+        if (!line.trim()) continue;
+        const e = parseEntry(line);
+        // A line that is not an entry is passed over and counted. It never stops the record from being read.
+        if (!e) { damaged++; slack++; continue; }
+        if (e.n < last + 1 || e.n > last + 1 + slack) return new Error(`The record in ${dir} does not continue: ${volumeFile(v + 1)} holds ${label(e.n)} ${last ? `after ${label(last)}` : "as its first entry"}.`);
+        last = e.n; slack = 0;
+        entries.push(e);
+      }
+      read.push({ v, entries, offset: from + end + 1 });
+    }
+    for (let v = this.volumes.length; v < highest; v++) { this.volumes[v] = []; this.offsets[v] = 0; }
+    for (const { v, entries, offset } of read) { for (const e of entries) this.volumes[v]!.push(e); this.offsets[v] = offset; }
+    this.last = last; this.slack = slack; this.damagedLines += damaged;
+    return null;
+  }
 
-  append(input: NewEntry): Entry {
-    if (!input.text?.trim()) throw new Error("An entry needs text.");
-    return this.locked(() => {
+  /** The number of the last entry, which is how many entries were written. (Fewer can be read when lines are damaged.) */
+  get size(): number { this.refresh(); return this.last; }
+  /** Lines in the volumes that are not entries: a line a writer died in the middle of, or a file that was edited. They are passed over. */
+  get damaged(): number { this.refresh(); return this.damagedLines; }
+  /** The volume entries are appended to, as it is now: a copy, which later appends do not change. */
+  get current(): readonly Entry[] { this.refresh(); return this.volumes.at(-1)!.slice(); }
+  /** The volumes that are full, oldest first. */
+  get older(): readonly (readonly Entry[])[] { this.refresh(); return this.volumes.slice(0, -1).map((v) => v.slice()); }
+  /** The current volume and the full ones as they are at one moment. (`current` and then `older` are two looks: a volume closed between them would be in both.) */
+  snapshot(): { current: readonly Entry[]; older: readonly (readonly Entry[])[] } {
+    this.refresh();
+    return { current: this.volumes.at(-1)!.slice(), older: this.volumes.slice(0, -1).map((v) => v.slice()) };
+  }
+
+  /**
+   * Append an entry. `newVolumeIf` is asked, while the lock is held, whether the current volume is full; if it says
+   * so the volume is closed first. Asked there, two processes cannot both close a volume for the same reason.
+   */
+  append(input: NewEntry, options: { newVolumeIf?: (current: readonly Entry[]) => boolean } = {}): Entry {
+    check(input);
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return this.locked(() => {
+          if (options.newVolumeIf) { this.refresh(); if (this.volumes.at(-1)!.length && options.newVolumeIf(this.volumes.at(-1)!.slice())) this.startVolumeHeld(); }
+          return this.appendHeld(input);
+        });
+      } catch (e) { if (!(e instanceof LockLost) || attempt >= 3) throw e; /* nothing was written: take the lock again */ }
+    }
+  }
+
+  /**
+   * Append while already holding the lock (inside `locked`), so that a check, the entry and a side file can be
+   * written as one step. The lock is not re-entrant: `append` cannot be called there.
+   */
+  appendHeld(input: NewEntry): Entry {
+    check(input);
+    if (this.dir && !this.held) throw new Error("appendHeld is for use inside `locked`; outside it, use append.");
+    this.refresh();
+    const n = this.last + 1;
+    const re = input.replyTo === undefined ? null : replyNumber(input.replyTo);
+    if (re !== null && re >= n) throw new Error(`There is no entry ${String(input.replyTo)} to reply to.`);
+    // The entry is made of copies and frozen: the caller keeps no way to change what the record holds.
+    const e: Entry = Object.freeze({ n, writer: input.writer, kind: input.kind, text: input.text, at: input.at ?? new Date().toISOString(), ...(input.meta ? { meta: Object.freeze({ ...input.meta }) } : {}), ...(re ? { re } : {}) });
+    if (this.dir) {
+      const path = join(this.dir, volumeFile(this.volumes.length));
+      // A writer that died in the middle of a line left it without an end. End it, so that this entry is a line of its own and the half line is the only one lost.
+      const half = statSync(path).size > this.offsets.at(-1)!;
+      // The number above is only right while the lock is ours. After a stall another process may have taken it over and used the number.
+      this.stillHeld();
+      appendFileSync(path, `${half ? "\n" : ""}${JSON.stringify(e)}\n`);
       this.refresh();
-      const n = this.volumes.reduce((count, v) => count + v.length, 0) + 1;
-      const re = input.replyTo === undefined ? null : typeof input.replyTo === "number" ? input.replyTo : parseLabel(input.replyTo);
-      if (input.replyTo !== undefined && (re === null || re < 1 || re >= n)) throw new Error(`There is no entry ${String(input.replyTo)} to reply to.`);
-      const e: Entry = { n, writer: input.writer, kind: input.kind, text: input.text, at: input.at ?? new Date().toISOString(), ...(input.meta ? { meta: input.meta } : {}), ...(re ? { re } : {}) };
-      if (this.dir) { appendFileSync(join(this.dir, volumeFile(this.volumes.length)), `${JSON.stringify(e)}\n`); this.refresh(); }
-      else this.volumes.at(-1)!.push(e);
-      return e;
-    });
+    } else { this.volumes.at(-1)!.push(e); this.last = n; }
+    return e;
   }
 
   /** The entry with this number, from any volume. */
   get(n: number): Entry | undefined {
     this.refresh();
-    for (const v of this.volumes) { const first = v[0]?.n; if (first !== undefined && n >= first && n < first + v.length) return v[n - first]; }
+    for (const v of this.volumes) {
+      const first = v[0]?.n;
+      if (first === undefined || n < first || n > v.at(-1)!.n) continue;
+      // An entry sits at its number's place unless a damaged line before it was an entry once.
+      const e = v[n - first];
+      return e?.n === n ? e : v.find((x) => x.n === n);
+    }
     return undefined;
   }
 
@@ -153,11 +307,14 @@ export class LedgerRecord {
 
   /** Close the current volume and start the next. Numbers go on. If another process has just done so, nothing happens. */
   startVolume(): void {
-    this.locked(() => {
-      this.refresh();
-      if (!this.volumes.at(-1)!.length) return;
-      this.volumes.push([]); this.offsets.push(0);
-      if (this.dir) writeFileSync(join(this.dir, volumeFile(this.volumes.length)), "");
-    });
+    this.locked(() => this.startVolumeHeld());
+  }
+  private startVolumeHeld(): void {
+    this.refresh();
+    if (!this.volumes.at(-1)!.length) return;
+    if (!this.dir) { this.volumes.push([]); this.offsets.push(0); return; }
+    this.stillHeld();
+    writeFileSync(join(this.dir, volumeFile(this.volumes.length + 1)), "", { flag: "wx" });
+    this.refresh();
   }
 }

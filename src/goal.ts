@@ -17,8 +17,11 @@
 // The board treats each open criterion as a standing question (src/board.ts): every new entry is checked against
 // it, and entries that pass both checks are kept as possible evidence. Snap also flags entries that are close, so
 // evidence only proposes: a criterion is met when someone writes so, as a reply to the entry that shows it.
+//
+// set, met and reopen each read the goal, write their entry and write goal.json under one lock. Two agents who say
+// the same criterion is met at the same moment get one entry and one error, not two entries of which one counts.
 import type { SavantLedger } from "./ledger.ts";
-import { label, parseLabel, type Entry, type LedgerRecord } from "./record.ts";
+import { label, parseLabel, type Entry, type LedgerRecord, type NewEntry } from "./record.ts";
 
 const FILE = "goal.json";
 /** Entries of these kinds are sent to every agent that has stated a focus. No model decides that. */
@@ -73,7 +76,9 @@ export function openCriteria(record: LedgerRecord): { goal: number; index: numbe
 
 /**
  * Keep entries as possible evidence for open criteria. Call it inside `record.locked`. A criterion keeps at most
- * `most` entries, those with the highest probability; evidence for a goal that has been replaced since is dropped.
+ * `most` entries, those with the highest probability. If the goal was replaced while the entries were routed, the
+ * evidence is kept for a criterion the new goal words the same, and dropped for the others; so is evidence for a
+ * criterion that was met meanwhile, or that was opened again after the entry was written.
  */
 export function addEvidence(record: LedgerRecord, found: readonly { goal: number; index: number; text: string; n: number; probability: number }[], most = 50): void {
   if (!found.length) return;
@@ -114,33 +119,46 @@ export function goalText(g: StoredGoal, options: { evidence?: boolean } = {}): s
 
 const clean = (list: readonly string[] | undefined) => (list ?? []).map((x) => String(x).trim()).filter(Boolean);
 
+/** An entry of these kinds says what someone works on, asks, or what the goal is: it cannot show that a criterion holds. */
+const SHOWS_NOTHING: readonly string[] = [...GOAL_KINDS, "focus", "question"];
+
 export class Goal {
   constructor(readonly ledger: SavantLedger) {}
   private get record() { return this.ledger.record; }
   private stored(): StoredGoal | null { return this.record.locked(() => readGoal(this.record)); }
+  /**
+   * Read the goal, write an entry and write the goal back, as one step under the lock. Entries of the goal's kinds
+   * are written here only; `ledger.append` refuses them, so no one else can write one. `fn` gets the goal as it is
+   * now and appends with `write`; what it throws leaves record and goal as they were.
+   */
+  private change<T>(fn: (now: StoredGoal | null, write: (input: NewEntry) => Entry) => { goal: StoredGoal; out: T }): T {
+    // ledger.append starts the next volume when the current one is full; these entries do not go through it.
+    const s = this.ledger.stats();
+    if (s.currentTokens >= s.volumeTokens) this.record.startVolume();
+    return this.record.locked(() => { const { goal, out } = fn(readGoal(this.record), (input) => this.record.appendHeld(input)); this.record.writeSide(FILE, goal); return out; });
+  }
 
   /**
    * State the goal, or change it. A criterion that is worded as before keeps its state and its evidence; a new or
-   * reworded one starts open, and only entries written from now on are checked against it.
+   * reworded one starts open, and only entries written from now on are checked against it. If two agents set a goal
+   * at the same moment, the later one replies to the earlier and stands.
    */
   set(writer: string, input: NewGoal): GoalView {
     const statement = String(input.statement ?? "").trim();
     if (!statement) throw new Error("A goal needs a statement.");
     const criteria = clean(input.criteria), constraints = clean(input.constraints);
     if (new Set(criteria).size !== criteria.length) throw new Error("Two criteria are worded the same.");
-    const before = this.stored();
-    const e = this.ledger.append({ writer, kind: "goal", text: entryText(statement, criteria, constraints), ...(before ? { replyTo: before.n } : {}) });
-    this.record.locked(() => {
-      const now = readGoal(this.record);
-      if (now && now.n > e.n) return; // someone set a later goal in the meantime: theirs stands
-      this.record.writeSide(FILE, { n: e.n, statement, constraints, criteria: criteria.map((text) => now?.criteria.find((c) => c.text === text) ?? { text, since: e.n, evidence: [] }) } satisfies StoredGoal);
-    });
-    return this.get()!;
+    return this.view(this.change((now, write) => {
+      const e = write({ writer, kind: "goal", text: entryText(statement, criteria, constraints), ...(now ? { replyTo: now.n } : {}) });
+      const goal: StoredGoal = { n: e.n, statement, constraints, criteria: criteria.map((text) => now?.criteria.find((c) => c.text === text) ?? { text, since: e.n, evidence: [] }) };
+      return { goal, out: goal };
+    }))!;
   }
 
   /** The current goal, or null when none was set. */
-  get(): GoalView | null {
-    const g = this.stored();
+  get(): GoalView | null { return this.view(this.stored()); }
+
+  private view(g: StoredGoal | null): GoalView | null {
     const entry = g ? this.record.get(g.n) : undefined;
     if (!g || !entry) return null;
     const at = (n: number) => { const e = this.record.get(n); return e ? { label: label(n), entry: e } : null; };
@@ -162,8 +180,7 @@ export class Goal {
     return g ? goalText(g, options) : null;
   }
 
-  private criterion(number: number): { goal: StoredGoal; c: StoredCriterion } {
-    const goal = this.stored();
+  private criterion(goal: StoredGoal | null, number: number): { goal: StoredGoal; c: StoredCriterion } {
     if (!goal) throw new Error("No goal is set.");
     const c = goal.criteria[number - 1];
     if (!Number.isInteger(number) || !c) throw new Error(`The goal has no criterion ${number}; it has ${goal.criteria.length}.`);
@@ -173,39 +190,37 @@ export class Goal {
   /**
    * Say that a criterion is met, naming the entry that shows it. This is written to the record as a reply to that
    * entry, so the claim has a writer and an address like everything else.
+   *
+   * The entry must be one that can show something: not a goal, a focus or a question. And it must have been written
+   * after the criterion was set or last opened again: a criterion is opened again because what showed it no longer
+   * holds, and the board, too, checks only later entries against it. If an older result still holds, write it again.
    */
   met(writer: string, criterion: number, evidence: string | number, note?: string): Entry {
-    const { goal, c } = this.criterion(criterion);
-    if (c.met) throw new Error(`Criterion ${criterion} is already marked as met, by ${label(c.met.n)}.`);
-    const n = typeof evidence === "number" ? evidence : parseLabel(evidence);
-    const shown = n === null ? undefined : this.record.get(n);
-    if (!shown) throw new Error(`There is no entry ${String(evidence)} to show it.`);
-    const e = this.ledger.append({ writer, kind: "goal-met", text: `Criterion ${criterion} of the goal ${label(goal.n)} is met: ${c.text}\nShown by ${label(shown.n)}.${note?.trim() ? `\n${note.trim()}` : ""}`, replyTo: shown.n });
-    this.record.locked(() => {
-      const now = readGoal(this.record);
-      const same = now?.criteria.find((x) => x.text === c.text);
-      if (!now || !same || same.met) return;
-      same.met = { n: e.n, evidence: shown.n };
-      this.record.writeSide(FILE, now);
+    return this.change((now, write) => {
+      const { goal, c } = this.criterion(now, criterion);
+      if (c.met) throw new Error(`Criterion ${criterion} is already marked as met, by ${label(c.met.n)}.`);
+      const n = typeof evidence === "number" ? evidence : parseLabel(evidence);
+      const shown = n === null ? undefined : this.record.get(n);
+      if (!shown) throw new Error(`There is no entry ${String(evidence)} to show it.`);
+      if (SHOWS_NOTHING.includes(shown.kind)) throw new Error(`${label(shown.n)} is a ${shown.kind} entry: it cannot show that a criterion holds. Name the entry with the result.`);
+      if (shown.n <= c.since) throw new Error(`${label(shown.n)} was written before criterion ${criterion} was set or opened again (${label(c.since)}): name an entry written after that, or write the result again.`);
+      const e = write({ writer, kind: "goal-met", text: `Criterion ${criterion} of the goal ${label(goal.n)} is met: ${c.text}\nShown by ${label(shown.n)}.${note?.trim() ? `\n${note.trim()}` : ""}`, replyTo: shown.n });
+      c.met = { n: e.n, evidence: shown.n };
+      return { goal, out: e };
     });
-    return e;
   }
 
   /** Take back that a criterion is met. Only entries written from now on are checked against it again. */
   reopen(writer: string, criterion: number, reason: string): Entry {
-    const { goal, c } = this.criterion(criterion);
-    if (!c.met) throw new Error(`Criterion ${criterion} is open.`);
-    if (!reason?.trim()) throw new Error("Say why it is open again.");
-    const e = this.ledger.append({ writer, kind: "goal-reopened", text: `Criterion ${criterion} of the goal ${label(goal.n)} is open again: ${c.text}\n${reason.trim()}`, replyTo: c.met.n });
-    this.record.locked(() => {
-      const now = readGoal(this.record);
-      const same = now?.criteria.find((x) => x.text === c.text);
-      if (!now || !same?.met) return;
-      delete same.met;
-      same.since = e.n;
-      same.evidence = [];
-      this.record.writeSide(FILE, now);
+    return this.change((now, write) => {
+      const { goal, c } = this.criterion(now, criterion);
+      if (!c.met) throw new Error(`Criterion ${criterion} is open.`);
+      if (!reason?.trim()) throw new Error("Say why it is open again.");
+      const e = write({ writer, kind: "goal-reopened", text: `Criterion ${criterion} of the goal ${label(goal.n)} is open again: ${c.text}\n${reason.trim()}`, replyTo: c.met.n });
+      delete c.met;
+      c.since = e.n;
+      c.evidence = [];
+      return { goal, out: e };
     });
-    return e;
   }
 }

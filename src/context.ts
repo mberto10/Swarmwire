@@ -2,7 +2,7 @@
 // made of whole messages it has seen before. So the record is cut into segments that never change once they are
 // full, each a message of its own, followed by one short message with the newest entries, and the question last.
 // An append then changes only the last record message; everything before it is read from the cache.
-import { render, type Entry } from "./record.ts";
+import { render, sizeOption, type Entry } from "./record.ts";
 
 export const CHARS_PER_TOKEN = 3.8; // measured on agent traces and filings: 3.8 to 4.2
 
@@ -10,9 +10,11 @@ export interface Segments { sealed: string[]; tail: string }
 
 /**
  * Cut entries into segments of at least `sealChars` characters. Where a segment ends depends only on the entries
- * before that point, so appending never moves an earlier boundary.
+ * before that point, so appending never moves an earlier boundary. Both sizes have to be numbers above zero: with
+ * NaN nothing would ever be sealed, and every request would be read at full price.
  */
 export function segments(entries: readonly Entry[], sealChars = 60_000, maxEntryChars?: number): Segments {
+  sizeOption("sealChars", sealChars); sizeOption("maxEntryChars", maxEntryChars);
   const sealed: string[] = [];
   let open: string[] = [];
   let chars = 0;

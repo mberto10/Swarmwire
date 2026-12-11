@@ -1,6 +1,6 @@
 # Findings
 
-What we tested on SubQ Savant 1.4 and Snap 1.3 on 10 December 2026, including what failed. Every number is from our own runs. each setting ran one to three times, on one day, while Savant was in a free preview; treat them as measurements of that week, not as constants.
+What we tested on SubQ Savant 1.4 and Snap 1.3 on 10 December 2026, including what failed. Every number is from our own runs. Each setting ran one to three times, on one day, while Savant was in a free preview; treat them as measurements of that week, not as constants.
 
 ## 1. One request of 2.7M tokens works, and takes minutes
 
@@ -81,7 +81,7 @@ The pass, on the 394K-token record: Savant read the record and proposed 14 pages
 | Kept | 534, about 17K tokens |
 | Time and Savant cost | 23 minutes, about $0.22 |
 
-Then 14 questions that each need many entries combined (counts, sets of agents, sets of tasks), with answers computed from the record by code. The same answering model, Savant at default effort, in the first four rows.
+Then 14 questions that each need many entries combined (counts, sets of agents, sets of tasks), with answers computed from the record by code. The same answering model, Savant with the reasoning effort set to high, in the first four rows. Median times here and in section 9 are the 8th of the 14 times in order.
 
 | How the question was answered | Exactly right, of 14 | Median time |
 |---|---|---|
@@ -139,11 +139,11 @@ The 14 questions of section 7, asked directly (the whole record and the question
 
 The rule fixed beforehand: asking holds at a size with at least 11 of 14. It holds at 394K and 1M and fails at 2M.
 
-- The second run at 394K gave 12 again, with one different miss from the first run.
+- The second run at 394K gave 12 again and missed the same two questions as the first run (a count of 6 and then 7 for 8, and the question about pip).
 - At 2M the misses were near: 49 of 56 agents, 8 of 10, 15 of 17 tasks, a count of 43 for 41.
 - One question was wrong at every size in the same way: Savant names an agent whose task is about pip as having run pip.
-- Times were about twice those of the first 394K run (31 s median), taken at another time of day. The longest answers are the ones with long lists.
-- The cache held at 2M: 2,011,904 of 2,011,956 tokens.
+- Times were about twice those of the first 394K run (31 s median), which was taken at another time of day and with the effort set to high in the request instead of left at its default. The longest answers are the ones with long lists.
+- The cache held at 2M: 2,011,904 of 2,011,951 tokens.
 
 This moved the default volume from 400K to 1M tokens. The price is speed and room: about 26 s a recall against 12 s, and about four requests a minute against eleven.
 
