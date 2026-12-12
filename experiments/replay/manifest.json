@@ -1,0 +1,18 @@
+{
+  "dev-394k": {
+    "inputs": "062fa1d87ee76751c6005bfd0ac82f673d8e44dd79d2d6ca26fd7d153db0c784",
+    "key": "ae31f9f33e0934ec91ca3aab97debf8b8f62bdb32815e37079e4103c6e523a05"
+  },
+  "dev-1m": {
+    "inputs": "4bd58b45276d6747dd29c45faf575ca2e7ead6f729f7b0ebfaf60aacfdd2a2f6",
+    "key": "21d32f7a9c597c1dea8982ed090f85fe0c08c1e6636be315d48c5dd63c716b2f"
+  },
+  "heldout-394k": {
+    "inputs": "0e11d9a143ec8a9988b499688b1bd46c2f2b36872d435ddee286e972152ea0d0",
+    "key": "11ef0268dce6b179af05a0cd59beb72042f52ccc5e986a6397cc612e0deb31c1"
+  },
+  "heldout-1m": {
+    "inputs": "1cfd098bd7626ae2ad7bea9491083ffa9306a1246e5136996c37e31ec4d379dd",
+    "key": "00c4945213df3808c1c3d4ff18533c6b4aed6579a427809878ca61982edab9a1"
+  }
+}
