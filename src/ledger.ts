@@ -15,9 +15,10 @@
 import { askMessages, CHARS_PER_TOKEN, combineMessages, estimateTokens, messages, type Message } from "./context.ts";
 import { GOAL_KINDS, goalText, readGoal } from "./goal.ts";
 import { label, LedgerRecord, parseLabel, render, sizeOption, type Entry, type NewEntry } from "./record.ts";
+import { checkReview, reviewMessages, type ReviewHistory } from "./review.ts";
 import { point, read, type SavantOptions } from "./savant.ts";
 import { Scheduler, type Limits } from "./scheduler.ts";
-import { gate, scan, type SnapOptions } from "./snap.ts";
+import { gate, scan, type Reader, type SnapOptions } from "./snap.ts";
 
 export interface LedgerOptions {
   /** Where the record is kept. Without it the record lives in memory only. */
@@ -119,6 +120,13 @@ export class SavantLedger {
   private through(msgs: readonly Message[]): SavantOptions {
     const tokens = estimateTokens(msgs);
     return { ...this.options.savant, schedule: (send) => this.scheduler.run(tokens, send) };
+  }
+
+  /** Read the board's frozen volume under the same prefix, limits and retry policy as recall. */
+  reviewVolume(entries: readonly Entry[], readers: readonly Reader[], goal?: string, snap?: SnapOptions,
+    previousThrough?: string, history: ReviewHistory = {}) {
+    const msgs = reviewMessages(entries, readers, { ...this.options, goal }, previousThrough, history);
+    return checkReview(entries, readers, msgs, this.through(msgs), snap ?? this.options.snap ?? {}, this.options.maxEntryChars, history);
   }
 
   /** The entry with this label or number, exactly as it was written. */

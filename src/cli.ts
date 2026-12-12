@@ -5,6 +5,7 @@
 // savant-ledger recall <question...>               the entries that answer a question
 // savant-ledger ask <question...>                  Savant's answer to a question that needs many entries read together
 // savant-ledger focus <agent> <text...>            say what you are working on
+// savant-ledger review                             check the open volume for conflicts and repeated work
 // savant-ledger inbox <agent>                      what is new for you
 // savant-ledger watch <agent> <question...>        a question to be told about when someone answers it
 // savant-ledger close <agent> <label>              close a question you asked
@@ -17,7 +18,7 @@
 // savant-ledger measure                            plant known notes in a copy and report recall, time and cost
 // The record is kept in --dir <folder> (default ./ledgers/default). A flag needs a value, and a value does not start
 // with "--". Everything after a lone "--" is text, so text may hold words that look like flags.
-// recall, ask, inbox, watch and measure call a model: SUBQ_API_KEY is read from the environment or ./.env.
+// recall, ask, review, inbox, watch and measure call a model: SUBQ_API_KEY is read from the environment or ./.env.
 // SAVANT_LEDGER_DESCRIBE: one sentence on what the record is. SAVANT_LEDGER_VOLUME_TOKENS: when a volume closes (a whole number above 0).
 // What is asked for goes to stdout. A command that cannot be carried out says why on stderr in one line and exits with 1.
 import { existsSync } from "node:fs";
@@ -25,8 +26,9 @@ import { Board } from "./board.ts";
 import { SavantLedger } from "./ledger.ts";
 import { measure } from "./measure.ts";
 import { label } from "./record.ts";
+import { reviewHeader } from "./review.ts";
 
-const USAGE = "savant-ledger append <writer> <kind> <text...> [--re <label>] | show <label> | thread <label> | recall <question...> | ask <question...> | focus <agent> <text...> | inbox <agent> | watch <agent> <question...> | close <agent> <label> | board | goal | goal set <writer> <statement...> [--done <criterion>]... [--within <limit>]... | goal met <writer> <number> <label> [note...] | goal reopen <writer> <number> <reason...> | stats | measure   [--dir <folder>] [-- <text that holds --words>]";
+const USAGE = "savant-ledger append <writer> <kind> <text...> [--re <label>] | show <label> | thread <label> | recall <question...> | ask <question...> | focus <agent> <text...> | review | inbox <agent> | watch <agent> <question...> | close <agent> <label> | board | goal | goal set <writer> <statement...> [--done <criterion>]... [--within <limit>]... | goal met <writer> <number> <label> [note...] | goal reopen <writer> <number> <reason...> | stats | measure   [--dir <folder>] [-- <text that holds --words>]";
 /** The command line was not understood: the usage is shown under the reason. */
 class UsageError extends Error {}
 
@@ -99,11 +101,13 @@ async function main(): Promise<void> {
     console.log(`${r.savant.seconds.toFixed(1)} s; Savant read ${r.savant.inputTokens} tokens, ${r.savant.cachedTokens} from cache`);
   } else if (command === "focus" && rest.length >= 2) {
     console.log(`Noted as ${label(board().focus(named("agent", rest[0]!), rest.slice(1).join(" ")).n)}.`);
+  } else if (command === "review" && rest.length === 0) {
+    console.log(JSON.stringify(await board().review(), null, 2));
   } else if (command === "inbox" && rest.length === 1) {
     const items = await board().inbox(named("agent", rest[0]!));
     // The inbox waits for another process that is routing, but not for ever. If that one is still at it, "nothing new" would not be true.
     const behind = (await board().route({ waitMs: 0 }).catch(() => null))?.busy ? "Newer entries are still being routed and may yet reach you: look again in a moment." : "";
-    const text = items.map((i) => `${i.label} | ${i.why}${i.question ? ` (${i.questionLabel}: ${i.question})` : ""} | ${shown(i.entry)}`).join("\n\n");
+    const text = items.map((i) => reviewHeader(i) + `${i.label} | ${i.why}${i.question ? ` (${i.questionLabel}: ${i.question})` : ""} | ${shown(i.entry)}`).join("\n\n");
     console.log(items.length ? `${text}${behind ? `\n\n${behind}` : ""}` : behind ? `Nothing has reached you yet. ${behind}` : "Nothing new for you.");
   } else if (command === "watch" && rest.length >= 2) {
     const w = await board().watch(named("agent", rest[0]!), rest.slice(1).join(" "));
@@ -130,7 +134,7 @@ async function main(): Promise<void> {
     const { rows: _rows, ...summary } = m;
     console.log(JSON.stringify(summary, null, 2));
   } else {
-    const known = ["append", "show", "thread", "recall", "ask", "focus", "inbox", "watch", "close", "board", "goal", "stats", "measure"].includes(command);
+    const known = ["append", "show", "thread", "recall", "ask", "focus", "review", "inbox", "watch", "close", "board", "goal", "stats", "measure"].includes(command);
     throw new UsageError(known ? `${[command, sub].filter(Boolean).join(" ")} was not given what it needs.` : `Unknown command ${command}.`);
   }
 }

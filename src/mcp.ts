@@ -20,6 +20,7 @@ import { z } from "zod";
 import { Board } from "./board.ts";
 import { SavantLedger } from "./ledger.ts";
 import { label, parseLabel } from "./record.ts";
+import { reviewHeader } from "./review.ts";
 
 if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env");
 /** A start that cannot work ends with one line and exit code 1: whoever starts the server reads its stderr, not a stack trace. */
@@ -107,14 +108,19 @@ server.registerTool("board_focus", {
   return show(`Noted as ${label(e.n)}.${goal ? `\n\n${goal}` : ""}`);
 });
 
+server.registerTool("board_review", {
+  description: "Review the open volume once for conflicts, invalidated decisions and duplicate investigations. Sends checked pairs to affected inboxes without changing the goal. Returns JSON with exact sources, recipients, snapshot boundaries and counts of excluded closed volumes. Unchanged or in-progress snapshots are skipped. Retry once when malformed.retryable is true. Retry on stale because a goal change suppressed delivery. Can take several minutes on a large record.",
+  inputSchema: {},
+}, async () => show(JSON.stringify(await board.review())));
+
 server.registerTool("board_inbox", {
-  description: "What is new for you: entries by others that concern your work, replies to your entries, entries that may answer a question you are waiting on, and news about the group's goal (a new goal, a criterion met or opened again). Each comes with the reason it was sent. Reading empties it. Check it before starting something new. It can take up to 20 seconds, and longer the first time after board_focus.",
+  description: "What is new for you: entries by others that concern your work, replies to your entries, pairs of sources flagged by board_review, entries that may answer a question you are waiting on, and news about the group's goal (a new goal, a criterion met or opened again). Each comes with the reason it was sent. Reading empties it. Check it before starting something new. It can take up to 20 seconds, and longer the first time after board_focus.",
   inputSchema: { agent: name("Your name in the group") },
 }, async ({ agent }) => {
   const items = await board.inbox(agent);
   // The inbox waits for another process that is routing, but not for ever. If that one is still at it, "nothing new" would not be true.
   const behind = (await board.route({ waitMs: 0 }).catch(() => null))?.busy ? "Newer entries are still being routed and may yet reach you: look again in a moment." : "";
-  const text = items.map((i) => `${i.label} | ${i.entry.writer} | ${i.entry.kind} | ${i.why}${i.question ? ` (${i.questionLabel}: ${i.question})` : ""}\n${i.entry.text}`).join("\n\n");
+  const text = items.map((i) => reviewHeader(i) + `${i.label} | ${i.entry.writer} | ${i.entry.kind} | ${i.why}${i.question ? ` (${i.questionLabel}: ${i.question})` : ""}\n${i.entry.text}`).join("\n\n");
   return show(items.length ? `${text}${behind ? `\n\n${behind}` : ""}` : behind ? `Nothing has reached you yet. ${behind}` : "Nothing new for you.");
 });
 

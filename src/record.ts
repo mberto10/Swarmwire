@@ -239,6 +239,15 @@ export class LedgerRecord {
     return { current: this.volumes.at(-1)!.slice(), older: this.volumes.slice(0, -1).map((v) => v.slice()) };
   }
 
+  /** One look for an open-volume review. Count closed entries without copying them under the lock. */
+  openSnapshot(): { current: readonly Entry[]; excludedVolumes: number; excludedEntries: number } {
+    this.refresh();
+    const excludedVolumes = this.volumes.length - 1;
+    let excludedEntries = 0;
+    for (let i = 0; i < excludedVolumes; i++) excludedEntries += this.volumes[i]!.length;
+    return { current: this.volumes[excludedVolumes]!.slice(), excludedVolumes, excludedEntries };
+  }
+
   /**
    * Append an entry. `newVolumeIf` is asked, while the lock is held, whether the current volume is full; if it says
    * so the volume is closed first. Asked there, two processes cannot both close a volume for the same reason.

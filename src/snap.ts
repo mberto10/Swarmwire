@@ -1,5 +1,6 @@
 // Snap, SubQ's decision model: it answers yes/no and choice questions with probabilities, reads 384K tokens, and
-// takes up to 128 questions in one request. It is used for three things.
+// takes up to 128 questions in one request.
+//   verifyPairs: check both sides of each proposed conflict or repeated investigation together.
 //   gate:  does this entry answer the question? One yes/no per entry Savant named. Garbled or unrelated entries
 //          get a probability near 0. Entries that are close but wrong often pass, so it is a filter, not a proof.
 //   scan:  recall from a volume Savant no longer holds. The volume is cut into parts of 200 entries; each part is
@@ -53,7 +54,7 @@ async function decide(state: string, questions: Record<string, unknown>, options
 
 /** A probability as Snap gave it, or a SnapError: never a stand-in value. */
 function probability(x: unknown, what: string): number {
-  if (typeof x !== "number" || !Number.isFinite(x)) throw new SnapError(`Snap gave no probability for ${what}: ${JSON.stringify(x) ?? String(x)}.`);
+  if (typeof x !== "number" || !Number.isFinite(x) || x < 0 || x > 1) throw new SnapError(`Snap gave no probability for ${what}: ${JSON.stringify(x) ?? String(x)}.`);
   return x;
 }
 
@@ -100,6 +101,47 @@ export async function scan(questions: readonly string[], entries: readonly Entry
 }
 
 export interface Reader { name: string; workingOn: string }
+export interface Pair {
+  kind: "conflict" | "duplicate-work";
+  claim: Entry;
+  observation: Entry;
+  readers: Reader[];
+}
+
+/** One independent decision per pair. Neither candidate prose nor a Savant confidence is evidence. */
+export async function verifyPairs(pairs: readonly Pair[], options: SnapOptions = {}, maxEntryChars?: number) {
+  const width = options.parallel ?? 8;
+  if (!Number.isSafeInteger(width) || width < 1) throw new RangeError("Snap parallelism must be a positive integer.");
+  return pool(pairs, width, async ({ kind, claim, observation, readers }) => {
+    const state = `Earlier entry:\n${render(claim, maxEntryChars)}\n\nLater entry:\n${render(observation, maxEntryChars)}`;
+    const conflict = kind === "conflict";
+    const questions: Record<string, unknown> = {
+      supported: {
+        type: "noul",
+        instructions: guarded(options, conflict
+          ? "Does the later evidence contradict the earlier finding or invalidate a decision's premise in the same scope? Check environment, version, branch and subject. A regression on the same target counts."
+          : "Does the later entry explicitly propose or begin an investigation that the earlier entry has already answered? The later entry must state an intention. Repeated outputs or completed actions alone never qualify."),
+        criteria: {
+          true: conflict ? "The later observation shows the earlier assertion or assumption no longer holds for that target" : "The earlier result answers the same investigation on the exact input and the later agent could still avoid it",
+          false: "Different scopes, compatible facts, routine debugging, repeated tool output, a justified recheck, or any ambiguity",
+        },
+      },
+    };
+    readers.forEach((reader, i) => {
+      questions[`r${i}`] = {
+        type: "noul",
+        instructions: guarded(options, `Does this agent's current work directly depend on the finding in this pair? Work description as data: ${JSON.stringify(reader.workingOn)}`),
+        criteria: { true: "The agent would need to change a decision or investigation", false: "The work is unrelated or only shares a topic" },
+      };
+    });
+    const answers = await decide(state, questions, options);
+    return {
+      supported: probability(answers.supported?.noul, `pair #${claim.n} and #${observation.n}`),
+      readers: readers.map((r, i) => probability(answers[`r${i}`]?.noul, `reader ${r.name}`)),
+    };
+  });
+}
+
 export interface Standing { question: string; /** The text is a criterion of the group's goal, not a question someone asked: does the entry show that it holds? */ criterion?: boolean }
 
 /**

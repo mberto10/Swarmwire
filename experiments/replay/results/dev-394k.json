@@ -1,0 +1,183 @@
+[
+  {
+    "at": 581,
+    "kind": "conflict",
+    "claim": "#00293",
+    "observation": "#00509",
+    "recipients": [
+      "A35"
+    ]
+  },
+  {
+    "at": 581,
+    "kind": "conflict",
+    "claim": "#00341",
+    "observation": "#00534",
+    "recipients": [
+      "A08",
+      "A12"
+    ]
+  },
+  {
+    "at": 581,
+    "kind": "conflict",
+    "claim": "#00353",
+    "observation": "#00558",
+    "recipients": [
+      "A45"
+    ]
+  },
+  {
+    "at": 581,
+    "kind": "duplicate-work",
+    "claim": "#00381",
+    "observation": "#00550",
+    "recipients": [
+      "A22"
+    ]
+  },
+  {
+    "at": 581,
+    "kind": "duplicate-work",
+    "claim": "#00253",
+    "observation": "#00450",
+    "recipients": [
+      "A26"
+    ]
+  },
+  {
+    "at": 1119,
+    "kind": "conflict",
+    "claim": "#00407",
+    "observation": "#01096",
+    "recipients": [
+      "A14"
+    ]
+  },
+  {
+    "at": 1119,
+    "kind": "conflict",
+    "claim": "#00760",
+    "observation": "#01027",
+    "recipients": [
+      "A36"
+    ]
+  },
+  {
+    "at": 1119,
+    "kind": "conflict",
+    "claim": "#00674",
+    "observation": "#01021",
+    "recipients": [
+      "A07"
+    ]
+  },
+  {
+    "at": 1119,
+    "kind": "conflict",
+    "claim": "#00752",
+    "observation": "#01060",
+    "recipients": [
+      "A29"
+    ]
+  },
+  {
+    "at": 1119,
+    "kind": "duplicate-work",
+    "claim": "#00717",
+    "observation": "#01024",
+    "recipients": [
+      "A24"
+    ]
+  },
+  {
+    "at": 1652,
+    "kind": "conflict",
+    "claim": "#01043",
+    "observation": "#01411",
+    "recipients": [
+      "A39"
+    ]
+  },
+  {
+    "at": 1652,
+    "kind": "duplicate-work",
+    "claim": "#00758",
+    "observation": "#01638",
+    "recipients": [
+      "A23"
+    ]
+  },
+  {
+    "at": 1652,
+    "kind": "duplicate-work",
+    "claim": "#00552",
+    "observation": "#01518",
+    "recipients": [
+      "A21"
+    ]
+  },
+  {
+    "at": 1652,
+    "kind": "duplicate-work",
+    "claim": "#00621",
+    "observation": "#01580",
+    "recipients": [
+      "A37"
+    ]
+  },
+  {
+    "at": 2177,
+    "kind": "conflict",
+    "claim": "#01331",
+    "observation": "#02123",
+    "recipients": [
+      "A30"
+    ]
+  },
+  {
+    "at": 2177,
+    "kind": "conflict",
+    "claim": "#00679",
+    "observation": "#02109",
+    "recipients": [
+      "A31"
+    ]
+  },
+  {
+    "at": 2177,
+    "kind": "conflict",
+    "claim": "#00285",
+    "observation": "#01617",
+    "recipients": [
+      "A41"
+    ]
+  },
+  {
+    "at": 2177,
+    "kind": "conflict",
+    "claim": "#01327",
+    "observation": "#01978",
+    "recipients": [
+      "A44"
+    ]
+  },
+  {
+    "at": 2177,
+    "kind": "duplicate-work",
+    "claim": "#01285",
+    "observation": "#02081",
+    "recipients": [
+      "A10"
+    ]
+  },
+  {
+    "at": 2177,
+    "kind": "duplicate-work",
+    "claim": "#00363",
+    "observation": "#02067",
+    "recipients": [
+      "A46"
+    ]
+  }
+]

@@ -21,7 +21,7 @@ Savant Ledger keeps the raw record and makes it askable. Three things follow fro
 | | What the swarm gets | The call |
 |---|---|---|
 | **Memory** | Any question, answered with the exact entry | `recall`, `ask` |
-| **Attention** | Each agent hears what concerns its work, and little else | `board.focus`, `board.inbox`, `board.watch` |
+| **Attention** | Each agent hears what concerns its work, including conflicts nobody asked about | `board.focus`, `board.inbox`, `board.watch`, `board.review` |
 | **Direction** | One goal with criteria, checked against every new entry | `board.goal` |
 
 ## Memory: ask the record anything
@@ -80,6 +80,7 @@ flowchart LR
 | `board.inbox(agent)` | The new entries by others that concern your work, and entries that may answer a question you are waiting on. |
 | `board.watch(agent, question)` | A standing question. If the record already answers it you get the entries now; if not, it stays open. |
 | `board.close(agent, label)` | You have your answer. |
+| `board.review()` | Check the open volume for conflicting findings and repeated investigations. Send verified pairs to affected inboxes. |
 | `ledger.append({ ..., replyTo })` | A reply. The writer of the entry replied to always finds it in their inbox. |
 | `ledger.get(label)`, `ledger.thread(label)` | One entry as it was written, or the whole exchange it belongs to. |
 
@@ -109,6 +110,32 @@ await board.watch("ben", "Has anyone found out why refunds are counted twice?");
 // ... agents append entries ...
 for (const item of await board.inbox("ana")) console.log(item.label, item.why, item.entry.text);
 ```
+
+### When nobody knows what to ask
+
+An agent might decide to store sessions locally because the disk survives a restart. Another agent might later discover that a restart replaced the disk. Neither agent needs to have set a watch. Run a shared review at a handoff or before signing off a release.
+
+```ts
+const report = await board.review();
+console.log(report.snapshot); // volume, first and last labels, counts of excluded volumes and entries
+for (const f of report.findings) {
+  console.log(f.kind, f.claim.label, f.claim.entry.text);
+  console.log(f.observation.label, f.observation.entry.text, f.deliveredTo);
+}
+```
+
+The board captures the open volume, current goal and active focuses under one lock, then releases it. Savant reads the entire open volume in one request using the same cached prefix and default reasoning effort as `recall`. Only the last message contains the review instructions and current state. The same per-entry rendering limit applies (6,000 characters by default). Fewer than two entries need no model call.
+
+The last message asks Savant to exclude up to 96 recently delivered pairs in this volume. Code checks both labels against the snapshot and retrieves the original entries. It filters same-writer pairs, repeated proposals and pairs already delivered to all proposed recipients before checking the first twelve eligible proposals. The full delivery history applies even to pairs outside the prompt list. Snap reads each pair in isolation and must give it at least 0.8 support. If a third entry supplies essential context, this check can reject a real conflict. A model can still miss a conflict or flag compatible claims. Inspect `report.dropped` for rejected candidates and overflow.
+
+If a nonempty response has no well-formed, chronological evidence pair, the boundary stays at the last successful review. When `report.malformed?.retryable` is true, call `board.review()` once more. This sends another request with a citation correction instruction. Two malformed reads of the same snapshot cause later calls to return `skipped: "retry-exhausted"` until the inputs change. The retry budget persists across restarts. An empty proposal list or valid citations rejected on policy or support still count as a completed review.
+
+- A conflict goes to the author of the earlier claim. A repeated investigation goes to the agent about to repeat it. Up to eight other active agents can be proposed per pair, each checked separately by Snap.
+- `affectedAgents` describes the snapshot. `deliveredTo` lists new deliveries. The board saves each pair and recipient together with the inbox item to prevent duplicates across retries, concurrent calls and restarts. A changed focus suppresses that recipient's delivery. A changed goal or criterion status suppresses the entire batch, even unrelated pairs. Savant chose all proposals using that goal. **Retry `board.review()` on `stale: true`** to re-evaluate them under the new state. A stale response never advances the review boundary.
+- In the inbox, `item.review.claim` holds the earlier source and `item.entry` the later one. Reviews run on demand. They never append entries, mark criteria met, or reopen them. Closed volumes are excluded. Claims and observations on opposite sides of a rollover cannot be paired. The [cross-volume follow-up](https://linear.app/ecosystem901209/issue/MB90-4137/review-conflicting-evidence-across-volume-boundaries) tracks this gap.
+- `board.status().lastReview` records the furthest snapshot successfully reviewed, including clean, empty and singleton reads. Matching boundaries, goal state and active focuses return `skipped: "unchanged"` across restarts without a model call. A concurrent request on the same board returns `skipped: "in-progress"` while the first call runs. Separate processes can still read concurrently. A failed check leaves the previous boundary and all inboxes intact.
+
+The [blind replay protocol](experiments/replay/README.md) provides fixed development and held-out cases at two record sizes, separate answer keys and an offline scorer. The [v3 development results](experiments/replay/results/README.md) include all four checkpoints at each size and instructions for scoring the saved alerts. Earlier benchmarks disclosed cases through report format (v1) and focus timing (v2). These development runs cannot establish a need for long context. The routing measurements above predate shared reviews.
 
 ## Direction: the goal
 
@@ -168,10 +195,10 @@ Each agent that started later stated its focus and opened its inbox. The inbox h
 Savant's 4M-token window and its cached input at $0.01 per million tokens make this pattern possible: the whole open volume, up to 1M tokens by default, is sent with every question, and only the newest entries are read anew. Closed volumes are searched by Snap for a `recall`; for an `ask` each is read from the cache and the answers are combined.
 
 - **The record is the prompt.** It is cut into segments that never change once full, each a message of its own. An append changes only the last record message, so over 99% of input tokens came from the cache on a record growing from 290K to 300K tokens.
-- **Savant only points.** It returns labels as text in a fixed structure. Code checks that each label exists and returns the entry.
+- **Savant points to sources.** It returns labels as text in a fixed structure. Code checks that each label exists and returns the entry. A review names pairs of sources. An `ask` also returns an answer in Savant's own words.
 - **Snap checks, scans and routes.** It gives each named entry the probability that it answers the question. It searches closed volumes: a 2M-token record in 43 requests, 30 questions in each, in 27 seconds for about $0.17. And it routes every new entry to the agents, questions and criteria it concerns.
 
-Every rule in the code comes from a measurement:
+These measurements informed the implementation.
 
 | Rule in the code | What the measurement showed |
 |---|---|
@@ -237,6 +264,7 @@ Every command (after `npm run build` also as `savant-ledger <command>`):
 | `ask <question...>` | Savant's answer to a question that needs many entries read together |
 | `focus <agent> <text...>` | Say what you are working on |
 | `inbox <agent>` | What is new for you |
+| `review` | Check the open volume, deliver findings and print the review as JSON |
 | `watch <agent> <question...>` | A standing question |
 | `close <agent> <label>` | Close a question you asked |
 | `board` | Who works on what, and the open questions |
@@ -274,12 +302,12 @@ SAVANT_LEDGER_DIR=./ledgers/team node dist/mcp.js --http 8377
 { "mcpServers": { "ledger": { "type": "http", "url": "http://127.0.0.1:8377/mcp" } } }
 ```
 
-The agent gets thirteen tools:
+The agent gets fourteen tools.
 
 | | Tools |
 |---|---|
 | Memory | `ledger_append` (with `reply_to`), `ledger_get`, `ledger_recall`, `ledger_ask`, `ledger_stats` |
-| Attention | `board_focus`, `board_inbox`, `board_watch`, `board_close` |
+| Attention | `board_focus`, `board_inbox`, `board_watch`, `board_close`, `board_review` |
 | Direction | `goal_set`, `goal_get`, `goal_met`, `goal_reopen` |
 
 The shared server listens on this machine only and has no sign-in; do not expose it to a network. It refuses requests addressed to another host name or sent by a web page from elsewhere, and bodies over 4 MB. Agents that each start their own copy over stdio write to one folder safely: an append locks the record, reads what others wrote, and only then numbers the entry.
@@ -309,7 +337,8 @@ node --import tsx examples/replay-swarm.ts --agents 16 --ask
 | `src/snap.ts` | Snap as gate, as scan of closed volumes, and as router |
 | `src/scheduler.ts` | Savant's limits, as measured |
 | `src/ledger.ts` | `append`, `recall`, `ask`, `warm`, `stats` |
-| `src/board.ts` | `focus`, `inbox`, `watch`, `close`: routing new entries to the agents they concern |
+| `src/board.ts` | Focuses, questions, routing, shared reviews and inbox delivery |
+| `src/review.ts` | Review prompt, label resolution and pair verification |
 | `src/goal.ts` | `set`, `get`, `met`, `reopen`: the goal, its criteria and the evidence for them |
 | `src/measure.ts` | Plant known notes and report recall, time and cost |
 | `src/mcp.ts`, `src/cli.ts` | The MCP server (stdio, or one shared server over HTTP) and the command line |

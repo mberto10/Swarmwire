@@ -6,4 +6,5 @@ export { point, read, SavantError, type Pointed, type Read, type SavantOptions }
 export { gate, route, scan, SnapError, type Candidate, type Reader, type SnapOptions, type Standing } from "./snap.ts";
 export { measure, wordSearch, PLANTS, ABSENT, type Measured } from "./measure.ts";
 export { Board, type BoardOptions, type InboxItem, type Watch } from "./board.ts";
+export type { Review, ReviewFinding, ReviewSource } from "./review.ts";
 export { Goal, GOAL_KINDS, goalText, type Criterion, type GoalView, type NewGoal, type StoredGoal } from "./goal.ts";

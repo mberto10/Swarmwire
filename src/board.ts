@@ -6,6 +6,7 @@
 //                           If not, it stays open, and entries that may answer it are put in your inbox.
 //   close(agent, label)     you have your answer: stop sending entries for this question.
 //   inbox(agent)            the new entries that concern your work, and the answers to your open questions.
+//   review()                look for conflicts and repeated work across the open volume, without a question.
 //   goal                    what the group is working towards (src/goal.ts). A new goal reaches every inbox, and each
 //                           open criterion is checked against every new entry, like a standing question.
 //
@@ -26,10 +27,11 @@
 // Several processes may route at once. A focus or a question and its entry are written under one lock, so no batch
 // can route a later entry without knowing of it. A batch is claimed with a token; a process releases only its own
 // claim, and when it writes its results it adds only those for entries nobody has written results for yet.
-import { randomUUID } from "node:crypto";
-import { addEvidence, Goal, GOAL_KINDS, openCriteria } from "./goal.ts";
+import { createHash, randomUUID } from "node:crypto";
+import { addEvidence, Goal, GOAL_KINDS, goalText, openCriteria, readGoal } from "./goal.ts";
 import type { SavantLedger, Recalled } from "./ledger.ts";
 import { label, parseLabel, type Entry } from "./record.ts";
+import type { Review, ReviewFinding, ReviewSource } from "./review.ts";
 import { gate, route, type Reader, type SnapOptions } from "./snap.ts";
 
 interface State {
@@ -48,8 +50,22 @@ interface State {
   questions: { n: number; agent: string; text: string; sent: number; closed?: true; since?: number; behind?: number }[];
   /** Keyed by the agent's name, like `focus`. */
   inbox: Record<string, Delivery[]>;
+  /** Source pair -> agents already notified. Survives inbox reads and process restarts. */
+  reviewed?: Record<string, string[]>;
+  /** Furthest snapshot successfully reviewed, even if it yielded no findings. */
+  lastReview?: Review["snapshot"];
+  /** Digest of that boundary and the goal and active focuses used for this review. */
+  lastReviewKey?: string;
+  /** One correction opportunity per snapshot, independent of successful review progress. */
+  malformedReview?: { key: string; exhausted: boolean; through: number };
 }
-interface Delivery { n: number; why: "focus" | "answer" | "reply" | "goal"; question?: number; probability: number }
+interface Delivery {
+  n: number;
+  why: "focus" | "answer" | "reply" | "goal" | "review";
+  question?: number;
+  probability: number;
+  review?: { kind: ReviewFinding["kind"]; claim: number; through: string };
+}
 interface OpenCriterion { goal: number; index: number; text: string; since: number }
 interface Evidence extends OpenCriterion { n: number; probability: number }
 const LEASE_MS = 90_000;
@@ -72,7 +88,16 @@ export interface BoardOptions {
   snap?: SnapOptions;
   parallel?: number;
 }
-export interface InboxItem { label: string; entry: Entry; why: "concerns your work" | "may answer your question" | "replies to your entry" | "the group's goal"; question?: string; questionLabel?: string; probability: number }
+export interface InboxItem {
+  label: string;
+  entry: Entry;
+  why: "concerns your work" | "may answer your question" | "replies to your entry" | "the group's goal" | "shared review";
+  question?: string;
+  questionLabel?: string;
+  probability: number;
+  /** For a shared review, entry is the later observation. This is the earlier source. */
+  review?: { kind: ReviewFinding["kind"]; claim: ReviewSource; through: string };
+}
 export interface Watch { answered: boolean; entries: Recalled[]; question?: string }
 /** What a batch is routed with: the board as it was when the batch was claimed. */
 interface Claim { from: number; to: number; by: string; readers: Reader[]; questions: State["questions"]; criteria: OpenCriterion[] }
@@ -110,6 +135,89 @@ export class Board {
     this.roll();
     // The entry and the focus are written under one lock: a batch claimed in between would route later entries without this reader.
     return this.update((s) => { const e = this.record.appendHeld({ writer: agent, kind: "focus", text }); s.focus[agent] = { text, n: e.n }; return e; });
+  }
+
+  /** Concurrent calls through the same MCP server share this board. */
+  private readonly reviewing = new Set<string>();
+
+  /** Take one consistent snapshot, do all model work outside the lock and commit deliveries together. */
+  async review(): Promise<Review> {
+    const { current, snapshot, focus, goal, lastReview, lastReviewKey, reviewed, malformedReview } = this.record.locked(() => {
+      const { current, excludedVolumes, excludedEntries } = this.record.openSnapshot();
+      const goal = readGoal(this.record);
+      const snapshot: Review["snapshot"] = {
+        volume: excludedVolumes + 1, entries: current.length,
+        from: current.length ? label(current[0]!.n) : null,
+        through: current.length ? label(current.at(-1)!.n) : null,
+        excludedVolumes, excludedEntries,
+        ...(goal ? { goal: label(goal.n) } : {}),
+      };
+      const { focus, lastReview, lastReviewKey, reviewed, malformedReview } = this.read();
+      return { current, snapshot, focus, goal: goal ? goalText(goal) : undefined, lastReview, lastReviewKey, reviewed, malformedReview };
+    });
+    // Exclude routing state (including lookedBack). Opening an inbox must not bust the cache.
+    const active = Object.entries(focus).map(([name, f]) => [name, f.n, f.text]);
+    const key = createHash("sha256").update(JSON.stringify([snapshot, goal, active])).digest("hex");
+    const result: Review = { snapshot, findings: [], dropped: [] };
+    if (lastReviewKey === key) return { ...result, skipped: "unchanged" };
+    if (this.reviewing.has(key)) return { ...result, skipped: "in-progress" };
+    const retry = malformedReview?.key === key;
+    if (retry && malformedReview.exhausted) return { ...result, skipped: "retry-exhausted" };
+
+    this.reviewing.add(key);
+    try {
+      if (current.length >= 2) {
+        const readers = Object.entries(focus).map(([name, f]) => ({ name, workingOn: f.text }));
+        const previous = lastReview?.volume === snapshot.volume && lastReview.entries < snapshot.entries
+          ? lastReview.through ?? undefined : undefined;
+        const first = current[0]!.n;
+        const delivered = Object.fromEntries(Object.entries(reviewed ?? {}).filter(([pair, recipients]) => {
+          const claim = parseLabel(pair.split("/")[0]);
+          return recipients.length && claim !== null && claim >= first;
+        }));
+        Object.assign(result, await this.ledger.reviewVolume(current, readers, goal, this.options.snap, previous, { delivered, retry }));
+      }
+      this.update(s => {
+        // Every proposal was selected in the context of the old goal. Re-evaluate the whole batch on retry.
+        const now = readGoal(this.record);
+        if ((now ? goalText(now) : undefined) !== goal) { result.stale = true; return; }
+        const last = s.lastReview;
+        const through = current.at(-1)?.n ?? 0;
+        if (result.malformed) {
+          // A slow failed request must not overwrite progress or reopen a spent retry.
+          const failure = s.malformedReview;
+          if (s.lastReviewKey === key || (failure && failure.through > through) ||
+              (last && last.volume > snapshot.volume) || (parseLabel(last?.through) ?? 0) > through) {
+            result.malformed.retryable = false;
+            return;
+          }
+          const exhausted = retry || failure?.key === key;
+          s.malformedReview = { key, exhausted, through };
+          result.malformed.retryable = !exhausted;
+          return;
+        }
+        if (!last || last.volume < snapshot.volume || (last.volume === snapshot.volume && last.entries <= snapshot.entries)) {
+          s.lastReview = snapshot;
+          s.lastReviewKey = key;
+          if (s.malformedReview && s.malformedReview.through <= through) delete s.malformedReview;
+        }
+        for (const finding of result.findings) {
+          const { kind, claim, observation, probability } = finding;
+          const pair = `${claim.label}/${observation.label}`;
+          const sent = ((s.reviewed ??= {})[pair] ??= []);
+          for (const agent of finding.affectedAgents) {
+            if (sent.includes(agent) || s.focus[agent]?.n !== focus[agent]?.n) continue;
+            (s.inbox[agent] ??= []).push({
+              n: observation.entry.n, why: "review", probability,
+              review: { kind, claim: claim.entry.n, through: snapshot.through! },
+            });
+            sent.push(agent);
+            finding.deliveredTo.push(agent);
+          }
+        }
+      });
+      return result;
+    } finally { this.reviewing.delete(key); }
   }
 
   /** Ask a question that may be answered later. Looks in the record first. */
@@ -262,9 +370,15 @@ export class Board {
     await this.route();
     await this.lookBack(agent);
     const { items, questions } = this.update((s) => { const items = s.inbox[agent] ?? []; if (items.length) s.inbox[agent] = []; return { items, questions: s.questions }; });
-    return items.flatMap((d) => {
+    return items.flatMap((d): InboxItem[] => {
       const entry = this.record.get(d.n);
       if (!entry) return [];
+      if (d.review) {
+        const claim = this.record.get(d.review.claim);
+        if (!claim) return [];
+        return [{ label: label(d.n), entry, why: "shared review", probability: d.probability,
+          review: { kind: d.review.kind, through: d.review.through, claim: { label: label(claim.n), entry: claim } } }];
+      }
       const q = d.question === undefined ? undefined : questions.find((x) => x.n === d.question)?.text;
       return [{ label: label(d.n), entry, why: d.why === "answer" ? ("may answer your question" as const) : d.why === "reply" ? ("replies to your entry" as const) : d.why === "goal" ? ("the group's goal" as const) : ("concerns your work" as const), ...(q ? { question: q, questionLabel: label(d.question!) } : {}), probability: d.probability }];
     });
@@ -289,8 +403,13 @@ export class Board {
   }
 
   /** Who is working on what, and which questions are open. A question is `paused` when as many possible answers were sent as this board sends (`maxAnswers`): it is open, and nothing more is sent for it. */
-  status(): { focus: Record<string, string>; open: { label: string; agent: string; question: string; sent: number; paused?: true }[]; waiting: Record<string, number> } {
+  status(): { focus: Record<string, string>; open: { label: string; agent: string; question: string; sent: number; paused?: true }[]; waiting: Record<string, number>; lastReview?: Review["snapshot"] } {
     const s = this.record.locked(() => this.read());
-    return { focus: Object.fromEntries(Object.entries(s.focus).map(([a, f]) => [a, f.text])), open: s.questions.filter((q) => !q.closed).map((q) => ({ label: label(q.n), agent: q.agent, question: q.text, sent: q.sent, ...(q.sent >= this.maxAnswers ? { paused: true as const } : {}) })), waiting: Object.fromEntries(Object.entries(s.inbox).map(([a, d]) => [a, d.length])) };
+    return {
+      focus: Object.fromEntries(Object.entries(s.focus).map(([a, f]) => [a, f.text])),
+      open: s.questions.filter(q => !q.closed).map(q => ({ label: label(q.n), agent: q.agent, question: q.text, sent: q.sent, ...(q.sent >= this.maxAnswers ? { paused: true as const } : {}) })),
+      waiting: Object.fromEntries(Object.entries(s.inbox).map(([a, d]) => [a, d.length])),
+      ...(s.lastReview ? { lastReview: s.lastReview } : {}),
+    };
   }
 }

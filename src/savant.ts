@@ -40,7 +40,7 @@ interface Raw { out: Record<string, unknown>; inputTokens: number; cachedTokens:
  * an answer cut off at the output limit are not: the same request would end the same way, and each attempt sends
  * the whole record.
  */
-async function structured(msgs: readonly Message[], name: string, schema: unknown, effort: "low" | "high" | "max", options: SavantOptions): Promise<Raw> {
+export async function structured(msgs: readonly Message[], name: string, schema: unknown, effort: "low" | "high" | "max", options: SavantOptions): Promise<Raw> {
   // Before anything is scheduled: a request that cannot be sent must not count against the limits.
   if (!(options.apiKey ?? process.env.SUBQ_API_KEY)) throw new SavantError("SUBQ_API_KEY is not set.");
   const t0 = Date.now();

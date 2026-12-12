@@ -12,6 +12,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Board, SavantLedger } from "../src/index.ts";
 
 // Each process runs in a folder of its own: a ./.env beside the sources (which may hold a real key) is not read, and
 // a ./ledgers/default that should not be there can be looked for. tsx is named by its address, since the folder has no node_modules.
@@ -80,8 +81,8 @@ test("cli: a command that needs a model says that the key is missing, without a 
   const cwd = folder();
   await cli(cwd, "--dir", "r", "append", "ana", "note", "the first entry");
   await cli(cwd, "--dir", "r", "focus", "ben", "the date parser");
-  const all = await Promise.all([["recall", "anything?"], ["ask", "anything?"], ["inbox", "ben"], ["watch", "ben", "why?"]].map((c) => cli(cwd, "--dir", "r", ...c)));
-  all.forEach((r, i) => refused(r, /SUBQ_API_KEY is not set/, ["recall", "ask", "inbox", "watch"][i]!));
+  const all = await Promise.all([["recall", "anything?"], ["ask", "anything?"], ["review"], ["inbox", "ben"], ["watch", "ben", "why?"]].map((c) => cli(cwd, "--dir", "r", ...c)));
+  all.forEach((r, i) => refused(r, /SUBQ_API_KEY is not set/, ["recall", "ask", "review", "inbox", "watch"][i]!));
   const m = await cli(cwd, "--dir", "r", "measure");
   assert.equal(m.code, 1);
   assert.match(m.err, /^SUBQ_API_KEY is not set\.\n$/);
@@ -162,12 +163,15 @@ test("mcp: the server tells its version from package.json, and every tool refuse
   const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } });
   assert.deepEqual(init.result.serverInfo, { name: "savant-ledger", version: VERSION });
   const tools = (await rpc("tools/list", {})).result.tools as { name: string; description: string }[];
-  assert.equal(tools.length, 13);
+  assert.equal(tools.length, 14);
   const says = (name: string) => tools.find((t) => t.name === name)!.description;
   assert.match(says("ledger_ask"), /several volumes, whose answers are combined/);
   assert.match(says("ledger_ask"), /30 to 80 seconds.*6 minutes/);
   assert.match(says("board_inbox"), /replies to your entries/);
   assert.match(says("board_inbox"), /goal/);
+  assert.match(says("board_review"), /open volume/);
+  assert.equal(JSON.parse((await call("board_review", {})).text).snapshot.entries, 0);
+  assert.equal(JSON.parse((await call("board_review", {})).text).skipped, "unchanged");
   for (const field of Object.keys(JSON.parse((await call("ledger_stats", {})).text))) assert.match(says("ledger_stats"), new RegExp(field), `ledger_stats names ${field}`);
 
   const good = await call("ledger_append", { writer: "  ana ", kind: " note ", text: "  indented, and kept so\n" });
@@ -211,6 +215,7 @@ test("mcp: the server tells its version from package.json, and every tool refuse
   for (const [name, args, why] of goalRefusals) { const r = await call(name, args); assert.ok(r.isError, `${name} ${JSON.stringify(args)} is refused, got: ${r.text}`); assert.match(r.text, why); }
   assert.deepEqual(await call("goal_met", { writer: "ana", criterion: 1, evidence: "#00003" }), { text: "Written as #00004.", isError: false });
   assert.deepEqual(await call("goal_met", { writer: "ana", criterion: 1, evidence: "#00003" }), { text: "Criterion 1 is already marked as met, by #00004.", isError: true });
+  assert.deepEqual(await call("board_review", {}), { text: "SUBQ_API_KEY is not set.", isError: true });
   for (const name of ["ledger_recall", "ledger_ask"]) assert.deepEqual(await call(name, { question: "anything?" }), { text: "SUBQ_API_KEY is not set.", isError: true });
 
   // The refused calls wrote nothing; names were trimmed and the text was kept as it was sent.
@@ -218,6 +223,32 @@ test("mcp: the server tells its version from package.json, and every tool refuse
   assert.deepEqual(written.map((e) => e.kind), ["note", "goal", "result", "goal-met"]);
   assert.deepEqual([written[0]!.writer, written[0]!.text], ["ana", "  indented, and kept so\n"]);
   p.kill();
+});
+
+test("cli and MCP inboxes show both original sources of a review from a different process", async () => {
+  const cwd = folder();
+  const fake: typeof fetch = async input => {
+    if (String(input).endsWith("/systemone")) return Response.json({ answers: { supported: { noul: 0.99 } } });
+    const findings = [1, 2].map(n => ({ kind: "conflict", claim: `#0000${n}`, observation: "#00003", also: [] }));
+    return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify({ findings }) } }] })}\n\n`);
+  };
+  const transport = { apiKey: "test", fetch: fake };
+  const ledger = new SavantLedger({ dir: join(cwd, "r"), savant: transport, snap: transport });
+  const board = new Board(ledger);
+  ledger.append({ writer: "ana", kind: "decision", text: "Ship because main passes" });
+  ledger.append({ writer: "ben", kind: "finding", text: "Main passed the release suite" });
+  ledger.append({ writer: "ci", kind: "result", text: "Main now fails the release suite" });
+  board.catchUp();
+  await board.review();
+  const result = await cli(cwd, "--dir", "r", "inbox", "ana");
+  assert.equal(result.code, 0);
+  assert.match(result.out, /conflict.*#00001.*Ship because main passes.*#00003.*Main now fails/s);
+  const { p, call } = stdio(cwd, "r");
+  try {
+    const item = await call("board_inbox", { agent: "ben" });
+    assert.match(item.text, /conflict.*#00002.*Main passed the release suite.*#00003.*Main now fails/s);
+    assert.equal((await call("board_inbox", { agent: "ben" })).text, "Nothing new for you.");
+  } finally { p.kill(); }
 });
 
 test("mcp: a start that cannot work ends with one line and exit code 1", async () => {
@@ -270,7 +301,7 @@ test("mcp over http: a local client is served; a foreign host, a foreign page an
   const client = new Client({ name: "test", version: "0" });
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)));
   assert.deepEqual(client.getServerVersion(), { name: "savant-ledger", version: VERSION });
-  assert.equal((await client.listTools()).tools.length, 13);
+  assert.equal((await client.listTools()).tools.length, 14);
   const wrote = await client.callTool({ name: "ledger_append", arguments: { writer: "ana", kind: "note", text: "written by a local client" } });
   assert.deepEqual(wrote.content, [{ type: "text", text: "Written as #00001." }]);
   const failed = await client.callTool({ name: "ledger_append", arguments: { writer: "ana", kind: "note", text: "a reply", reply_to: "#00099" } });
