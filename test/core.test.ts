@@ -2,6 +2,7 @@
 // line a writer did not finish, a volume file that is gone, requests that are sent again, answers that are no answers.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
+import { getEventListeners } from "node:events";
 import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -277,6 +278,46 @@ test("the scheduler serves in the order of arrival: small requests do not overta
   assert.ok(timers.length <= 1, "one timer for the queue, not one for each request that waits");
 });
 
+test("the scheduler drops cancelled waiters without charging tokens or retaining abort listeners", async () => {
+  const s = new Scheduler({ perMinute: 150, atOnce: 100 }, () => 0);
+  const running = new AbortController(), queued = new AbortController(), next = new AbortController();
+  let release!: () => void;
+  const first = s.run(60, () => new Promise<void>(resolve => { release = resolve; }), running.signal);
+  assert.equal(getEventListeners(running.signal, "abort").length, 0);
+  running.abort(); // Already sent, so this still counts until the request finishes.
+  const started: number[] = [];
+  const waiters = [80, 25].map(tokens => assert.rejects(
+    s.run(tokens, async () => { started.push(tokens); }, queued.signal), e => e === queued.signal.reason));
+  const last = s.run(40, async () => { started.push(40); }, next.signal);
+  assert.equal(started.length, 0);
+  assert.equal(getEventListeners(queued.signal, "abort").length, 2);
+  queued.abort();
+  await Promise.all(waiters);
+  await last;
+  assert.deepEqual(started, [40]);
+  assert.equal(getEventListeners(queued.signal, "abort").length, 0);
+  assert.equal(getEventListeners(next.signal, "abort").length, 0);
+  await assert.rejects(s.run(1, async () => assert.fail("cancelled request started"), queued.signal), e => e === queued.signal.reason);
+  assert.equal(s.waitFor(41), -1);
+  release();
+  await first;
+  assert.equal(s.waitFor(50), 0);
+  assert.equal(s.waitFor(51), 60_000);
+});
+
+test("cancelling the last rate-limited request releases its wake timer", async () => {
+  const timers = () => process.getActiveResourcesInfo().filter(resource => resource === "Timeout").length;
+  const s = new Scheduler({ perMinute: 100, atOnce: 100 });
+  const controller = new AbortController();
+  await s.run(99, async () => {});
+  const before = timers();
+  const waiting = s.run(20, async () => assert.fail("cancelled request started"), controller.signal);
+  assert.equal(timers(), before + 1);
+  controller.abort();
+  await assert.rejects(waiting, e => e === controller.signal.reason);
+  assert.equal(timers(), before);
+});
+
 test("the scheduler refuses a size that is not a number of tokens", async () => {
   const s = new Scheduler({ perMinute: 1000, atOnce: 600 }, () => 0);
   let ran = 0;
@@ -371,6 +412,26 @@ test("the stream is read to its end, and what is not an event or not an answer i
     await assert.rejects(point(q, odd.options), (e: unknown) => e instanceof SavantError && /not in the structure/.test(e.message), notAnAnswer);
     assert.equal(odd.sent.requests, 1);
   }
+});
+
+test("malformed Savant fields cannot turn into a missed recall or an empty reading", async () => {
+  const respond = (out: unknown) => replies(() => new Response(sse([said(out), "[DONE]"])));
+  for (const out of [{}, { found: false }, { found: "true", entries: ["#00001"] }, { found: true, entries: [] },
+    { found: true, entries: [1] }, { found: false, entries: null }, { found: false, entries: [], extra: true }]) {
+    const { options, sent } = respond(out);
+    await assert.rejects(point(q, options), SavantError);
+    assert.equal(sent.requests, 1);
+  }
+  const valid = { enough: false, answer: " No evidence. ", entries: [] };
+  for (const out of [{}, { ...valid, enough: 0 }, { ...valid, answer: 42 }, { ...valid, answer: " " },
+    { ...valid, entries: "none" }, { ...valid, entries: [null] }, { ...valid, extra: true }]) {
+    const { options, sent } = respond(out);
+    await assert.rejects(read(q, options), SavantError);
+    assert.equal(sent.requests, 1);
+  }
+  assert.equal((await read(q, respond(valid).options)).answer, "No evidence.");
+  const no = await point(q, respond({ found: false, entries: ["not found"] }).options);
+  assert.deepEqual([no.found, no.named, no.unreadable], [false, [], []]);
 });
 
 test("a label named twice counts once, and the time covers every attempt", async () => {

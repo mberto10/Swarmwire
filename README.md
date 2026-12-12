@@ -89,6 +89,8 @@ Two models look in two directions.
 - **Forward, Snap.** Each new entry is routed by Snap in one request, with one yes/no per agent and one per open question; an entry it flags as an answer gets a second, separate check. A request carries up to 120 decisions, and a larger group is asked in several. The MCP server does this in the background, about a second after an entry is written. Progress is saved batch by batch, and a batch that a dead process left unfinished is routed again by another.
 - **Back, Savant.** Once per stated focus, when the agent first opens its inbox, Savant is asked with a `recall` which entries already in the record concern that work. An agent that joins late hears what was found before it came.
 
+Routing uses the ledger's `snap` settings by default. Pass `snap` to `new Board(ledger, { snap })` to replace those settings for routing and shared reviews. Ledger recalls, including the first look back, still use the ledger's settings.
+
 The cheap model reads everything so that the working agents read only what is theirs. On 1,333 entries from 48 agents working on 8 tasks, with Snap not told which task an entry belongs to:
 
 | | |
@@ -134,6 +136,7 @@ If a nonempty response has no well-formed, chronological evidence pair, the boun
 - `affectedAgents` describes the snapshot. `deliveredTo` lists new deliveries. The board saves each pair and recipient together with the inbox item to prevent duplicates across retries, concurrent calls and restarts. A changed focus suppresses that recipient's delivery. A changed goal or criterion status suppresses the entire batch, even unrelated pairs. Savant chose all proposals using that goal. **Retry `board.review()` on `stale: true`** to re-evaluate them under the new state. A stale response never advances the review boundary.
 - In the inbox, `item.review.claim` holds the earlier source and `item.entry` the later one. Reviews run on demand. They never append entries, mark criteria met, or reopen them. Closed volumes are excluded. Claims and observations on opposite sides of a rollover cannot be paired. The [cross-volume follow-up](https://linear.app/ecosystem901209/issue/MB90-4137/review-conflicting-evidence-across-volume-boundaries) tracks this gap.
 - `board.status().lastReview` records the furthest snapshot successfully reviewed, including clean, empty and singleton reads. Matching boundaries, goal state and active focuses return `skipped: "unchanged"` across restarts without a model call. A concurrent request on the same board returns `skipped: "in-progress"` while the first call runs. Separate processes can still read concurrently. A failed check leaves the previous boundary and all inboxes intact.
+- If a review of a later snapshot finishes first, the earlier one returns `superseded: true`. Its findings remain available for inspection and it makes no deliveries. Reviews of the same snapshot still deduplicate each pair per recipient.
 
 The [blind replay protocol](experiments/replay/README.md) provides fixed development and held-out cases at two record sizes, separate answer keys and an offline scorer. The [v3 development results](experiments/replay/results/README.md) include all four checkpoints at each size and instructions for scoring the saved alerts. Earlier benchmarks disclosed cases through report format (v1) and focus timing (v2). These development runs cannot establish a need for long context. The routing measurements above predate shared reviews.
 
@@ -309,6 +312,14 @@ The agent gets fourteen tools.
 | Memory | `ledger_append` (with `reply_to`), `ledger_get`, `ledger_recall`, `ledger_ask`, `ledger_stats` |
 | Attention | `board_focus`, `board_inbox`, `board_watch`, `board_close`, `board_review` |
 | Direction | `goal_set`, `goal_get`, `goal_met`, `goal_reopen` |
+
+**Allow time for large reads.** The TypeScript MCP SDK defaults to 60 seconds. A shared review or the first inbox read after a focus change can take longer. Set the client timeout to suit the record size. This example allows ten minutes.
+
+```ts
+await client.callTool({ name: "board_review", arguments: {} }, undefined, { timeout: 600_000 });
+```
+
+If you cannot change the client timeout, use `npm run cli -- --dir ./ledgers/team review` on the same record. Cancellation received before the server commits a review or empties an inbox leaves that operation retryable. Routing and first-focus recall may still finish and queue results. The HTTP server uses the MCP session ID and request ID to match cancellation messages. Clients that skip initialization must close the original request to cancel it. A reply lost after the server empties an inbox cannot be replayed.
 
 The shared server listens on this machine only and has no sign-in; do not expose it to a network. It refuses requests addressed to another host name or sent by a web page from elsewhere, and bodies over 4 MB. Agents that each start their own copy over stdio write to one folder safely: an append locks the record, reads what others wrote, and only then numbers the entry.
 

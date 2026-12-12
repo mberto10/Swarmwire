@@ -15,8 +15,8 @@
 import { askMessages, CHARS_PER_TOKEN, combineMessages, estimateTokens, messages, type Message } from "./context.ts";
 import { GOAL_KINDS, goalText, readGoal } from "./goal.ts";
 import { label, LedgerRecord, parseLabel, render, sizeOption, type Entry, type NewEntry } from "./record.ts";
-import { checkReview, reviewMessages, type ReviewHistory } from "./review.ts";
-import { point, read, type SavantOptions } from "./savant.ts";
+import { checkReview, reviewMessages, type ReviewOptions } from "./review.ts";
+import { point, read, SavantError, type SavantOptions } from "./savant.ts";
 import { Scheduler, type Limits } from "./scheduler.ts";
 import { gate, scan, type Reader, type SnapOptions } from "./snap.ts";
 
@@ -90,9 +90,11 @@ export interface Reading {
 
 export class SavantLedger {
   readonly record: LedgerRecord;
+  /** Shared with boards that do not supply their own Snap configuration. */
+  get snapOptions(): Readonly<SnapOptions> | undefined { return this.options.snap; }
   private readonly scheduler: Scheduler;
-  /** The size of the current volume as the model reads it: `chars` characters in its first `to` entries. `from` is the number of the volume's first entry, by which a new volume is told from the one counted. */
-  private counted = { from: 0, to: 0, chars: 0 };
+  /** Count the first `to` entries of a volume once. Their frozen objects are shared by all its snapshots. */
+  private counted: { first?: Entry; to: number; chars: number } = { to: 0, chars: 0 };
 
   constructor(private readonly options: LedgerOptions = {}) {
     sizeOption("volumeTokens", options.volumeTokens); sizeOption("sealChars", options.sealChars); sizeOption("maxEntryChars", options.maxEntryChars);
@@ -102,31 +104,34 @@ export class SavantLedger {
 
   /** Characters of the current volume, including what other processes have appended. */
   private currentChars(current: readonly Entry[] = this.record.current): number {
-    const first = current[0]?.n ?? 0;
-    if (first !== this.counted.from) this.counted = { from: first, to: 0, chars: 0 };
+    if (current[0] !== this.counted.first || current.length < this.counted.to) this.counted = { first: current[0], to: 0, chars: 0 };
     for (let i = this.counted.to; i < current.length; i++) this.counted.chars += render(current[i]!, this.options.maxEntryChars).length + 2;
     this.counted.to = current.length;
     return this.counted.chars;
   }
 
+  /** Ordinary, board and goal writes check the same unrounded size under the record's lock. */
+  readonly volumePolicy = Object.freeze({
+    newVolumeIf: (current: readonly Entry[]) => this.currentChars(current) / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? VOLUME_TOKENS),
+  });
+
   /** Append an entry. It gets the next number; nothing already written changes. */
   append(input: NewEntry): Entry {
     if (GOAL_KINDS.includes(input.kind)) throw new Error(`Entries of kind "${input.kind}" are written by the goal: use board.goal.`);
-    // Whether the volume is full is decided while the record is locked. Decided before, two processes could each close a volume for the same reason, and the second would close one that holds a single entry.
-    return this.record.append(input, { newVolumeIf: (current) => this.currentChars(current) / CHARS_PER_TOKEN >= (this.options.volumeTokens ?? VOLUME_TOKENS) });
+    return this.record.append(input, this.volumePolicy);
   }
 
   /** Savant's options for one request: each attempt, the first and any after it, takes its turn in the scheduler and is counted there. */
-  private through(msgs: readonly Message[]): SavantOptions {
+  private through(msgs: readonly Message[], signal?: AbortSignal): SavantOptions {
     const tokens = estimateTokens(msgs);
-    return { ...this.options.savant, schedule: (send) => this.scheduler.run(tokens, send) };
+    return { ...this.options.savant, schedule: (send) => this.scheduler.run(tokens, send, signal) };
   }
 
   /** Read the board's frozen volume under the same prefix, limits and retry policy as recall. */
   reviewVolume(entries: readonly Entry[], readers: readonly Reader[], goal?: string, snap?: SnapOptions,
-    previousThrough?: string, history: ReviewHistory = {}) {
-    const msgs = reviewMessages(entries, readers, { ...this.options, goal }, previousThrough, history);
-    return checkReview(entries, readers, msgs, this.through(msgs), snap ?? this.options.snap ?? {}, this.options.maxEntryChars, history);
+    previousThrough?: string, options: ReviewOptions = {}) {
+    const msgs = reviewMessages(entries, readers, { ...this.options, goal }, previousThrough, options);
+    return checkReview(entries, readers, msgs, this.through(msgs, options.signal), snap ?? this.options.snap ?? {}, this.options.maxEntryChars, options);
   }
 
   /** The entry with this label or number, exactly as it was written. */
@@ -141,8 +146,9 @@ export class SavantLedger {
     return n === null ? [] : this.record.thread(n);
   }
 
-  /** Ask the record for the entries that answer a question. */
-  async recall(question: string): Promise<Recall> {
+  /** Ask for entries that answer a question. Board reads require a resolvable source when Savant claims a hit.
+   * Interactive reads keep the rejected labels in `dropped` for inspection. */
+  async recall(question: string, options: { requireValidSource?: boolean } = {}): Promise<Recall> {
     const t0 = Date.now();
     const out: Recall = { question, found: false, entries: [], dropped: [], scannedVolumes: 0, seconds: 0 };
     const candidates: { entry: Entry; from: "savant" | "scan" }[] = [];
@@ -162,6 +168,10 @@ export class SavantLedger {
         const entry = current.find((e) => e.n === n);
         if (entry) candidates.push({ entry, from: "savant" });
         else out.dropped.push({ label: label(n), from: "savant", why: "no such entry in the volume Savant read" });
+      }
+      // A scan of unrelated older volumes cannot validate a claim about this volume.
+      if (options.requireValidSource && !candidates.length && (pointed.named.length || pointed.unreadable.length)) {
+        throw new SavantError("Savant claimed a match but named no valid source. Retry the recall.");
       }
     }
     out.scannedVolumes = older.length;

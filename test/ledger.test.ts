@@ -140,6 +140,21 @@ test("a full volume is closed, and closed volumes are searched by the scan", asy
   assert.ok(!JSON.stringify(savantCall.body.messages).includes("[#00002]"), "Savant reads only the current volume");
 });
 
+test("a scan of a closed volume cannot hide invalid look-back citations in the open volume", async () => {
+  const named = ["garbled"];
+  const { fake } = fakeSubq(named, state => state.includes("Entry number 2") ? 0.9 : 0.1, { e1: 0.8 });
+  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const board = new Board(ledger);
+  ledger.append(note(1));
+  ledger.record.startVolume();
+  ledger.append(note(2));
+  board.focus("reader", "topic 14");
+  board.catchUp();
+  await assert.rejects(board.inbox("reader"), /no valid source/);
+  named[0] = "#00002";
+  assert.deepEqual((await board.inbox("reader")).map(i => i.label), ["#00002"]);
+});
+
 test("word search finds an entry by its words and misses a paraphrase", () => {
   const entries = [{ n: 1, text: "The spare key of the server room is in the lower drawer." }, { n: 2, text: "Lunch is at noon on Fridays." }];
   assert.equal(wordSearch(entries, "where is the spare key of the server room"), 1);

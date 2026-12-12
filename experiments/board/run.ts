@@ -1,7 +1,8 @@
 // Does routing work? Each new entry goes to Snap once, with one yes/no per agent ("would they want to know?") and
 // one per open question ("does this answer it?").
-//   node --import tsx experiments/board/run.ts route     # 1,333 entries, 48 agents, 24 standing questions
-//   node --import tsx experiments/board/run.ts score
+//   node --import tsx experiments/board/run.ts score   # score the published results offline
+//   node --import tsx experiments/board/run.ts route experiments/data/my-run   # new paid run or resume
+//   node --import tsx experiments/board/run.ts score experiments/data/my-run
 //
 // The record: 48 public agent traces as one group on 8 tasks (experiments/dream/record.json). Snap is not shown
 // which task an entry belongs to. Each agent's focus is the start of the issue it was given.
@@ -15,45 +16,97 @@
 //   Reading:   an agent's inbox holds on average at most a quarter of the tokens it would read to see everything.
 //   Questions: at least 16 of the 20 questions with an answer are closed by an entry that answers them, and at
 //              most 1 of the 4 without an answer is closed at all.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { render, type Entry } from "../../src/record.ts";
 import { Scheduler } from "../../src/scheduler.ts";
 import { route } from "../../src/snap.ts";
 import { QUESTIONS } from "./questions.ts";
 
-if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env");
-const here = (p: string) => `experiments/board/${p}`;
-mkdirSync(here("results"), { recursive: true });
+const results = process.argv[3] ?? "experiments/board/results";
 const raw = (JSON.parse(readFileSync("experiments/dream/record.json", "utf8")) as { entries: { agent: string; task: string; kind: "task" | "action" | "result"; text: string }[] }).entries;
 const entries: Entry[] = raw.map((e, i) => ({ n: i + 1, writer: e.agent, kind: e.kind, text: e.text, at: "" }));
 const taskOf = new Map(raw.map((e) => [e.agent, e.task]));
 const issue = (text: string) => text.slice(text.indexOf("ISSUE:") + 6).replace(/\s+/g, " ").trim().slice(0, 220);
 const readers = [...taskOf.keys()].map((name) => ({ name, workingOn: issue(raw.find((e) => e.agent === name && e.kind === "task")!.text) }));
 const standing = QUESTIONS.map((q) => ({ id: q.id, question: q.ask }));
-const file = here("results/probabilities.json");
+const file = join(results, "probabilities.json");
+const decisionsPerEntry = readers.length - 1 + standing.length;
+interface Run {
+  tokens: number;
+  seconds: number;
+  decisionsPerEntry: number;
+  rows: Record<string, { readers: number[]; standing: number[] }>;
+}
+
+function load(): Run {
+  const run: Run = JSON.parse(readFileSync(file, "utf8"));
+  if (!run?.rows || typeof run.rows !== "object" || Array.isArray(run.rows)) throw new Error("Missing routing rows.");
+  if (!Number.isSafeInteger(run.tokens) || run.tokens < 0 || !Number.isFinite(run.seconds) || run.seconds < 0 ||
+      (Object.keys(run.rows).length && !run.tokens)) {
+    throw new Error("Saved rows lack usage totals. Restore the original measurement or route into a fresh results directory.");
+  }
+  if (run.decisionsPerEntry !== decisionsPerEntry) throw new Error("Saved decisions do not match this experiment. Use a fresh results directory.");
+  const probability = (p: number) => Number.isFinite(p) && p >= 0 && p <= 1;
+  for (const [label, row] of Object.entries(run.rows)) {
+    const entry = entries[Number(label) - 1];
+    if (!entry || String(entry.n) !== label || !Array.isArray(row?.readers) || row.readers.length !== readers.length ||
+        !row.readers.every((p, i) => readers[i]!.name === entry.writer ? p === -1 : probability(p)) ||
+        !Array.isArray(row.standing) || row.standing.length !== standing.length || !row.standing.every(probability)) {
+      throw new Error(`Invalid saved routing row ${label}. Restore it before resuming or scoring.`);
+    }
+  }
+  return run;
+}
 
 if (process.argv[2] === "route") {
-  const saved: Record<string, { readers: number[]; standing: number[] }> = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).rows : {};
+  const run: Run = existsSync(file) ? load() : { tokens: 0, seconds: 0, decisionsPerEntry, rows: {} };
+  const pending = entries.filter(e => !run.rows[e.n]);
+  if (!pending.length) console.log(`All ${entries.length} entries already routed. Keeping the saved measurement.`);
+  else await routePending(run, pending);
+}
+
+async function routePending(run: Run, pending: Entry[]) {
+  if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env");
+  mkdirSync(results, { recursive: true });
   const pace = new Scheduler({ perMinute: 5_000_000, atOnce: 400_000 });
-  let tokens = 0, done = 0, next = 0;
-  const t0 = Date.now();
-  await Promise.all(Array.from({ length: 12 }, async () => {
-    for (let i; (i = next++) < entries.length; ) {
-      const e = entries[i]!;
-      if (saved[e.n]) continue;
-      const mine = readers.filter((r) => r.name !== e.writer);
-      const p = await pace.run(9000, () => route(e, mine, standing, { onUsage: (t) => { tokens += t; } }));
-      // Keep one slot per agent, with -1 for the writer, so that rows line up.
-      saved[e.n] = { readers: readers.map((r) => (r.name === e.writer ? -1 : p.readers[mine.findIndex((m) => m.name === r.name)]!)), standing: p.standing };
-      if (++done % 100 === 0) { console.log(`${done} entries routed, ${tokens} tokens, ${((Date.now() - t0) / 1000).toFixed(0)} s`); writeFileSync(file, JSON.stringify({ rows: saved })); }
-    }
-  }));
-  writeFileSync(file, JSON.stringify({ tokens, seconds: Math.round((Date.now() - t0) / 1000), decisionsPerEntry: readers.length - 1 + standing.length, rows: saved }));
-  console.log(`done: ${done} entries, ${tokens} tokens (about $${((tokens * 0.04) / 1e6).toFixed(2)}), ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  const t0 = Date.now(), priorSeconds = run.seconds;
+  let next = 0, done = 0, failed = false;
+  function save() {
+    run.seconds = priorSeconds + (Date.now() - t0) / 1000;
+    const tmp = `${file}.${process.pid}.tmp`;
+    writeFileSync(tmp, JSON.stringify(run));
+    renameSync(tmp, file);
+  }
+  const workers = Array.from({ length: Math.min(12, pending.length) }, async () => {
+    try {
+      while (!failed && next < pending.length) {
+        const e = pending[next++]!;
+        const mine = readers.filter(r => r.name !== e.writer);
+        // Only include usage when the matching row is ready. Other workers may still be in flight.
+        let tokens = 0;
+        const p = await pace.run(9000, () => route(e, mine, standing, { onUsage: t => { tokens += t; } }));
+        if (!Number.isSafeInteger(tokens) || tokens <= 0) throw new Error(`Missing Snap usage for entry ${e.n}.`);
+        run.rows[e.n] = { readers: readers.map(r => r.name === e.writer ? -1 : p.readers[mine.findIndex(m => m.name === r.name)]!), standing: p.standing };
+        run.tokens += tokens;
+        if (++done % 100 === 0) {
+          save();
+          console.log(`${entries.length - pending.length + done} entries routed, ${run.tokens} tokens, ${run.seconds.toFixed(0)} s`);
+        }
+      }
+    } catch (error) { failed = true; throw error; }
+  });
+  // Finish the outstanding requests before saving a resumable partial result.
+  const settled = await Promise.allSettled(workers);
+  if (done) save();
+  const failure = settled.find(r => r.status === "rejected");
+  if (failure) throw failure.reason;
+  console.log(`done: ${entries.length} entries, ${run.tokens} tokens (about $${((run.tokens * 0.04) / 1e6).toFixed(2)}), ${run.seconds.toFixed(0)} s`);
 }
 
 if (process.argv[2] === "score") {
-  const run = JSON.parse(readFileSync(file, "utf8")) as { tokens: number; seconds: number; rows: Record<string, { readers: number[]; standing: number[] }> };
+  const run = load();
+  if (entries.some(e => !run.rows[e.n])) throw new Error("Routing is incomplete. Resume it before scoring.");
   const size = (e: Entry) => Math.ceil(render(e, 4000).length / 3.8);
   const at = (t: number) => {
     let hit = 0, sent = 0, due = 0, inboxTokens = 0, everything = 0, sameTask = 0;
@@ -88,5 +141,5 @@ if (process.argv[2] === "score") {
     questions: summary.questions.closedByRightEntry >= 16 && summary.questions.absentClosed.length <= 1 ? "passed" : "failed",
   };
   console.log(JSON.stringify({ summary, rules }, null, 2));
-  writeFileSync(here("results/scores.json"), JSON.stringify({ summary, rules, questions: q }, null, 2));
+  writeFileSync(join(results, "scores.json"), JSON.stringify({ summary, rules, questions: q }, null, 2));
 }

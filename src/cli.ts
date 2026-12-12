@@ -104,9 +104,8 @@ async function main(): Promise<void> {
   } else if (command === "review" && rest.length === 0) {
     console.log(JSON.stringify(await board().review(), null, 2));
   } else if (command === "inbox" && rest.length === 1) {
-    const items = await board().inbox(named("agent", rest[0]!));
-    // The inbox waits for another process that is routing, but not for ever. If that one is still at it, "nothing new" would not be true.
-    const behind = (await board().route({ waitMs: 0 }).catch(() => null))?.busy ? "Newer entries are still being routed and may yet reach you: look again in a moment." : "";
+    const { items, routingPending } = await board().inboxWithStatus(named("agent", rest[0]!));
+    const behind = routingPending ? "Newer entries are still being routed and may yet reach you: look again in a moment." : "";
     const text = items.map((i) => reviewHeader(i) + `${i.label} | ${i.why}${i.question ? ` (${i.questionLabel}: ${i.question})` : ""} | ${shown(i.entry)}`).join("\n\n");
     console.log(items.length ? `${text}${behind ? `\n\n${behind}` : ""}` : behind ? `Nothing has reached you yet. ${behind}` : "Nothing new for you.");
   } else if (command === "watch" && rest.length >= 2) {

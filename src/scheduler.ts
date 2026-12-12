@@ -12,9 +12,9 @@ export class Scheduler {
   /** Requests that wait, in the order they came. Only the first may start, so a stream of small requests cannot keep a large one waiting for ever. */
   private queue: { tokens: number; start: () => void }[] = [];
   /** One timer at a time: it wakes the first in the queue. */
-  private asleep = false;
+  private alarm?: NodeJS.Timeout | "custom";
 
-  constructor(private readonly limits: Limits = SAVANT_LIMITS, private readonly now: () => number = Date.now, private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms))) {}
+  constructor(private readonly limits: Limits = SAVANT_LIMITS, private readonly now: () => number = Date.now, private readonly sleep?: (ms: number) => Promise<void>) {}
 
   private lastMinute(): number {
     const from = this.now() - 60_000;
@@ -34,13 +34,28 @@ export class Scheduler {
     return 0;
   }
 
-  /** Run `fn` when its turn has come and the limits allow it. Each call is one request: one that is sent again is run again. */
-  run<T>(tokens: number, fn: () => Promise<T>): Promise<T> {
+  /** Run `fn` when its turn has come and the limits allow it. Cancellation while queued costs no tokens.
+   * Once started, even a failed request counts. */
+  run<T>(tokens: number, fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
     // NaN would pass every comparison and leave the count of tokens in flight NaN for good.
     if (typeof tokens !== "number" || !Number.isFinite(tokens) || tokens < 0) return Promise.reject(new RangeError(`A request's size is a number of tokens, zero or more, not ${String(tokens)}.`));
     return new Promise<T>((resolve, reject) => {
+      signal?.throwIfAborted();
       const done = () => { this.inFlight -= tokens; this.next(); };
-      this.queue.push({ tokens, start: () => { void (async () => fn())().then((value) => { done(); resolve(value); }, (e) => { done(); reject(e); }); } });
+      const request = { tokens, start: () => {
+        signal?.removeEventListener("abort", cancel);
+        void (async () => fn())().then((value) => { done(); resolve(value); }, (e) => { done(); reject(e); });
+      } };
+      const cancel = () => {
+        const index = this.queue.indexOf(request);
+        if (index < 0) return;
+        this.queue.splice(index, 1);
+        reject(signal?.reason);
+        // Let all waiters sharing this signal leave before starting the new head.
+        if (index === 0) queueMicrotask(() => this.next());
+      };
+      signal?.addEventListener("abort", cancel, { once: true });
+      this.queue.push(request);
       this.next();
     });
   }
@@ -50,8 +65,17 @@ export class Scheduler {
     for (let head; (head = this.queue[0]); ) {
       const wait = this.waitFor(head.tokens);
       if (wait === 0) { this.queue.shift(); this.inFlight += head.tokens; this.sent.push({ at: this.now(), tokens: head.tokens }); head.start(); continue; }
-      if (wait > 0 && !this.asleep) { this.asleep = true; void this.sleep(wait).then(() => { this.asleep = false; this.next(); }); }
+      if (wait > 0 && !this.alarm) {
+        const wake = () => { this.alarm = undefined; this.next(); };
+        if (this.sleep) { this.alarm = "custom"; void this.sleep(wait).then(wake); }
+        else this.alarm = setTimeout(wake, wait);
+      }
       return; // wait < 0: the request that ends calls next
+    }
+    // A cancelled or replaced head may have been the last request waiting on the minute limit.
+    if (this.alarm && this.alarm !== "custom") {
+      clearTimeout(this.alarm);
+      this.alarm = undefined;
     }
   }
 }

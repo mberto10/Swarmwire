@@ -85,7 +85,9 @@ export interface BoardOptions {
   maxAnswers?: number;
   /** A criterion of the goal keeps at most this many entries as possible evidence, the most probable ones (default 50). It is not paused: it collects until someone says it is met. */
   maxEvidence?: number;
+  /** Overrides the ledger's Snap options for routing and shared reviews. */
   snap?: SnapOptions;
+  /** How many entries to route at once (positive integer, default 8). */
   parallel?: number;
 }
 export interface InboxItem {
@@ -106,7 +108,13 @@ const GOAL_NEWS = new Set(GOAL_KINDS);
 export class Board {
   /** What the group is working towards. Its open criteria are checked against every new entry, like standing questions. */
   readonly goal: Goal;
-  constructor(readonly ledger: SavantLedger, private readonly options: BoardOptions = {}) { this.goal = new Goal(ledger); }
+  private readonly parallel: number;
+  constructor(readonly ledger: SavantLedger, private readonly options: BoardOptions = {}) {
+    this.parallel = options.parallel ?? 8;
+    if (!Number.isSafeInteger(this.parallel) || this.parallel < 1) throw new RangeError("Board parallelism must be a positive integer.");
+    this.goal = new Goal(ledger);
+  }
+  private get snap() { return this.options.snap ?? this.ledger.snapOptions; }
   private get record() { return this.ledger.record; }
   private get maxAnswers() { return this.options.maxAnswers ?? 5; }
   /** The state as stored. Call it inside `record.locked`. The maps keyed by name are given no prototype: on a plain object `inbox["constructor"]` is a function, not a missing inbox. */
@@ -120,8 +128,6 @@ export class Board {
   private update<T>(fn: (s: State) => T): T {
     return this.record.locked(() => { const s = this.read(); const before = JSON.stringify(s); const out = fn(s); if (JSON.stringify(s) !== before) this.record.writeSide(FILE, s); return out; });
   }
-  /** Start the next volume if the current one is full, as `ledger.append` does: the board appends under its own lock and so does not go through it. */
-  private roll(): void { const s = this.ledger.stats(); if (s.currentTokens >= s.volumeTokens) this.record.startVolume(); }
   /** Put a delivery in an inbox, unless it is there already or its question is closed or paused. */
   private put(s: State, agent: string, d: Delivery): void {
     const box = (s.inbox[agent] ??= []);
@@ -132,16 +138,20 @@ export class Board {
 
   /** Say what you are working on. Replaces what you said before. */
   focus(agent: string, text: string): Entry {
-    this.roll();
     // The entry and the focus are written under one lock: a batch claimed in between would route later entries without this reader.
-    return this.update((s) => { const e = this.record.appendHeld({ writer: agent, kind: "focus", text }); s.focus[agent] = { text, n: e.n }; return e; });
+    return this.update((s) => {
+      const e = this.record.appendHeld({ writer: agent, kind: "focus", text }, this.ledger.volumePolicy);
+      s.focus[agent] = { text, n: e.n };
+      return e;
+    });
   }
 
   /** Concurrent calls through the same MCP server share this board. */
-  private readonly reviewing = new Set<string>();
+  private readonly reviewing = new Map<string, AbortSignal | undefined>();
 
-  /** Take one consistent snapshot, do all model work outside the lock and commit deliveries together. */
-  async review(): Promise<Review> {
+  /** Take one consistent snapshot and commit all deliveries together. Cancellation leaves it retryable. */
+  async review({ signal }: { signal?: AbortSignal } = {}): Promise<Review> {
+    signal?.throwIfAborted();
     const { current, snapshot, focus, goal, lastReview, lastReviewKey, reviewed, malformedReview } = this.record.locked(() => {
       const { current, excludedVolumes, excludedEntries } = this.record.openSnapshot();
       const goal = readGoal(this.record);
@@ -156,15 +166,19 @@ export class Board {
       return { current, snapshot, focus, goal: goal ? goalText(goal) : undefined, lastReview, lastReviewKey, reviewed, malformedReview };
     });
     // Exclude routing state (including lookedBack). Opening an inbox must not bust the cache.
-    const active = Object.entries(focus).map(([name, f]) => [name, f.n, f.text]);
-    const key = createHash("sha256").update(JSON.stringify([snapshot, goal, active])).digest("hex");
+    const keyFor = (focuses: State["focus"]) => {
+      const active = Object.entries(focuses).map(([name, f]) => [name, f.n, f.text]);
+      return createHash("sha256").update(JSON.stringify([snapshot, goal, active])).digest("hex");
+    };
+    const key = keyFor(focus);
     const result: Review = { snapshot, findings: [], dropped: [] };
     if (lastReviewKey === key) return { ...result, skipped: "unchanged" };
-    if (this.reviewing.has(key)) return { ...result, skipped: "in-progress" };
+    if (this.reviewing.has(key) && !this.reviewing.get(key)?.aborted) return { ...result, skipped: "in-progress" };
     const retry = malformedReview?.key === key;
     if (retry && malformedReview.exhausted) return { ...result, skipped: "retry-exhausted" };
 
-    this.reviewing.add(key);
+    this.reviewing.set(key, signal);
+    let onAbort: (() => void) | undefined;
     try {
       if (current.length >= 2) {
         const readers = Object.entries(focus).map(([name, f]) => ({ name, workingOn: f.text }));
@@ -175,19 +189,37 @@ export class Board {
           const claim = parseLabel(pair.split("/")[0]);
           return recipients.length && claim !== null && claim >= first;
         }));
-        Object.assign(result, await this.ledger.reviewVolume(current, readers, goal, this.options.snap, previous, { delivered, retry }));
+        // Reject promptly even if a custom transport ignores cancellation.
+        const cancelled = signal && new Promise<never>((_, reject) => {
+          onAbort = () => reject(signal.reason);
+          signal.addEventListener("abort", onAbort, { once: true });
+        });
+        const read = this.ledger.reviewVolume(current, readers, goal, this.options.snap, previous, { delivered, retry, signal });
+        Object.assign(result, await (cancelled ? Promise.race([read, cancelled]) : read));
       }
       this.update(s => {
+        signal?.throwIfAborted();
         // Every proposal was selected in the context of the old goal. Re-evaluate the whole batch on retry.
         const now = readGoal(this.record);
         if ((now ? goalText(now) : undefined) !== goal) { result.stale = true; return; }
         const last = s.lastReview;
+        // A later review may already have seen a resolution.
+        const newerBoundary = last && (last.volume > snapshot.volume ||
+          (last.volume === snapshot.volume && last.entries > snapshot.entries));
+        // Replay can replace focuses without appending. Protect the current inputs' checkpoint and retry
+        // budget at this exact boundary. An ordinary focus append still spares only the agent who moved on.
+        const activeKey = keyFor(s.focus);
+        const replaced = activeKey !== key && (s.lastReviewKey === activeKey || s.malformedReview?.key === activeKey);
+        if (newerBoundary || replaced) {
+          result.superseded = true;
+          if (result.malformed) result.malformed.retryable = false;
+          return;
+        }
         const through = current.at(-1)?.n ?? 0;
         if (result.malformed) {
           // A slow failed request must not overwrite progress or reopen a spent retry.
           const failure = s.malformedReview;
-          if (s.lastReviewKey === key || (failure && failure.through > through) ||
-              (last && last.volume > snapshot.volume) || (parseLabel(last?.through) ?? 0) > through) {
+          if (s.lastReviewKey === key || (failure && failure.through > through)) {
             result.malformed.retryable = false;
             return;
           }
@@ -196,17 +228,15 @@ export class Board {
           result.malformed.retryable = !exhausted;
           return;
         }
-        if (!last || last.volume < snapshot.volume || (last.volume === snapshot.volume && last.entries <= snapshot.entries)) {
-          s.lastReview = snapshot;
-          s.lastReviewKey = key;
-          if (s.malformedReview && s.malformedReview.through <= through) delete s.malformedReview;
-        }
+        s.lastReview = snapshot;
+        s.lastReviewKey = key;
+        if (s.malformedReview && s.malformedReview.through <= through) delete s.malformedReview;
         for (const finding of result.findings) {
           const { kind, claim, observation, probability } = finding;
           const pair = `${claim.label}/${observation.label}`;
           const sent = ((s.reviewed ??= {})[pair] ??= []);
           for (const agent of finding.affectedAgents) {
-            if (sent.includes(agent) || s.focus[agent]?.n !== focus[agent]?.n) continue;
+            if (sent.includes(agent) || s.focus[agent]?.n !== focus[agent]?.n || s.focus[agent]?.text !== focus[agent]?.text) continue;
             (s.inbox[agent] ??= []).push({
               n: observation.entry.n, why: "review", probability,
               review: { kind, claim: claim.entry.n, through: snapshot.through! },
@@ -217,17 +247,20 @@ export class Board {
         }
       });
       return result;
-    } finally { this.reviewing.delete(key); }
+    } finally {
+      if (onAbort) signal?.removeEventListener("abort", onAbort);
+      // An immediate retry can take over before the cancelled call reaches this finally block.
+      if (this.reviewing.get(key) === signal) this.reviewing.delete(key);
+    }
   }
 
   /** Ask a question that may be answered later. Looks in the record first. */
   async watch(agent: string, question: string): Promise<Watch> {
     const before = this.record.size; // the look below takes seconds: what is written meanwhile it does not see
-    const found = await this.ledger.recall(question);
+    const found = await this.ledger.recall(question, { requireValidSource: true });
     if (found.found) return { answered: true, entries: found.entries };
-    this.roll();
     const e = this.update((s) => {
-      const e = this.record.appendHeld({ writer: agent, kind: "question", text: question });
+      const e = this.record.appendHeld({ writer: agent, kind: "question", text: question }, this.ledger.volumePolicy);
       // Entries up to `done` are routed, or in a batch that was claimed without this question: routing will not ask them.
       const done = Math.max(s.routedTo, s.claim?.to ?? 0), since = Math.max(before, Math.min(done, e.n));
       s.questions.push({ n: e.n, agent, text: question, sent: 0, since, ...(since > before ? { behind: before } : {}) });
@@ -250,9 +283,9 @@ export class Board {
           const e = this.record.get(n);
           if (!e || e.writer === t.agent || e.kind === "question" || e.kind === "focus" || GOAL_NEWS.has(e.kind)) continue;
           decisions++;
-          if ((await route(e, [], [{ question: t.text }], this.options.snap)).standing[0]! < answersAt) continue;
+          if ((await route(e, [], [{ question: t.text }], this.snap)).standing[0]! < answersAt) continue;
           decisions++;
-          const second = (await gate(t.text, [e], this.options.snap))[0]!;
+          const second = (await gate(t.text, [e], this.snap))[0]!;
           if (second >= answersAt) found.push({ n: e.n, why: "answer", question: t.n, probability: second });
         }
         this.update((s) => { for (const d of found) this.put(s, t.agent, d); });
@@ -322,7 +355,7 @@ export class Board {
     const evidence: Evidence[] = [];
     let decisions = 0, next = 0;
     const concernsAt = this.options.concernsAt ?? 0.5, answersAt = this.options.answersAt ?? 0.5;
-    await Promise.all(Array.from({ length: this.options.parallel ?? 8 }, async () => {
+    await Promise.all(Array.from({ length: Math.min(this.parallel, pending.length) }, async () => {
       for (let i; (i = next++) < pending.length; ) {
         const e = pending[i]!;
         // A reply always reaches the writer of the entry it replies to. No model decides that.
@@ -347,12 +380,12 @@ export class Board {
         for (let k = 0; k < row.length; k += PER_REQUEST) {
           const part = row.slice(k, k + PER_REQUEST);
           const ask = { readers: part.flatMap((x) => (x.reader ? [x.reader] : [])), standing: part.flatMap((x) => (x.standing ? [x.standing] : [])) };
-          const p = await route(e, ask.readers, ask.standing.map((q) => ({ question: q.text, ...(q.criterion ? { criterion: true } : {}) })), this.options.snap);
+          const p = await route(e, ask.readers, ask.standing.map((q) => ({ question: q.text, ...(q.criterion ? { criterion: true } : {}) })), this.snap);
           decisions += part.length;
           ask.readers.forEach((r, j) => { if (p.readers[j]! >= concernsAt) deliveries.push({ agent: r.name, d: { n: e.n, why: "focus", probability: p.readers[j]! } }); });
           // A second, stricter look at each entry the first pass says answers a question.
           const flagged = ask.standing.filter((_, j) => p.standing[j]! >= answersAt);
-          const second = await Promise.all(flagged.map((q) => gate(q.criterion ? `Which entry shows that this holds: ${q.text}` : q.text, [e], this.options.snap).then((x) => x[0]!)));
+          const second = await Promise.all(flagged.map((q) => gate(q.criterion ? `Which entry shows that this holds: ${q.text}` : q.text, [e], this.snap).then((x) => x[0]!)));
           decisions += flagged.length;
           flagged.forEach((q, j) => {
             if (second[j]! < answersAt) return;
@@ -366,11 +399,25 @@ export class Board {
   }
 
   /** What is new for this agent. Routes anything not yet routed, then hands over and empties the agent's inbox. */
-  async inbox(agent: string): Promise<InboxItem[]> {
+  async inbox(agent: string, options: { signal?: AbortSignal } = {}): Promise<InboxItem[]> {
+    return (await this.inboxWithStatus(agent, options)).items;
+  }
+
+  /** Read the inbox and report any routing still outstanding at the instant of handoff. */
+  async inboxWithStatus(agent: string, { signal }: { signal?: AbortSignal } = {}): Promise<{ items: InboxItem[]; routingPending: boolean }> {
+    signal?.throwIfAborted();
     await this.route();
+    signal?.throwIfAborted();
     await this.lookBack(agent);
-    const { items, questions } = this.update((s) => { const items = s.inbox[agent] ?? []; if (items.length) s.inbox[agent] = []; return { items, questions: s.questions }; });
-    return items.flatMap((d): InboxItem[] => {
+    // Routing and the first look back may finish after a client times out. Keep their results for its next read.
+    // New entries can arrive while Savant reads, so check the cursor here instead of routing again after the drain.
+    const { deliveries, questions, routingPending } = this.update((s) => {
+      signal?.throwIfAborted();
+      const deliveries = s.inbox[agent] ?? [];
+      if (deliveries.length) s.inbox[agent] = [];
+      return { deliveries, questions: s.questions, routingPending: s.routedTo < this.record.size };
+    });
+    const items = deliveries.flatMap((d): InboxItem[] => {
       const entry = this.record.get(d.n);
       if (!entry) return [];
       if (d.review) {
@@ -382,6 +429,7 @@ export class Board {
       const q = d.question === undefined ? undefined : questions.find((x) => x.n === d.question)?.text;
       return [{ label: label(d.n), entry, why: d.why === "answer" ? ("may answer your question" as const) : d.why === "reply" ? ("replies to your entry" as const) : d.why === "goal" ? ("the group's goal" as const) : ("concerns your work" as const), ...(q ? { question: q, questionLabel: label(d.question!) } : {}), probability: d.probability }];
     });
+    return { items, routingPending };
   }
 
   /** Once per focus: ask Savant which entries already in the record concern this agent's work, and put them in its inbox. */
@@ -392,13 +440,13 @@ export class Board {
     // If the agent has stated another focus meanwhile, what was found for the old one is dropped; the new one gets its own look.
     const done = (fresh: Recalled[]) => this.update((s) => {
       const f = s.focus[agent];
-      if (!f || f.n !== mine.n || f.lookedBack) return;
+      if (!f || f.n !== mine.n || f.text !== mine.text || f.lookedBack) return;
       f.lookedBack = true;
       const box = (s.inbox[agent] ??= []);
       for (const e of fresh) if (!box.some((d) => d.n === e.entry.n)) box.push({ n: e.entry.n, why: "focus", probability: e.probability ?? 1 });
     });
-    if (this.record.size <= 1) return done([]);
-    const found = await this.ledger.recall(`Someone has just started on this work: ${mine.text}\nWhich earlier entry by someone else reports a finding, a cause or a fix they should know about before they begin?`);
+    if (mine.n <= 1) return done([]); // Nothing predates this focus, even if replies have arrived since.
+    const found = await this.ledger.recall(`Someone has just started on this work: ${mine.text}\nWhich earlier entry by someone else reports a finding, a cause or a fix they should know about before they begin?`, { requireValidSource: true });
     done(found.entries.filter((e) => e.entry.writer !== agent && e.entry.n < mine.n && e.entry.kind !== "focus" && e.entry.kind !== "question"));
   }
 

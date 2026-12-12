@@ -37,6 +37,9 @@ export interface Review {
   malformed?: { retryable: boolean };
   /** A goal change during the read prevented all delivery. Retry against fresh state. */
   stale?: true;
+  /** A later snapshot was reviewed or the same boundary was re-evaluated with updated focuses.
+   * This read made no deliveries or changes. */
+  superseded?: true;
   savant?: { inputTokens: number; cachedTokens: number; outputTokens: number; seconds: number; attempts: number };
 }
 
@@ -57,6 +60,7 @@ export interface ReviewHistory {
   delivered?: Readonly<Record<string, readonly string[]>>;
   retry?: boolean;
 }
+export interface ReviewOptions extends ReviewHistory { signal?: AbortSignal }
 
 export function reviewMessages(entries: readonly Entry[], readers: readonly Reader[], options: ContextOptions,
   previousThrough?: string, history: ReviewHistory = {}): Message[] {
@@ -82,8 +86,9 @@ Return at most ${MAX_PAIRS} distinct, strongly supported findings, most importan
 }
 
 export async function checkReview(entries: readonly Entry[], readers: readonly Reader[], messages: Message[],
-  savant: SavantOptions, snap: SnapOptions, maxEntryChars?: number, history: ReviewHistory = {}): Promise<Omit<Review, "snapshot">> {
-  const { out, ...usage } = await structured(messages, "review", schema, savant.effort ?? "low", savant);
+  savant: SavantOptions, snap: SnapOptions, maxEntryChars?: number, { signal, ...history }: ReviewOptions = {}): Promise<Omit<Review, "snapshot">> {
+  const { out, ...usage } = await structured(messages, "review", schema, savant.effort ?? "low", savant, signal);
+  signal?.throwIfAborted();
   if (!Array.isArray(out.findings)) throw new SavantError("Savant returned a review without a findings array.");
 
   const sources = new Map(entries.map(e => [label(e.n), e]));
@@ -132,7 +137,8 @@ export async function checkReview(entries: readonly Entry[], readers: readonly R
   if (out.findings.length && !hasValidCitation) {
     return { findings: [], dropped, savant: usage, malformed: { retryable: !history.retry } };
   }
-  const checks = await verifyPairs(pairs, snap, maxEntryChars);
+  const checks = await verifyPairs(pairs, snap, maxEntryChars, signal);
+  signal?.throwIfAborted();
   const findings: ReviewFinding[] = [];
   pairs.forEach((p, i) => {
     const claim = label(p.claim.n), observation = label(p.observation.n);

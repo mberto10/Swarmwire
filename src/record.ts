@@ -21,6 +21,8 @@ export interface Entry {
 }
 export type NewEntry = Pick<Entry, "writer" | "kind" | "text"> & { meta?: Record<string, string>; at?: string; /** The entry this replies to: its number or its label. */ replyTo?: number | string };
 
+interface AppendOptions { newVolumeIf?: (current: readonly Entry[]) => boolean }
+
 export const label = (n: number) => `#${String(n).padStart(5, "0")}`;
 
 /** "#00971", "[#00971]" or "971" as text -> 971. Anything else is not a label. */
@@ -86,8 +88,8 @@ const code = (e: unknown) => (e as NodeJS.ErrnoException).code;
  */
 export class LedgerRecord {
   private volumes: Entry[][] = [[]];
-  /** How many bytes of each volume's file have been read. */
-  private offsets: number[] = [0];
+  /** Bytes read from each volume, including a complete final entry whose newline is still missing. */
+  private offsets: { bytes: number; needsNewline: boolean }[] = [{ bytes: 0, needsNewline: false }];
   /** The number of the last entry. */
   private last = 0;
   /** Lines that are not entries, and how many of them came since the last entry (each may have been one, so the next number may be that much higher). */
@@ -196,31 +198,40 @@ export class LedgerRecord {
     // A volume is the one its file name says, not the one its place in the folder's listing suggests.
     const highest = Math.max(this.volumes.length, ...found);
     for (let v = 1; v <= highest; v++) if (!found.has(v)) throw new Error(`The record in ${dir} is missing ${volumeFile(v)}. Its volumes are numbered without a gap: put the file back.`);
-    const read: { v: number; entries: Entry[]; offset: number }[] = [];
+    const read: { v: number; entries: Entry[]; bytes: number; needsNewline: boolean }[] = [];
     let last = this.last, slack = this.slack, damaged = 0;
     for (let v = 0; v < highest; v++) {
-      const path = join(dir, volumeFile(v + 1)), from = this.offsets[v] ?? 0, size = statSync(path).size;
+      const path = join(dir, volumeFile(v + 1)), from = this.offsets[v]?.bytes ?? 0, size = statSync(path).size;
       if (size <= from) continue;
       const fd = openSync(path, "r");
       let buffer = Buffer.alloc(size - from);
       try { buffer = buffer.subarray(0, readSync(fd, buffer, 0, buffer.length, from)); } finally { closeSync(fd); }
-      // Only whole lines: a writer may be in the middle of one.
-      const end = buffer.lastIndexOf(10);
-      if (end < 0) continue;
+      const lines = buffer.toString("utf8").split("\n");
       const entries: Entry[] = [];
-      for (const line of buffer.subarray(0, end).toString("utf8").split("\n")) {
+      let needsNewline = false;
+      for (const [i, line] of lines.entries()) {
         if (!line.trim()) continue;
         const e = parseEntry(line);
+        // A writer may still be finishing the last line. Count a complete entry now, but leave an
+        // incomplete one for the next look. A newline that arrives later reads as an empty line.
+        if (i === lines.length - 1) {
+          if (!e) break;
+          needsNewline = true;
+        }
         // A line that is not an entry is passed over and counted. It never stops the record from being read.
         if (!e) { damaged++; slack++; continue; }
         if (e.n < last + 1 || e.n > last + 1 + slack) return new Error(`The record in ${dir} does not continue: ${volumeFile(v + 1)} holds ${label(e.n)} ${last ? `after ${label(last)}` : "as its first entry"}.`);
         last = e.n; slack = 0;
         entries.push(e);
       }
-      read.push({ v, entries, offset: from + end + 1 });
+      const consumed = needsNewline ? buffer.length : buffer.lastIndexOf(10) + 1;
+      if (consumed) read.push({ v, entries, bytes: from + consumed, needsNewline });
     }
-    for (let v = this.volumes.length; v < highest; v++) { this.volumes[v] = []; this.offsets[v] = 0; }
-    for (const { v, entries, offset } of read) { for (const e of entries) this.volumes[v]!.push(e); this.offsets[v] = offset; }
+    for (let v = this.volumes.length; v < highest; v++) { this.volumes[v] = []; this.offsets[v] = { bytes: 0, needsNewline: false }; }
+    for (const { v, entries, bytes, needsNewline } of read) {
+      for (const e of entries) this.volumes[v]!.push(e);
+      this.offsets[v] = { bytes, needsNewline };
+    }
     this.last = last; this.slack = slack; this.damagedLines += damaged;
     return null;
   }
@@ -252,14 +263,11 @@ export class LedgerRecord {
    * Append an entry. `newVolumeIf` is asked, while the lock is held, whether the current volume is full; if it says
    * so the volume is closed first. Asked there, two processes cannot both close a volume for the same reason.
    */
-  append(input: NewEntry, options: { newVolumeIf?: (current: readonly Entry[]) => boolean } = {}): Entry {
+  append(input: NewEntry, options: AppendOptions = {}): Entry {
     check(input);
     for (let attempt = 1; ; attempt++) {
       try {
-        return this.locked(() => {
-          if (options.newVolumeIf) { this.refresh(); if (this.volumes.at(-1)!.length && options.newVolumeIf(this.volumes.at(-1)!.slice())) this.startVolumeHeld(); }
-          return this.appendHeld(input);
-        });
+        return this.locked(() => this.appendHeld(input, options));
       } catch (e) { if (!(e instanceof LockLost) || attempt >= 3) throw e; /* nothing was written: take the lock again */ }
     }
   }
@@ -268,30 +276,44 @@ export class LedgerRecord {
    * Append while already holding the lock (inside `locked`), so that a check, the entry and a side file can be
    * written as one step. The lock is not re-entrant: `append` cannot be called there.
    */
-  appendHeld(input: NewEntry): Entry {
+  appendHeld(input: NewEntry, options: AppendOptions = {}): Entry {
     check(input);
     if (this.dir && !this.held) throw new Error("appendHeld is for use inside `locked`; outside it, use append.");
     this.refresh();
-    const n = this.last + 1;
     const re = input.replyTo === undefined ? null : replyNumber(input.replyTo);
-    if (re !== null && re >= n) throw new Error(`There is no entry ${String(input.replyTo)} to reply to.`);
+    if (re !== null && !this.find(re)) throw new Error(`There is no entry ${String(input.replyTo)} to reply to.`);
+    const { writer, kind, text, at, meta } = input;
+    // Only a valid entry can close the volume. Assign its number after the callback, which may itself append in memory.
+    const current = this.volumes.at(-1)!;
+    const rotate = current.length > 0 && options.newVolumeIf?.(current.slice());
+    const n = this.last + 1;
     // The entry is made of copies and frozen: the caller keeps no way to change what the record holds.
-    const e: Entry = Object.freeze({ n, writer: input.writer, kind: input.kind, text: input.text, at: input.at ?? new Date().toISOString(), ...(input.meta ? { meta: Object.freeze({ ...input.meta }) } : {}), ...(re ? { re } : {}) });
+    const e: Entry = Object.freeze({ n, writer, kind, text, at: at ?? new Date().toISOString(), ...(meta ? { meta: Object.freeze({ ...meta }) } : {}), ...(re ? { re } : {}) });
     if (this.dir) {
-      const path = join(this.dir, volumeFile(this.volumes.length));
-      // A writer that died in the middle of a line left it without an end. End it, so that this entry is a line of its own and the half line is the only one lost.
-      const half = statSync(path).size > this.offsets.at(-1)!;
+      const path = join(this.dir, volumeFile(this.volumes.length + (rotate ? 1 : 0)));
+      // Separate a complete or partial tail only as part of a successful append to that volume.
+      const offset = this.offsets.at(-1)!;
+      const separate = !rotate && (offset.needsNewline || statSync(path).size !== offset.bytes);
+      const line = `${separate ? "\n" : ""}${JSON.stringify(e)}\n`;
       // The number above is only right while the lock is ours. After a stall another process may have taken it over and used the number.
       this.stillHeld();
-      appendFileSync(path, `${half ? "\n" : ""}${JSON.stringify(e)}\n`);
+      if (rotate) writeFileSync(path, line, { flag: "wx" });
+      else appendFileSync(path, line);
       this.refresh();
-    } else { this.volumes.at(-1)!.push(e); this.last = n; }
+    } else {
+      if (rotate) this.startVolumeHeld();
+      this.volumes.at(-1)!.push(e);
+      this.last = n;
+    }
     return e;
   }
 
   /** The entry with this number, from any volume. */
   get(n: number): Entry | undefined {
     this.refresh();
+    return this.find(n);
+  }
+  private find(n: number): Entry | undefined {
     for (const v of this.volumes) {
       const first = v[0]?.n;
       if (first === undefined || n < first || n > v.at(-1)!.n) continue;
@@ -321,7 +343,7 @@ export class LedgerRecord {
   private startVolumeHeld(): void {
     this.refresh();
     if (!this.volumes.at(-1)!.length) return;
-    if (!this.dir) { this.volumes.push([]); this.offsets.push(0); return; }
+    if (!this.dir) { this.volumes.push([]); this.offsets.push({ bytes: 0, needsNewline: false }); return; }
     this.stillHeld();
     writeFileSync(join(this.dir, volumeFile(this.volumes.length + 1)), "", { flag: "wx" });
     this.refresh();

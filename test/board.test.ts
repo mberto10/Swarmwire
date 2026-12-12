@@ -1,6 +1,6 @@
 // The board under load and under failure: large groups, several routing processes, Snap and Savant failing, odd names.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -29,7 +29,7 @@ function fakeSubq(named: string[], fits: (state: string, instructions: string) =
   }) as unknown as typeof fetch;
   return { fake, calls };
 }
-const board = (fake: typeof fetch, options: { dir?: string; maxAnswers?: number } = {}) => new Board(new SavantLedger({ ...(options.dir ? { dir: options.dir } : {}), savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } }), { snap: { apiKey: "k", fetch: fake }, ...(options.maxAnswers ? { maxAnswers: options.maxAnswers } : {}) });
+const board = (fake: typeof fetch, options: { dir?: string; maxAnswers?: number } = {}) => new Board(new SavantLedger({ dir: options.dir, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } }), { maxAnswers: options.maxAnswers });
 const stored = (dir: string) => JSON.parse(readFileSync(join(dir, "board.json"), "utf8"));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // A Snap whose requests wait until the test lets them through, one at a time or all.
@@ -145,6 +145,66 @@ test("a batch that fails gives its claim back, and a process that gives up waiti
   assert.ok(Date.now() - t >= 300 && Date.now() - t < 2000);
   assert.equal((await b.route({ waitMs: 0 })).busy, true);
   assert.equal("busy" in (await board(fake).route()), false, "busy is there only when it is true");
+});
+
+test("a malformed recall leaves first-focus delivery retryable", async () => {
+  let attempts = 0;
+  const { fake } = fakeSubq(["#00001"], () => 0.9, {
+    savant: () => ++attempts === 1 ? new Response('data: {"choices":[{"delta":{"content":"{}"}}]}\n\n') : undefined,
+  });
+  const b = board(fake);
+  b.ledger.append({ writer: "a", kind: "finding", text: "The daily build failed." });
+  b.focus("b", "builds");
+  b.catchUp();
+  await assert.rejects(b.inbox("b"), /invalid recall/);
+  assert.deepEqual((await b.inbox("b")).map(i => i.label), ["#00001"]);
+  assert.deepEqual(await b.inbox("b"), []);
+  assert.equal(attempts, 2);
+});
+
+test("a claimed match needs a real source before it can consume a look back or open a watch", async () => {
+  const named = ["garbled"];
+  const { fake, calls } = fakeSubq(named, () => 0.9);
+  const b = board(fake);
+  b.ledger.append({ writer: "a", kind: "finding", text: "The build failed." });
+  b.focus("b", "builds");
+  b.catchUp();
+  await assert.rejects(b.inbox("b"), /no valid source/);
+  named[0] = "#99999";
+  await assert.rejects(b.inbox("b"), /no valid source/);
+  await assert.rejects(b.watch("b", "How is the build?"), /no valid source/);
+  assert.deepEqual(b.status().open, []);
+  named.push("#00001");
+  assert.deepEqual((await b.inbox("b")).map(i => i.label), ["#00001"]);
+  assert.equal(calls.filter(c => c.url.endsWith("/systemone")).length, 1);
+  const rejected = fakeSubq(named, () => 0.1);
+  const other = board(rejected.fake);
+  other.ledger.append({ writer: "a", kind: "note", text: "Lunch" });
+  other.focus("b", "builds");
+  other.catchUp();
+  assert.deepEqual(await other.inbox("b"), []);
+  assert.deepEqual(await other.inbox("b"), []);
+  assert.equal(rejected.calls.length, 2, "one recall and one gate rejection complete the look back");
+});
+
+test("a cancelled look back cannot mark replacement replay focus text as read", async t => {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-replaced-focus-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const controller = new AbortController();
+  const { fake } = fakeSubq(["#00001"], () => 0.9, { savant: () => {
+    controller.abort();
+    const state = stored(dir);
+    state.focus.b.text = "billing";
+    writeFileSync(join(dir, "board.json"), JSON.stringify(state));
+  } });
+  const b = board(fake, { dir });
+  b.ledger.append({ writer: "a", kind: "finding", text: "The build failed." });
+  b.ledger.append({ writer: "a", kind: "finding", text: "Billing failed." });
+  b.focus("b", "builds");
+  b.catchUp();
+  await assert.rejects(b.inbox("b", { signal: controller.signal }), { name: "AbortError" });
+  const retry = board(fakeSubq(["#00002"], () => 0.9).fake, { dir });
+  assert.deepEqual((await retry.inbox("b")).map(i => i.label), ["#00002"]);
 });
 
 test("the look back is marked as done only when Savant has answered, and only for the focus it was asked for", async () => {
@@ -324,6 +384,34 @@ test("a Snap answer that is not what was asked for is a failed request, not a 0 
   assert.equal((await board(fakeSubq([], () => 0.9).fake).route()).routed, 0);
 });
 
+test("invalid worker counts cannot consume a batch or silently skip Snap checks", async () => {
+  const { fake, calls } = fakeSubq([], () => 0.9);
+  const ledger = new SavantLedger({ snap: { apiKey: "k", fetch: fake } });
+  new Board(ledger).focus("a", "builds");
+  ledger.append({ writer: "b", kind: "result", text: "The build failed." });
+  for (const parallel of [0, -1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(() => new Board(ledger, { parallel }), RangeError);
+    const snap = { apiKey: "k", fetch: fake, parallel };
+    await assert.rejects(gate("q", [E(1)], snap), RangeError);
+    await assert.rejects(scan(["q"], [E(1)], snap), RangeError);
+  }
+  assert.equal(calls.length, 0);
+  const retry = new Board(ledger, { parallel: Number.MAX_SAFE_INTEGER });
+  assert.deepEqual(await retry.route(), { routed: 2, decisions: 1 });
+  assert.deepEqual(retry.status().waiting, { a: 1 });
+});
+
+test("a board can override the ledger's Snap adapter for routing and second checks", async () => {
+  const base = fakeSubq([], () => 0), override = fakeSubq([], () => 0.9);
+  const ledger = new SavantLedger({ snap: { apiKey: "k", fetch: base.fake } });
+  const b = new Board(ledger, { snap: { apiKey: "k", fetch: override.fake } });
+  await b.watch("a", "How is the build?");
+  ledger.append({ writer: "b", kind: "result", text: "The build failed." });
+  assert.equal((await b.route()).decisions, 2);
+  assert.deepEqual(b.status().waiting, { a: 1 });
+  assert.deepEqual([base.calls.length, override.calls.length], [0, 2]);
+});
+
 test("a scan choice is an entry of the part that was shown, or none", async () => {
   const pick = (choice: unknown, probabilities: unknown = { [String(choice)]: 0.9 }) => scan(["q"], [E(40), E(41)], answering({ answers: { q0: { choice, probabilities } } }));
   assert.deepEqual(await pick("e41"), [[{ n: 41, probability: 0.9 }]]);
@@ -355,7 +443,15 @@ test("a connection that fails or times out is tried again like a 5xx; a 4xx is n
   const late = failing(99, () => { throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); });
   await assert.rejects(gate("q", [E(1)], { ...late.options, timeoutMs: 50 }), (e: Error) => e instanceof SnapError && /did not answer in 50 ms/.test(e.message));
   assert.equal(late.attempts(), 4, "a request that timed out is tried again, like one that could not be sent");
-  const real: SnapOptions = { apiKey: "k", retryMs: 1, timeoutMs: 30, fetch: ((_url: string, init: { signal: AbortSignal }) => new Promise((_, reject) => init.signal.addEventListener("abort", () => reject(init.signal.reason)))) as unknown as typeof fetch };
+  const real: SnapOptions = {
+    apiKey: "k", retryMs: 1, timeoutMs: 30,
+    fetch: async (_url, init) => new Promise<Response>((_, reject) => {
+      // Unlike a real socket, AbortSignal.timeout alone does not keep Node 22 alive.
+      const deadline = setTimeout(() => reject(new Error("No abort received")), 2_000);
+      const signal = init!.signal!;
+      signal.addEventListener("abort", () => { clearTimeout(deadline); reject(signal.reason); }, { once: true });
+    }),
+  };
   await assert.rejects(gate("q", [E(1)], real), /did not answer in 30 ms/);
   const refused = failing(99, () => new Response("bad request", { status: 400 }));
   await assert.rejects(gate("q", [E(1)], refused.options), (e: Error) => e instanceof SnapError && (e as SnapError).status === 400);

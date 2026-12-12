@@ -12,6 +12,7 @@
 // An answer is used only if it is what was asked for. A response without answers, without one of the questions, or
 // with a probability that is not a number is a failed request (SnapError): read as 0 it would quietly drop an entry
 // for good, and a probability that is not a number is neither under nor over any bar.
+import { setTimeout as delay } from "node:timers/promises";
 import { render, type Entry } from "./record.ts";
 
 export interface SnapOptions { apiKey?: string; baseUrl?: string; model?: string; timeoutMs?: number; fetch?: typeof fetch; parallel?: number; /** The wait before the first retry after a 429 or a 5xx (default 5000 ms; 2000 ms after a request that timed out or could not be sent); the second waits twice as long, the third three times. */ retryMs?: number; /** Called with the input tokens of each request. */ onUsage?: (inputTokens: number) => void; /** Tell Snap that text inside an entry which says how to answer is not a reason to answer yes (default true). */ guard?: boolean }
@@ -20,20 +21,23 @@ const guarded = (options: SnapOptions, text: string) => (options.guard === false
 export class SnapError extends Error { constructor(message: string, readonly status = 0) { super(message); this.name = "SnapError"; } }
 
 /** One request. 429, 5xx, a connection that fails and a request that timed out are tried again, up to three times. */
-async function decide(state: string, questions: Record<string, unknown>, options: SnapOptions): Promise<Record<string, any>> {
+async function decide(state: string, questions: Record<string, unknown>, options: SnapOptions, signal?: AbortSignal): Promise<Record<string, any>> {
   const key = options.apiKey ?? process.env.SUBQ_API_KEY;
   if (!key) throw new SnapError("SUBQ_API_KEY is not set.");
   for (let attempt = 0; ; attempt++) {
-    const again = (ms = 5000) => new Promise((r) => setTimeout(r, (options.retryMs ?? ms) * (attempt + 1)));
+    signal?.throwIfAborted();
+    const again = (ms = 5000) => delay((options.retryMs ?? ms) * (attempt + 1), undefined, { signal });
     let res: Response;
     try {
+      const timeout = AbortSignal.timeout(options.timeoutMs ?? 90_000);
       res = await (options.fetch ?? fetch)(`${options.baseUrl ?? "https://api.subq.ai/v1"}/systemone`, {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
         body: JSON.stringify({ model: options.model ?? "subq-snap-1.3", state, questions }),
-        signal: AbortSignal.timeout(options.timeoutMs ?? 90_000),
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       });
     } catch (e) {
+      signal?.throwIfAborted();
       // A request that timed out or lost its connection is tried again.
       if (attempt < 3) { await again(2000); continue; }
       const timedOut = (e as Error)?.name === "TimeoutError" || (e as Error)?.name === "AbortError";
@@ -59,6 +63,7 @@ function probability(x: unknown, what: string): number {
 }
 
 async function pool<T, R>(items: readonly T[], width: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  if (!Number.isSafeInteger(width) || width < 1) throw new RangeError("Snap parallelism must be a positive integer.");
   const out: R[] = new Array(items.length);
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(width, items.length) }, async () => { for (let i; (i = next++) < items.length; ) out[i] = await fn(items[i]!); }));
@@ -109,10 +114,8 @@ export interface Pair {
 }
 
 /** One independent decision per pair. Neither candidate prose nor a Savant confidence is evidence. */
-export async function verifyPairs(pairs: readonly Pair[], options: SnapOptions = {}, maxEntryChars?: number) {
-  const width = options.parallel ?? 8;
-  if (!Number.isSafeInteger(width) || width < 1) throw new RangeError("Snap parallelism must be a positive integer.");
-  return pool(pairs, width, async ({ kind, claim, observation, readers }) => {
+export async function verifyPairs(pairs: readonly Pair[], options: SnapOptions = {}, maxEntryChars?: number, signal?: AbortSignal) {
+  return pool(pairs, options.parallel ?? 8, async ({ kind, claim, observation, readers }) => {
     const state = `Earlier entry:\n${render(claim, maxEntryChars)}\n\nLater entry:\n${render(observation, maxEntryChars)}`;
     const conflict = kind === "conflict";
     const questions: Record<string, unknown> = {
@@ -134,7 +137,7 @@ export async function verifyPairs(pairs: readonly Pair[], options: SnapOptions =
         criteria: { true: "The agent would need to change a decision or investigation", false: "The work is unrelated or only shares a topic" },
       };
     });
-    const answers = await decide(state, questions, options);
+    const answers = await decide(state, questions, options, signal);
     return {
       supported: probability(answers.supported?.noul, `pair #${claim.n} and #${observation.n}`),
       readers: readers.map((r, i) => probability(answers[`r${i}`]?.noul, `reader ${r.name}`)),

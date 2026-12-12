@@ -3,5 +3,5 @@
     "target": "ES2023", "module": "NodeNext", "moduleResolution": "NodeNext", "lib": ["ES2023"], "types": ["node"],
     "strict": true, "noUncheckedIndexedAccess": true, "skipLibCheck": true, "noEmit": true, "allowImportingTsExtensions": true, "rewriteRelativeImportExtensions": true
   },
-  "include": ["src", "test", "examples", "experiments/replay"]
+  "include": ["src", "test", "examples", "experiments/replay", "experiments/board"]
 }

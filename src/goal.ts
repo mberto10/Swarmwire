@@ -132,10 +132,11 @@ export class Goal {
    * now and appends with `write`; what it throws leaves record and goal as they were.
    */
   private change<T>(fn: (now: StoredGoal | null, write: (input: NewEntry) => Entry) => { goal: StoredGoal; out: T }): T {
-    // ledger.append starts the next volume when the current one is full; these entries do not go through it.
-    const s = this.ledger.stats();
-    if (s.currentTokens >= s.volumeTokens) this.record.startVolume();
-    return this.record.locked(() => { const { goal, out } = fn(readGoal(this.record), (input) => this.record.appendHeld(input)); this.record.writeSide(FILE, goal); return out; });
+    return this.record.locked(() => {
+      const { goal, out } = fn(readGoal(this.record), input => this.record.appendHeld(input, this.ledger.volumePolicy));
+      this.record.writeSide(FILE, goal);
+      return out;
+    });
   }
 
   /**

@@ -14,6 +14,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { CancelledNotificationSchema, isInitializeRequest, isJSONRPCRequest, type RequestId } from "@modelcontextprotocol/sdk/types.js";
+import { randomUUID } from "node:crypto";
 import { createServer, type ServerResponse } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
@@ -109,17 +111,16 @@ server.registerTool("board_focus", {
 });
 
 server.registerTool("board_review", {
-  description: "Review the open volume once for conflicts, invalidated decisions and duplicate investigations. Sends checked pairs to affected inboxes without changing the goal. Returns JSON with exact sources, recipients, snapshot boundaries and counts of excluded closed volumes. Unchanged or in-progress snapshots are skipped. Retry once when malformed.retryable is true. Retry on stale because a goal change suppressed delivery. Can take several minutes on a large record.",
+  description: "Review the open volume once for conflicts, invalidated decisions and duplicate investigations. Sends checked pairs to affected inboxes without changing the goal. Returns JSON with exact sources, recipients, snapshot boundaries and counts of excluded closed volumes. Unchanged or in-progress snapshots are skipped. Retry once when malformed.retryable is true. Retry on stale because a goal change suppressed delivery. A newer completed review supersedes older snapshots. Allow several minutes on large records. Set the MCP client timeout to 600 seconds or use the CLI review command.",
   inputSchema: {},
-}, async () => show(JSON.stringify(await board.review())));
+}, async (_args, { signal }) => show(JSON.stringify(await board.review({ signal }))));
 
 server.registerTool("board_inbox", {
-  description: "What is new for you: entries by others that concern your work, replies to your entries, pairs of sources flagged by board_review, entries that may answer a question you are waiting on, and news about the group's goal (a new goal, a criterion met or opened again). Each comes with the reason it was sent. Reading empties it. Check it before starting something new. It can take up to 20 seconds, and longer the first time after board_focus.",
+  description: "What is new for you: entries by others that concern your work, replies to your entries, pairs of sources flagged by board_review, entries that may answer a question you are waiting on, and news about the group's goal (a new goal, a criterion met or opened again). Each comes with the reason it was sent. Reading empties it. Check it before starting something new. Routing can take 20 seconds or more. Allow extra time for the first read after board_focus.",
   inputSchema: { agent: name("Your name in the group") },
-}, async ({ agent }) => {
-  const items = await board.inbox(agent);
-  // The inbox waits for another process that is routing, but not for ever. If that one is still at it, "nothing new" would not be true.
-  const behind = (await board.route({ waitMs: 0 }).catch(() => null))?.busy ? "Newer entries are still being routed and may yet reach you: look again in a moment." : "";
+}, async ({ agent }, { signal }) => {
+  const { items, routingPending } = await board.inboxWithStatus(agent, { signal });
+  const behind = routingPending ? "Newer entries are still being routed and may yet reach you: look again in a moment." : "";
   const text = items.map((i) => reviewHeader(i) + `${i.label} | ${i.entry.writer} | ${i.entry.kind} | ${i.why}${i.question ? ` (${i.questionLabel}: ${i.question})` : ""}\n${i.entry.text}`).join("\n\n");
   return show(items.length ? `${text}${behind ? `\n\n${behind}` : ""}` : behind ? `Nothing has reached you yet. ${behind}` : "Nothing new for you.");
 });
@@ -188,7 +189,9 @@ else {
   // page's name in Host, and a browser names the page in Origin; an agent's MCP client sends this address and no Origin.
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
   const local = (origin: string) => { try { return ["127.0.0.1", "localhost", "[::1]"].includes(new URL(origin).hostname); } catch { return false; } };
-  // One ledger and one queue for everyone; a fresh MCP server object per request, which holds no state of its own.
+  // Each POST has its own transport. SDK clients cancel in a separate POST and can reuse the same
+  // request numbers across sessions. Only keep transports for the lifetime of the outstanding calls.
+  const pending = new Map<string, StreamableHTTPServerTransport>();
   const listener = createServer(async (req, res) => {
     if (!hosts.includes(req.headers.host ?? "")) { refuse(res, 403, `This server answers at ${hosts[0]} only, not at ${req.headers.host ?? "an unnamed host"}.`); return; }
     if (req.headers.origin !== undefined && !local(req.headers.origin)) { refuse(res, 403, `Requests from ${req.headers.origin} are not answered.`); return; }
@@ -201,11 +204,28 @@ else {
       const chunks: Buffer[] = [];
       let bytes = 0;
       for await (const c of req) { bytes += (c as Buffer).length; if (bytes > MAX_BODY) { tooLarge(); return; } chunks.push(c as Buffer); }
+      const body: unknown = JSON.parse(Buffer.concat(chunks).toString("utf8") || "null");
+      if (res.destroyed) return;
+      const session = req.headers["mcp-session-id"];
+      const key = (id: RequestId) => JSON.stringify([session, id]);
+      const call = session && isJSONRPCRequest(body) && body.method === "tools/call" ? key(body.id) : undefined;
+      if (call && pending.has(call)) { refuse(res, 400, "Duplicate in-flight request ID."); return; }
       const server = build();
-      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableDnsRebindingProtection: true, allowedHosts: hosts });
-      res.on("close", () => { void transport.close(); void server.close(); });
+      const transport = new StreamableHTTPServerTransport({
+        sessionIdGenerator: isInitializeRequest(body) ? () => randomUUID() : undefined,
+        enableDnsRebindingProtection: true, allowedHosts: hosts,
+      });
+      if (session) server.server.setNotificationHandler(CancelledNotificationSchema, async ({ params }) => {
+        if (params.requestId !== undefined) await pending.get(key(params.requestId))?.close();
+      });
+      if (call) pending.set(call, transport);
+      res.on("close", () => {
+        if (call) pending.delete(call);
+        void transport.close();
+        void server.close();
+      });
       await server.connect(transport);
-      await transport.handleRequest(req, res, JSON.parse(Buffer.concat(chunks).toString("utf8") || "null"));
+      await transport.handleRequest(req, res, body);
     } catch (e) {
       if (!res.headersSent) refuse(res, 400, e instanceof Error ? e.message : "bad request");
     }

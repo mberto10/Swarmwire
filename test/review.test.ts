@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { getEventListeners } from "node:events";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -14,8 +15,8 @@ const folder = (t: TestContext) => {
 interface SnapRequest { state: string; questions: Record<string, { instructions: string }> }
 interface SavantRequest { messages: { content: string }[]; reasoning_effort: string; response_format: { json_schema: { name: string } } }
 function setup(findings: unknown[], options: LedgerOptions = {}, hooks: {
-  review?: () => Promise<unknown>;
-  snap?: (request: SnapRequest) => Record<string, unknown>;
+  review?: (signal: AbortSignal) => Promise<unknown>;
+  snap?: (request: SnapRequest, signal: AbortSignal) => Record<string, unknown>;
 } = {}) {
   const requests: SavantRequest[] = [], checks: SnapRequest[] = [];
   const fake: typeof fetch = async (input, init) => {
@@ -23,15 +24,15 @@ function setup(findings: unknown[], options: LedgerOptions = {}, hooks: {
     if (String(input).endsWith("/chat/completions")) {
       requests.push(body);
       const name = body.response_format.json_schema.name;
-      const answer = name === "review" ? (await hooks.review?.() ?? { findings })
-        : name === "reading" ? { enough: false, answer: "", entries: [] } : { found: false, entries: [] };
+      const answer = name === "review" ? (await hooks.review?.(init!.signal!) ?? { findings })
+        : name === "reading" ? { enough: false, answer: "No evidence.", entries: [] } : { found: false, entries: [] };
       if (answer instanceof Response) return answer;
       const usage = { prompt_tokens: 1000, completion_tokens: 200, prompt_tokens_details: { cached_tokens: 900 } };
       return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify(answer) } }], usage })}\n\ndata: [DONE]\n`);
     }
     assert.ok(String(input).endsWith("/systemone"));
     checks.push(body);
-    const scores = hooks.snap?.(body) ?? { supported: 0.99 };
+    const scores = hooks.snap?.(body, init!.signal!) ?? { supported: 0.99 };
     return Response.json({ answers: Object.fromEntries(Object.entries(scores).map(([id, noul]) => [id, { noul }])) });
   };
   const transport = { fetch: fake, apiKey: "test" };
@@ -169,11 +170,104 @@ test("repeated tool output and a single agent's retries are not duplicate invest
   assert.deepEqual(board.status().waiting, {});
 });
 
+function pausedReview(dir: string, findings: unknown[]) {
+  let resume!: () => void;
+  const pause = new Promise<void>(resolve => { resume = resolve; });
+  return { ...setup(findings, { dir }, { review: () => pause }), resume };
+}
+
+test("a later clean review supersedes outstanding alerts, including across an empty volume roll", async t => {
+  for (const roll of [false, true]) {
+    const dir = folder(t);
+    const slow = pausedReview(dir, [pair(1, 2)]);
+    const fast = setup([], { dir });
+    slow.write("owner", "The release is ready");
+    slow.write("ci", "The release is broken");
+    const pending = slow.board.review();
+    assert.equal(slow.requests.length, 1);
+    if (roll) fast.ledger.record.startVolume();
+    else fast.write("ci", "The fix landed and the release is green");
+    const latest = await fast.board.review();
+    slow.resume();
+    const earlier = await pending;
+    assert.deepEqual(earlier.findings[0]!.deliveredTo, []);
+    assert.equal(earlier.superseded, true);
+    assert.deepEqual(slow.board.status().waiting, {});
+    assert.deepEqual(slow.board.status().lastReview, latest.snapshot);
+    assert.equal((await slow.board.review()).skipped, "unchanged");
+  }
+});
+
+test("a concurrent review at the same boundary can still deliver a distinct finding", async t => {
+  const dir = folder(t);
+  const slow = pausedReview(dir, [pair(1, 2), pair(1, 3)]);
+  const fast = setup([pair(1, 2)], { dir });
+  slow.write("owner", "The release is ready");
+  slow.write("ci", "Test failure");
+  slow.write("ops", "Deployment failure");
+  const pending = slow.board.review();
+  await fast.board.review();
+  assert.equal((await fast.board.inbox("owner")).length, 1);
+  slow.resume();
+  const report = await pending;
+  assert.equal(report.superseded, undefined);
+  assert.deepEqual(report.findings.map(f => f.deliveredTo), [[], ["owner"]]);
+  assert.deepEqual((await fast.board.inbox("owner")).map(item => item.label), ["#00003"]);
+});
+
+test("updated replay focuses at the same boundary keep their successful checkpoint or exhausted retry", async t => {
+  for (const exhausted of [false, true]) for (const lateMalformed of [false, true]) {
+    const dir = folder(t);
+    const slow = pausedReview(dir, lateMalformed ? [null] : [pair(2, 3)]);
+    const fast = setup(exhausted ? [null] : [], { dir });
+    slow.board.focus("owner", "release readiness");
+    slow.write("owner", "Ready");
+    slow.write("ci", "Failed");
+    const pending = slow.board.review();
+    const record = fast.ledger.record;
+    record.locked(() => {
+      const state = record.readSide("board.json", { focus: { owner: { text: "" } } });
+      state.focus.owner.text = "billing";
+      record.writeSide("board.json", state);
+    });
+    const newer = await fast.board.review();
+    if (exhausted) {
+      assert.equal(newer.malformed?.retryable, true);
+      assert.equal((await fast.board.review()).malformed?.retryable, false);
+    }
+    slow.resume();
+    const late = await pending;
+    assert.equal((await fast.board.review()).skipped, exhausted ? "retry-exhausted" : "unchanged");
+    assert.equal(late.superseded, true);
+    if (lateMalformed) assert.equal(late.malformed?.retryable, false);
+    assert.deepEqual(fast.board.status().lastReview, exhausted ? undefined : newer.snapshot);
+    assert.deepEqual(fast.board.status().waiting, {});
+  }
+});
+
+test("an appended focus and a newer malformed review still allow delivery to an unaffected author", async t => {
+  const dir = folder(t);
+  const slow = pausedReview(dir, [pair(2, 4), pair(3, 4)]);
+  const fast = setup([null], { dir });
+  slow.board.focus("owner", "release readiness");
+  slow.write("owner", "Ready");
+  slow.write("peer", "Approved");
+  slow.write("ci", "Failed");
+  const pending = slow.board.review();
+  fast.board.focus("owner", "billing");
+  assert.equal((await fast.board.review()).malformed?.retryable, true);
+  slow.resume();
+  const report = await pending;
+  assert.deepEqual(report.findings.map(f => f.deliveredTo), [[], ["peer"]]);
+  assert.deepEqual(fast.board.status().waiting, { peer: 1 });
+  assert.deepEqual(fast.board.status().lastReview, report.snapshot);
+  assert.equal((await fast.board.review()).malformed?.retryable, false);
+  assert.equal((await slow.board.review()).skipped, "retry-exhausted");
+});
+
 test("two processes reviewing the same pair deliver once, even across a drain, restart and volume roll", async t => {
   const dir = folder(t);
-  let resume!: () => void;
-  const slow = new Promise<void>(resolve => { resume = resolve; });
-  const a = setup([pair(1, 2)], { dir }, { review: () => slow });
+  const a = pausedReview(dir, [pair(1, 2)]);
   const b = setup([pair(1, 2)], { dir });
   a.write("__proto__", "We depend on the old format");
   a.write("new", "The old format is gone");
@@ -190,12 +284,73 @@ test("two processes reviewing the same pair deliver once, even across a drain, r
   b.write("c", "Unrelated");
   b.write("c", "Still unrelated");
   const later = await setup([], { dir }).board.review();
-  resume();
+  a.resume();
   const r = await pending;
   assert.equal(r.snapshot.volume, 1);
   assert.deepEqual(r.findings[0]!.deliveredTo, []);
   assert.deepEqual(restart.board.status().lastReview, later.snapshot);
   assert.deepEqual(await restart.board.inbox("__proto__"), []);
+});
+
+test("cancelling a review releases its key immediately and a late Savant response cannot start Snap", async () => {
+  const controller = new AbortController();
+  const reason = new Error("review cancelled");
+  let resume!: () => void, finishRetry!: () => void, sent!: AbortSignal;
+  const pause = new Promise<void>(resolve => { resume = resolve; });
+  const retryPause = new Promise<void>(resolve => { finishRetry = resolve; });
+  const { board, write, requests, checks } = setup([], {}, {
+    review: async signal => {
+      if (sent) { await retryPause; return { findings: [] }; }
+      sent = signal;
+      await pause; // Simulate a transport that ignores cancellation.
+      return { findings: [pair(1, 2)] };
+    },
+  });
+  write("owner", "Ready");
+  write("ci", "Failed");
+  await assert.rejects(board.review({ signal: AbortSignal.abort(reason) }), e => e === reason);
+  assert.equal(requests.length, 0);
+  const pending = board.review({ signal: controller.signal });
+  controller.abort(reason);
+  const retrying = board.review();
+  await assert.rejects(pending, e => e === reason);
+  assert.equal(sent.reason, reason);
+  assert.equal(board.status().lastReview, undefined);
+  assert.equal(requests.length, 2);
+  assert.equal((await board.review()).skipped, "in-progress");
+  finishRetry();
+  const retry = await retrying;
+  assert.ok(retry.savant);
+  resume();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(requests.length, 2);
+  assert.equal(checks.length, 0);
+  assert.deepEqual(board.status().waiting, {});
+  assert.deepEqual(board.status().lastReview, retry.snapshot);
+});
+
+test("cancellation during Snap does not deliver, advance the checkpoint or spend a correction", async () => {
+  const controller = new AbortController();
+  let sent!: AbortSignal;
+  const findings = [pair(1, 99)];
+  const { board, write, requests, checks } = setup(findings, {}, {
+    snap: (_, signal) => {
+      sent = signal;
+      controller.abort();
+      return { supported: 0.96 };
+    },
+  });
+  write("owner", "Ready");
+  write("ci", "Failed");
+  assert.equal((await board.review()).malformed?.retryable, true);
+  findings[0] = pair(1, 2);
+  await assert.rejects(board.review({ signal: controller.signal }), e => e === controller.signal.reason);
+  assert.equal(sent.reason, controller.signal.reason);
+  assert.equal(board.status().lastReview, undefined);
+  assert.deepEqual(board.status().waiting, {});
+  assert.deepEqual((await board.review()).findings[0]!.deliveredTo, ["owner"]);
+  assert.equal(checks.length, 2);
+  assert.match(requests.at(-1)!.messages.at(-1)!.content, /no usable citations/);
 });
 
 test("Snap errors abort every delivery, including already verified pairs, and are safe to retry", async () => {
@@ -223,6 +378,30 @@ test("an invalid Savant envelope is an error, never a clean review", async () =>
     assert.deepEqual(checks, []);
     assert.deepEqual(board.status().waiting, {});
   }
+});
+
+test("a review cancelled in the scheduler queue is removed before it can start", async () => {
+  let release!: () => void;
+  const pause = new Promise<void>(resolve => { release = resolve; });
+  const { board, requests, write } = setup([], { limits: { atOnce: 1, perMinute: 100_000 } }, { review: () => pause });
+  write("a", "One");
+  write("b", "Two");
+  const running = board.review();
+  write("c", "Three");
+  const controller = new AbortController();
+  const waiting = board.review({ signal: controller.signal });
+  assert.equal(requests.length, 1);
+  assert.equal(getEventListeners(controller.signal, "abort").length, 2, "board and scheduler are both listening");
+  controller.abort();
+  await assert.rejects(waiting, e => e === controller.signal.reason);
+  assert.equal(getEventListeners(controller.signal, "abort").length, 0);
+  const retry = board.review();
+  release();
+  const [first, last] = await Promise.all([running, retry]);
+  assert.equal(requests.length, 2);
+  assert.equal(first.snapshot.through, "#00002");
+  assert.equal(last.snapshot.through, "#00003");
+  assert.deepEqual(board.status().lastReview, last.snapshot);
 });
 
 test("the ledger's scheduler serializes review with ask, including a retry", async () => {
