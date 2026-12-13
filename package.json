@@ -1,7 +1,8 @@
 {
-  "name": "savant-ledger",
+  "name": "swarmwire",
   "version": "0.1.0",
-  "description": "Swarmwire gives agent teams a persistent goal, a shared log and inboxes for evidence and alerts. Built with SubQ Savant and Snap.",
+  "description": "Memory and coordination for long-running agent swarms: a shared log, inboxes and a goal, reviewed whole by SubQ Savant in one request.",
+  "keywords": ["subq", "savant", "multi-agent", "mcp", "long-context", "agent-memory"],
   "repository": "github:mberto10/Swarmwire",
   "license": "MIT",
   "type": "module",
@@ -9,7 +10,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "bin": { "savant-ledger": "dist/cli.js", "savant-ledger-mcp": "dist/mcp.js" },
+  "bin": { "swarmwire": "dist/cli.js", "swarmwire-mcp": "dist/mcp.js", "savant-ledger": "dist/cli.js", "savant-ledger-mcp": "dist/mcp.js" },
   "files": ["dist", "README.md", "LICENSE"],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

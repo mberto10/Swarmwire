@@ -1,21 +1,21 @@
 #!/usr/bin/env node
-// savant-ledger append <writer> <kind> <text...>   add an entry (--re <label>: as a reply to that entry)
-// savant-ledger show <label>                       one entry, as it was written
-// savant-ledger thread <label>                     the exchange an entry belongs to
-// savant-ledger recall <question...>               the entries that answer a question
-// savant-ledger ask <question...>                  Savant's answer to a question that needs many entries read together
-// savant-ledger focus <agent> <text...>            say what you are working on
-// savant-ledger review                             check the open volume for conflicts and repeated work
-// savant-ledger inbox <agent>                      what is new for you
-// savant-ledger watch <agent> <question...>        a question to be told about when someone answers it
-// savant-ledger close <agent> <label>              close a question you asked
-// savant-ledger board                              who works on what, open questions, how much waits in each inbox
-// savant-ledger goal                               what the group is working towards, each criterion open or met
-// savant-ledger goal set <writer> <statement...>   state or change the goal (--done <criterion>, --within <limit>; both may repeat)
-// savant-ledger goal met <writer> <number> <label> [note...]   say a criterion is met, naming the entry that shows it
-// savant-ledger goal reopen <writer> <number> <reason...>      take that back
-// savant-ledger stats                              how large the record is
-// savant-ledger measure                            plant known notes in a copy and report recall, time and cost
+// swarmwire append <writer> <kind> <text...>   add an entry (--re <label>: as a reply to that entry)
+// swarmwire show <label>                       one entry, as it was written
+// swarmwire thread <label>                     the exchange an entry belongs to
+// swarmwire recall <question...>               the entries that answer a question
+// swarmwire ask <question...>                  Savant's answer to a question that needs many entries read together
+// swarmwire focus <agent> <text...>            say what you are working on
+// swarmwire review                             check the open volume for conflicts and repeated work
+// swarmwire inbox <agent>                      what is new for you
+// swarmwire watch <agent> <question...>        a question to be told about when someone answers it
+// swarmwire close <agent> <label>              close a question you asked
+// swarmwire board                              who works on what, open questions, how much waits in each inbox
+// swarmwire goal                               what the group is working towards, each criterion open or met
+// swarmwire goal set <writer> <statement...>   state or change the goal (--done <criterion>, --within <limit>; both may repeat)
+// swarmwire goal met <writer> <number> <label> [note...]   say a criterion is met, naming the entry that shows it
+// swarmwire goal reopen <writer> <number> <reason...>      take that back
+// swarmwire stats                              how large the record is
+// swarmwire measure                            plant known notes in a copy and report recall, time and cost
 // The record is kept in --dir <folder> (default ./ledgers/default). A flag needs a value, and a value does not start
 // with "--". Everything after a lone "--" is text, so text may hold words that look like flags.
 // recall, ask, review, inbox, watch and measure call a model: SUBQ_API_KEY is read from the environment or ./.env.
@@ -28,7 +28,7 @@ import { measure } from "./measure.ts";
 import { label } from "./record.ts";
 import { reviewHeader } from "./review.ts";
 
-const USAGE = "savant-ledger append <writer> <kind> <text...> [--re <label>] | show <label> | thread <label> | recall <question...> | ask <question...> | focus <agent> <text...> | review | inbox <agent> | watch <agent> <question...> | close <agent> <label> | board | goal | goal set <writer> <statement...> [--done <criterion>]... [--within <limit>]... | goal met <writer> <number> <label> [note...] | goal reopen <writer> <number> <reason...> | stats | measure   [--dir <folder>] [-- <text that holds --words>]";
+const USAGE = "swarmwire append <writer> <kind> <text...> [--re <label>] | show <label> | thread <label> | recall <question...> | ask <question...> | focus <agent> <text...> | review | inbox <agent> | watch <agent> <question...> | close <agent> <label> | board | goal | goal set <writer> <statement...> [--done <criterion>]... [--within <limit>]... | goal met <writer> <number> <label> [note...] | goal reopen <writer> <number> <reason...> | stats | measure   [--dir <folder>] [-- <text that holds --words>]";
 /** The command line was not understood: the usage is shown under the reason. */
 class UsageError extends Error {}
 

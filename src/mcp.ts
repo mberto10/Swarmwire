@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // The ledger as an MCP server, so any agent can write to and ask the same record.
-//   savant-ledger-mcp                 over stdio: each agent starts its own copy. Writes are safe (the record is
+//   swarmwire-mcp                 over stdio: each agent starts its own copy. Writes are safe (the record is
 //                                     locked per append), but each copy queues its own requests to Savant.
-//   savant-ledger-mcp --http [port]   one shared server on http://127.0.0.1:<port>/mcp (default 8377). All agents
+//   swarmwire-mcp --http [port]   one shared server on http://127.0.0.1:<port>/mcp (default 8377). All agents
 //                                     share one queue under Savant's limits. Use this for a group. It listens on
 //                                     this machine only and has no sign-in: do not expose it to a network. It
 //                                     answers only requests addressed to 127.0.0.1 or localhost on its port, refuses
@@ -26,14 +26,14 @@ import { reviewHeader } from "./review.ts";
 
 if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env");
 /** A start that cannot work ends with one line and exit code 1: whoever starts the server reads its stderr, not a stack trace. */
-const fail = (why: string): never => { console.error(`savant-ledger: ${why}`); process.exit(1); };
+const fail = (why: string): never => { console.error(`swarmwire: ${why}`); process.exit(1); };
 // The version an agent is told is the package's, so the two cannot drift. package.json lies one folder up from src/ and from dist/.
 const VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 
 const flags = process.argv.slice(2);
 const http = flags.indexOf("--http");
 const stray = flags.filter((a, i) => i !== http && !(http >= 0 && i === http + 1));
-if (stray.length) fail(`unknown argument ${stray[0]}. Usage: savant-ledger-mcp [--http [port]]`);
+if (stray.length) fail(`unknown argument ${stray[0]}. Usage: swarmwire-mcp [--http [port]]`);
 // A port that was given and is not one is an error: falling back to 8377 would start a server nobody is looking for.
 const port = http >= 0 && flags[http + 1] !== undefined ? Number(/^\d{1,5}$/.test(flags[http + 1]!) ? flags[http + 1] : NaN) : 8377;
 if (!(port >= 1 && port <= 65535)) fail(`--http takes a port from 1 to 65535, not "${flags[http + 1]}".`);
@@ -59,10 +59,10 @@ const criterionNumber = z.number().int().positive().describe("The criterion's nu
 
 // New entries are routed to inboxes in the background, shortly after they are written, so no agent waits for it.
 let routing: NodeJS.Timeout | undefined;
-const kick = () => { clearTimeout(routing); routing = setTimeout(() => { void board.route({ waitMs: 0 }).catch((e) => console.error(`savant-ledger: routing failed: ${e instanceof Error ? e.message : e}`)); }, 1000); };
+const kick = () => { clearTimeout(routing); routing = setTimeout(() => { void board.route({ waitMs: 0 }).catch((e) => console.error(`swarmwire: routing failed: ${e instanceof Error ? e.message : e}`)); }, 1000); };
 
 function build(): McpServer {
-const server = new McpServer({ name: "savant-ledger", version: VERSION });
+const server = new McpServer({ name: "swarmwire", version: VERSION });
 
 server.registerTool("ledger_append", {
   description: "Write an entry to the shared record: something you did, a result you got, or a note for the others. Entries are never changed. Write what happened in full; do not summarise. The kinds goal, goal-met and goal-reopened are written by goal_set, goal_met and goal_reopen only.",
@@ -232,7 +232,7 @@ else {
   });
   listener.on("error", (e: NodeJS.ErrnoException) => fail(e.code === "EADDRINUSE" ? `port ${port} on 127.0.0.1 is in use. Is the shared server already running? Otherwise choose another: --http <port>` : `cannot listen on 127.0.0.1:${port}: ${e.message}`));
   listener.listen(port, "127.0.0.1", () => {
-    console.error(`savant-ledger: one shared record at http://127.0.0.1:${port}/mcp`);
+    console.error(`swarmwire: one shared record at http://127.0.0.1:${port}/mcp`);
     // Also on a timer: entries written by other processes, and batches a dead process left behind, are picked up.
     setInterval(kick, 20_000).unref();
     kick();

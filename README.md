@@ -34,6 +34,21 @@ Imagine 50 agents working on one codebase, each with its own context window. The
 
 Swarmwire puts the question last so Savant can reuse unchanged sections. In [one cache test](docs/findings.md#2-the-cache-follows-message-boundaries), changing the question left only **112 of 2,690,288 input tokens** uncached.
 
+## How Swarmwire uses Savant
+
+Every Savant request carries the whole open volume (up to 1M tokens) as fixed messages, with the question last. Savant answers with entry labels, code checks each label exists and returns the original text, and Snap 1.3 verifies what Savant named.
+
+| Call | What Savant reads in one request | What comes back | Measured |
+| :--- | :--- | :--- | :--- |
+| [`review`](src/review.ts) at a handoff | The open log, the goal and every agent's focus | Pairs of entries that conflict or repeat work, sent to the agents concerned | [1,032,437 tokens in 153 s](experiments/replay/results/README.md); 20 of 24 planted issues delivered, no false alarms |
+| [`focus`](src/board.ts) look-back | The open log and the agent's stated work | Earlier entries that agent should see first | In the [live demo](demo/README.md), the second wave got the first wave's findings and ran no diagnostics |
+| [`recall`](src/ledger.ts) | The open log and a question in any wording | The entries that answer it, word for word | [19 of 20 right at 1M tokens](docs/findings.md#9-asking-the-whole-record-holds-at-1m-tokens-and-falls-at-2m) |
+| [`ask`](src/ledger.ts) | The open log and a question that needs many entries combined | An answer with the labels it rests on | 13 of 14 exactly right at 1M tokens |
+
+**Why not retrieval.** A review has no query: nobody knows in advance which two entries contradict each other, so there is nothing to embed or search for. On recall, word search (BM25) found [1 of 12 planted notes](docs/guide.md#how-savant-and-snap-are-used) where Savant found 11, and [summaries written ahead of time](docs/findings.md#7-pages-written-in-a-background-pass-do-not-beat-asking-the-record-directly) did not beat asking the record directly. The trade-off is time: a request on a 1M-token volume takes from about half a minute to a few minutes, which is why reviews run at handoffs and Snap does the per-entry routing.
+
+Swarmwire is entered in the Contextmaxxing Competition under **Best Agent Workflow**.
+
 ## Run the walkthrough
 
 From the repository root with Node.js 22 or later, run the same incident without an API key.
@@ -63,5 +78,7 @@ npm test
 ```
 
 The replay downloads public traces from Hugging Face once and [scores saved decisions](docs/replay.txt) without calling a model. All [**163 tests**](test/) passed with those traces. Without them, 158 passed and five were skipped.
+
+The library's class (`SavantLedger`) and environment variables (`SAVANT_LEDGER_*`) keep the project's first name; the package and commands are `swarmwire`.
 
 [Walkthrough test](test/architecture.test.ts) · [Replay tests](test/review-replay.test.ts) · [Full findings](docs/findings.md) · [Guide](docs/guide.md) · [Credits](THIRD_PARTY.md) · [MIT license](LICENSE)

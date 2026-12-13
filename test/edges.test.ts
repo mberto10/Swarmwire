@@ -45,7 +45,7 @@ test("cli: the usage text and an unknown command open no record", async () => {
   const cwd = folder();
   const [bare, help, unknown, incomplete, withDir] = await Promise.all([cli(cwd), cli(cwd, "help"), cli(cwd, "bogus"), cli(cwd, "append", "ana", "note"), cli(cwd, "--dir", "elsewhere", "bogus")]);
   assert.equal(bare.code, 0);
-  assert.match(bare.out, /^savant-ledger append <writer>/);
+  assert.match(bare.out, /^swarmwire append <writer>/);
   assert.equal(help.out, bare.out);
   refused(unknown, /^Unknown command bogus\./, "an unknown command", { usage: true });
   refused(incomplete, /^append was not given what it needs\./, "a command with too little", { usage: true });
@@ -161,7 +161,7 @@ test("mcp: the server tells its version from package.json, and every tool refuse
   const cwd = folder();
   const { p, rpc, call } = stdio(cwd, "r");
   const init = await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } });
-  assert.deepEqual(init.result.serverInfo, { name: "savant-ledger", version: VERSION });
+  assert.deepEqual(init.result.serverInfo, { name: "swarmwire", version: VERSION });
   const tools = (await rpc("tools/list", {})).result.tools as { name: string; description: string }[];
   assert.equal(tools.length, 14);
   const says = (name: string) => tools.find((t) => t.name === name)!.description;
@@ -255,10 +255,10 @@ test("mcp: a start that cannot work ends with one line and exit code 1", async (
   const cwd = folder();
   const mcp = (args: string[], extra: Record<string, string> = {}) => run(MCP, cwd, args, { SAVANT_LEDGER_DIR: "r", ...extra });
   const [word, zero, high, fraction, stray, volume, dir] = await Promise.all([mcp(["--http", "abc"]), mcp(["--http", "0"]), mcp(["--http", "99999"]), mcp(["--http", "80.5"]), mcp(["--htpp", "8377"]), mcp([], { SAVANT_LEDGER_VOLUME_TOKENS: "many" }), mcp([], { SAVANT_LEDGER_DIR: "/dev/null/x" })]);
-  for (const [r, what] of [[word, "abc"], [zero, "0"], [high, "99999"], [fraction, "80.5"]] as const) refused(r, new RegExp(`^savant-ledger: --http takes a port from 1 to 65535, not "${what.replace(".", "\\.")}"\\.`), `--http ${what}`);
-  refused(stray, /^savant-ledger: unknown argument --htpp\./, "an unknown argument");
-  refused(volume, /^savant-ledger: SAVANT_LEDGER_VOLUME_TOKENS must be a whole number above 0, not "many"\./, "a volume size that is no number");
-  refused(dir, /^savant-ledger: the record in \/dev\/null\/x cannot be opened: /, "a folder that cannot be made");
+  for (const [r, what] of [[word, "abc"], [zero, "0"], [high, "99999"], [fraction, "80.5"]] as const) refused(r, new RegExp(`^swarmwire: --http takes a port from 1 to 65535, not "${what.replace(".", "\\.")}"\\.`), `--http ${what}`);
+  refused(stray, /^swarmwire: unknown argument --htpp\./, "an unknown argument");
+  refused(volume, /^swarmwire: SAVANT_LEDGER_VOLUME_TOKENS must be a whole number above 0, not "many"\./, "a volume size that is no number");
+  refused(dir, /^swarmwire: the record in \/dev\/null\/x cannot be opened: /, "a folder that cannot be made");
   assert.ok(!existsSync(join(cwd, "r")), "no record was opened by a start that failed on its arguments");
 });
 
@@ -300,7 +300,7 @@ test("mcp over http: a local client is served; a foreign host, a foreign page an
   // An ordinary MCP client, as an agent uses one.
   const client = new Client({ name: "test", version: "0" });
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp`)));
-  assert.deepEqual(client.getServerVersion(), { name: "savant-ledger", version: VERSION });
+  assert.deepEqual(client.getServerVersion(), { name: "swarmwire", version: VERSION });
   assert.equal((await client.listTools()).tools.length, 14);
   const wrote = await client.callTool({ name: "ledger_append", arguments: { writer: "ana", kind: "note", text: "written by a local client" } });
   assert.deepEqual(wrote.content, [{ type: "text", text: "Written as #00001." }]);
@@ -341,6 +341,6 @@ test("mcp over http: a local client is served; a foreign host, a foreign page an
 
   // A second server on the same port says so in one line.
   const second = await run(MCP, cwd, ["--http", String(port)], { SAVANT_LEDGER_DIR: "r" });
-  refused(second, new RegExp(`^savant-ledger: port ${port} on 127\\.0\\.0\\.1 is in use\\.`), "a port that is taken");
+  refused(second, new RegExp(`^swarmwire: port ${port} on 127\\.0\\.0\\.1 is in use\\.`), "a port that is taken");
   p.kill();
 });

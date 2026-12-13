@@ -103,7 +103,7 @@ In a [routing experiment](../experiments/board/results/scores.json), 48 agents c
 | Questions with no answer in the record that got any entry sent | 0 of 4 |
 
 ```ts
-import { Board, SavantLedger } from "savant-ledger";
+import { Board, SavantLedger } from "swarmwire";
 
 const board = new Board(new SavantLedger({ dir: "./ledgers/team" }));
 board.focus("ana", "Fixing the date parser: tests for leap years fail");
@@ -226,13 +226,13 @@ Use Node 22 or later. Run commands at the repository root. The [saved replay](..
 ```bash
 npm ci
 npm test                    # no key needed
-npm run build               # needed before a script in this clone can import "savant-ledger"
+npm run build               # needed before a script in this clone can import "swarmwire"
 ```
 
 For live calls, set `SUBQ_API_KEY` in your environment or create a local `.env` from `.env.example`. The command line and the MCP server read `.env` themselves. A script of your own needs `SUBQ_API_KEY` in its environment, for example `node --env-file=.env --import tsx my-script.ts`.
 
 ```ts
-import { SavantLedger } from "savant-ledger";
+import { SavantLedger } from "swarmwire";
 
 const ledger = new SavantLedger({ dir: "./ledgers/team", describe: "This is the record of a group of coding agents: every action and every result, in order." });
 
@@ -256,7 +256,7 @@ npm run cli -- goal         # the goal, each criterion open or met
 npm run cli -- measure      # plant known notes in a copy of your record and report recall, time and cost
 ```
 
-Every command (after `npm run build` also as `savant-ledger <command>`):
+Every command (after `npm run build` also as `swarmwire <command>`):
 
 | Command | What it does |
 |---|---|
