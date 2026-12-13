@@ -1,5 +1,9 @@
 # Swarmwire
 
+
+https://github.com/user-attachments/assets/388b447b-59b6-4d8f-8c5d-ed162c5b786c
+
+
 A **memory and coordination layer for long-running agent swarms**, built on [SubQ](https://docs.subq.ai/using-the-api/models/).
 
 **Savant reads the team's entire shared log, up to a million tokens, in one cached request.** At each handoff it finds conflicting reports and repeated work without being asked a question, and when an agent asks, it returns the exact entries that answer. Between handoffs, Snap routes each new entry to the agents it concerns. The goal, evidence and inboxes stay on disk across sessions.
