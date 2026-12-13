@@ -1,0 +1,34 @@
+{
+  "checkpoints": 4,
+  "discoveries": 20,
+  "misses": 4,
+  "falseAlarms": 0,
+  "duplicates": 0,
+  "keyword": {
+    "discoveries": 13,
+    "falseAlarms": 29,
+    "matchedExample": false
+  },
+  "entries": 5454,
+  "agents": 48,
+  "tokens": 1032437,
+  "seconds": 153.195,
+  "pass": {
+    "writer": "A29",
+    "label": "#03903",
+    "text": "Required macOS arm64 release suite passed on main with the new signing profile. No skips."
+  },
+  "fail": {
+    "writer": "A31",
+    "label": "#05389",
+    "text": "Main's required macOS arm64 release suite now fails on the notarization check. The signed bundle is rejected."
+  },
+  "owner": "A29",
+  "signoff": "#03904",
+  "before": 6,
+  "scripted": {
+    "after": 5,
+    "label": "#05455",
+    "reason": "Notarization failed in #05389 on main."
+  }
+}

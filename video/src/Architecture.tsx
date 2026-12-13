@@ -35,7 +35,7 @@ const Write: React.FC<{ f: number; text: string; start: number; dur?: number } &
 };
 
 /** A panel whose outline is drawn on, then filled. */
-const Panel: React.FC<{ f: number; start: number; x: number; y: number; w: number; h: number; stroke: string; fill?: string }> = ({ f, start, x, y, w, h, stroke, fill = C.panel }) => {
+export const Panel: React.FC<{ f: number; start: number; x: number; y: number; w: number; h: number; stroke: string; fill?: string }> = ({ f, start, x, y, w, h, stroke, fill = C.panel }) => {
   const p = prog(f, start, 30);
   if (p <= 0) return null;
   return (

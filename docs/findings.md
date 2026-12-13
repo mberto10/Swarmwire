@@ -111,10 +111,10 @@ The test: the 1,333 entries of 48 agents on 8 tasks, in order. Each agent's focu
 | Decisions | 94,643 (71 per entry) |
 | Precision | 99.5% |
 | Recall | 90.8% (96.6% at 0.3, 74.7% at 0.7) |
-| Tokens an agent reads from its inbox | 46,505, against 377,302 for everything: 12.3% |
+| Estimated tokens delivered per agent | 46,505 of 377,302 from other agents (12.3%) |
 | Snap input, cost, time | 10.4M tokens, $0.42, 140 s |
 
-The rules fixed beforehand asked for 80% precision and recall and an inbox of at most a quarter of everything. Both passed.
+The prespecified targets were 80% precision and recall and an inbox holding at most a quarter of the available text. The run met all three. For comparison, same-task entries accounted for [13.1% of the text](../experiments/board/results/scores.json). The scorer [estimates tokens](../experiments/board/run.ts#L110-L123) from rendered entry length and excludes an agent’s own entries. Actual reading by the receiving agents was unmeasured.
 
 | Standing questions, at 0.5 | |
 |---|---|

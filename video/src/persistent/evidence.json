@@ -1,0 +1,33 @@
+{
+  "goal": "Migrate the API",
+  "saved": [
+    {
+      "n": 6,
+      "text": "v2 ready on staging"
+    },
+    {
+      "n": 7,
+      "text": "36 of 36 tests passed"
+    }
+  ],
+  "criteria": [
+    {
+      "text": "Tests pass",
+      "signed": 8,
+      "evidence": 7,
+      "finding": "36 of 36 tests passed"
+    },
+    {
+      "text": "Traffic moved",
+      "signed": 11,
+      "evidence": 10,
+      "finding": "All traffic on v2"
+    },
+    {
+      "text": "Stable for 1h",
+      "signed": 13,
+      "evidence": 12,
+      "finding": "No errors in one hour"
+    }
+  ]
+}

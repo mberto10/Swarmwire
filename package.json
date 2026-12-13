@@ -1,7 +1,8 @@
 {
   "name": "savant-ledger",
   "version": "0.1.0",
-  "description": "A shared, append-only record for groups of AI agents: any agent can ask it and get entries back word for word, each agent is sent what concerns its work, and the group's goal is checked against every new entry.",
+  "description": "Swarmwire gives agent teams a persistent goal, a shared log and inboxes for evidence and alerts. Built with SubQ Savant and Snap.",
+  "repository": "github:mberto10/Swarmwire",
   "license": "MIT",
   "type": "module",
   "engines": { "node": ">=22" },
@@ -15,6 +16,8 @@
     "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.json",
     "test": "node --import tsx --test test/*.test.ts",
+    "demo:architecture": "node --import tsx video/scripts/architecture-demo.mjs",
+    "demo:release": "node --import tsx experiments/replay/release.ts",
     "replay": "node --import tsx experiments/replay/run.ts",
     "cli": "node --import tsx src/cli.ts",
     "mcp": "node --import tsx src/mcp.ts"

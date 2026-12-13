@@ -1,4 +1,4 @@
-# Draws the README graphics, light and dark: python3 docs/img/gen.py docs/img
+# Draws the guide graphics, light and dark: python3 docs/img/gen.py docs/img
 import sys
 out = sys.argv[1]
 T = {
@@ -20,9 +20,9 @@ def marker(mid, col):
 
 def hero(c):
     b = f'<defs>{marker("a", c["ink3"])}{marker("b", c["blue"])}{marker("o", c["orange"])}</defs>'
-    b += t(56, 84, "Savant Ledger", 50, c["ink"], 700)
-    b += t(56, 124, "One shared memory for a whole swarm of agents. It keeps everything,", 21, c["ink2"])
-    b += t(56, 152, "and answers with the exact entry: who wrote it, when, word for word.", 21, c["ink2"])
+    b += t(56, 84, "Swarmwire", 50, c["ink"], 700)
+    b += t(56, 124, "Agents write to one shared log. Savant cites the source.", 21, c["ink2"])
+    b += t(56, 152, "Code returns the original entry, its author and its timestamp.", 21, c["ink2"])
     # agents
     b += t(56, 216, "AGENTS · ANY MODEL", 12, c["ink3"], 600, extra=' letter-spacing="1.2"')
     names = ["ana", "ben", "cy", "dee", "eli", "fay"]
@@ -46,7 +46,7 @@ def hero(c):
     mx = 950
     b += t(mx, 216, "SUBQ MODELS", 12, c["ink3"], 600, extra=' letter-spacing="1.2"')
     b += box(mx, 230, 198, 108, c["blueT"], c["blue"])
-    b += t(mx + 18, 262, "Savant", 20, c["ink"], 700) + t(mx + 18, 286, "reads the open volume", 14, c["ink2"]) + t(mx + 18, 306, "from cache and points:", 14, c["ink2"]) + t(mx + 18, 326, "#00971", 14, c["blue"], 600, font=M)
+    b += t(mx + 18, 262, "Savant", 20, c["ink"], 700) + t(mx + 18, 286, "reads the open volume", 14, c["ink2"]) + t(mx + 18, 306, "and cites a source", 14, c["ink2"]) + t(mx + 18, 326, "#00971", 14, c["blue"], 600, font=M)
     b += box(mx, 358, 198, 108, c["orangeT"], c["orange"])
     b += t(mx + 18, 390, "Snap", 20, c["ink"], 700) + t(mx + 18, 414, "checks each entry and", 14, c["ink2"]) + t(mx + 18, 434, "routes news to whoever", 14, c["ink2"]) + t(mx + 18, 454, "it concerns", 14, c["ink2"])
     # arrows
@@ -60,17 +60,22 @@ def hero(c):
     for i, s in enumerate(["No index", "No embeddings", "No summaries", "No model writes any part of a recall"]):
         x = [56, 220, 420, 620][i]
         b += f'<circle cx="{x+6}" cy="530" r="5" fill="{c["blue"]}"/>' + t(x + 20, 535, s, 16, c["ink"], 500)
-    return svg(1204, 566, b, c, "Savant Ledger: agents append to one record; Savant points to entries, Snap checks and routes them; the agents get the entries word for word")
+    return svg(1204, 566, b, c, "Swarmwire agents share one log. Savant cites entries and Snap checks and routes them.")
 
 def numbers(c):
-    tiles = [("20 of 20", "recall questions answered with", "the right entry, at 394K tokens"), ("99.5%", "of entries in an inbox concern", "the agent that receives them"), ("12%", "of the record is all a working", "agent reads to stay up to date"), ("$0.42", "routes 1,333 entries to 48", "agents: 94,643 decisions")]
+    tiles = [
+        ("20 of 20", "answerable recall questions", "answered at 394K tokens"),
+        ("99.5%", "of inbox entries were from", "agents on the same task"),
+        ("90.8%", "of same-task entries", "reached the right inbox"),
+        ("$0.42", "to route 1,333 entries", "among 48 agents"),
+    ]
     b = ""
     for i, (v, l1, l2) in enumerate(tiles):
         x = 24 + i * 290
         b += box(x, 24, 274, 148, c["card"], c["line"])
         b += t(x + 22, 84, v, 44, c["ink"], 700)
         b += t(x + 22, 118, l1, 14.5, c["ink2"]) + t(x + 22, 138, l2, 14.5, c["ink2"])
-    return svg(1204, 196, b, c, "Results: 20 of 20 recall questions right; 99.5 percent of inbox entries concern the agent; an agent reads 12 percent of the record; routing 1,333 entries to 48 agents cost 42 cents")
+    return svg(1204, 196, b, c, "20 of 20 answerable recall questions correct. Routing had 99.5 percent same-task precision and 90.8 percent same-task recall. Routing 1,333 entries among 48 agents cost 42 cents.")
 
 def bars(c):
     b = ""
@@ -85,10 +90,10 @@ def bars(c):
             s += f'<path d="M{x} {y+26}h{w-4}a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-{w-4}z" fill="{c["blue"] if hot else c["ink3"]}"/>'
             s += t(x + W + 14, y + 41, lab, 15, c["ink"], 600)
         return s
-    b += panel(40, "What one agent reads", "Tokens, on a record of 1,333 entries", [("Its inbox", 46500, "46,500", True), ("Everything", 377300, "377,300", False)], 377300, "")
-    b += panel(640, "Finding a planted note", "Of 12 notes on a 300K-token record, asked for in words they do not use", [("Savant Ledger", 11, "11 of 12", True), ("Word search (BM25)", 1, "1 of 12", False)], 12, "")
+    b += panel(40, "Average inbox size per agent", "Estimated tokens from other agents across 1,333 entries", [("Delivered to the inbox", 46505, "46,505", True), ("Available from other agents", 377302, "377,302", False)], 377302, "")
+    b += panel(640, "Finding a planted note", "Of 12 notes on a 300K-token record, asked for in words they do not use", [("Swarmwire", 11, "11 of 12", True), ("Word search (BM25)", 1, "1 of 12", False)], 12, "")
     b += f'<line x1="602" y1="34" x2="602" y2="226" stroke="{c["line"]}"/>'
-    return svg(1204, 250, b, c, "An agent reads 46,500 tokens from its inbox against 377,300 for everything. Asked for in words the notes do not use, the ledger found 11 of 12 planted notes, word search found 1.")
+    return svg(1204, 250, b, c, "Inboxes averaged 46,505 estimated tokens per agent from 377,302 available from other agents. Asked for in words the notes do not use, the ledger found 11 of 12 planted notes, word search found 1.")
 
 for name, fn in [("hero", hero), ("numbers", numbers), ("bars", bars)]:
     for mode in ("light", "dark"):

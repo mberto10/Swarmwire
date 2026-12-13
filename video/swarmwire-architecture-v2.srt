@@ -1,0 +1,218 @@
+1
+00:00:00,300 --> 00:00:02,992
+Swarmwire is a memory
+and coordination layer
+
+2
+00:00:03,045 --> 00:00:05,127
+for long-running agent swarms,
+
+3
+00:00:05,180 --> 00:00:07,046
+built on the SubQ stack.
+
+4
+00:00:07,400 --> 00:00:08,897
+It has four parts.
+
+5
+00:00:08,950 --> 00:00:10,677
+A shared logbook, a router,
+
+6
+00:00:10,730 --> 00:00:13,800
+an inbox for each agent,
+and a central goal state.
+
+7
+00:00:14,233 --> 00:00:17,107
+Imagine fifty agents
+working on one codebase.
+
+8
+00:00:17,160 --> 00:00:19,221
+How do they know
+what’s already been tried?
+
+9
+00:00:19,567 --> 00:00:21,277
+The orchestrator sets the goal.
+
+10
+00:00:21,330 --> 00:00:22,870
+Restore parcel tracking.
+
+11
+00:00:23,033 --> 00:00:25,187
+Three checks define success.
+
+12
+00:00:25,240 --> 00:00:27,460
+Swarmwire writes the goal as entry one.
+
+13
+00:00:27,833 --> 00:00:30,367
+Agents state their focus
+and log their work.
+
+14
+00:00:30,420 --> 00:00:32,258
+Writing needs no model call.
+
+15
+00:00:32,667 --> 00:00:36,477
+SubQ Savant is an
+ultra-long-context language model.
+
+16
+00:00:36,530 --> 00:00:38,158
+The logbook is its prompt.
+
+17
+00:00:38,300 --> 00:00:41,497
+Savant reads the whole open log
+in one request,
+
+18
+00:00:41,550 --> 00:00:44,961
+without a vector database
+or a separate retrieval step.
+
+19
+00:00:45,167 --> 00:00:48,127
+Agents use MCP tools to recall findings,
+
+20
+00:00:48,180 --> 00:00:50,660
+ask questions and review the log.
+
+21
+00:00:51,100 --> 00:00:55,190
+Agent Four leaves a question open
+about a replication alarm.
+
+22
+00:00:55,400 --> 00:00:59,836
+Agent One finds the database clock
+is almost forty seconds fast.
+
+23
+00:01:00,167 --> 00:01:03,485
+For fast routing,
+Swarmwire uses SubQ Snap.
+
+24
+00:01:03,600 --> 00:01:06,657
+Here, one call checks
+forty-nine agents’ tasks,
+
+25
+00:01:06,710 --> 00:01:09,178
+one question and three goal criteria.
+
+26
+00:01:09,367 --> 00:01:11,317
+Snap double-checks the match.
+
+27
+00:01:11,370 --> 00:01:14,399
+Agent Four gets
+the original report in its inbox.
+
+28
+00:01:14,533 --> 00:01:18,059
+Agent Four skips the diagnostic
+and fixes the clock.
+
+29
+00:01:18,367 --> 00:01:22,323
+Agent Two reports raising
+the connection limit on every server.
+
+30
+00:01:22,567 --> 00:01:25,459
+The orchestrator asks Savant,
+what’s left to do?
+
+31
+00:01:25,767 --> 00:01:30,183
+Putting the question last lets Savant
+reuse earlier sections from cache.
+
+32
+00:01:30,433 --> 00:01:32,447
+In one test, only a hundred and twelve
+
+33
+00:01:32,500 --> 00:01:36,217
+of two point seven million
+input tokens missed the cache.
+
+34
+00:01:36,633 --> 00:01:38,517
+Savant cites both fixes.
+
+35
+00:01:38,570 --> 00:01:40,328
+The orchestrator signs them off.
+
+36
+00:01:40,800 --> 00:01:42,537
+Agent Two’s session ends.
+
+37
+00:01:42,590 --> 00:01:45,165
+The log, goal and inboxes stay on disk.
+
+38
+00:01:45,433 --> 00:01:49,093
+Agent Three finds one server
+still using the old settings.
+
+39
+00:01:49,367 --> 00:01:52,057
+At handoff, the orchestrator
+requests a review.
+
+40
+00:01:52,110 --> 00:01:54,418
+No one has to guess what to search for.
+
+41
+00:01:54,567 --> 00:01:56,607
+Savant links the two reports.
+
+42
+00:01:56,660 --> 00:01:58,027
+Code checks the references,
+
+43
+00:01:58,080 --> 00:02:00,244
+and Snap verifies the conflict.
+
+44
+00:02:00,400 --> 00:02:04,126
+Both originals go to Agent Two,
+who filed the first report.
+
+45
+00:02:04,333 --> 00:02:07,737
+In a new session, Agent Two
+reads the goal and its inbox,
+
+46
+00:02:07,790 --> 00:02:09,324
+then fixes the server.
+
+47
+00:02:09,633 --> 00:02:13,942
+An hour later, the orchestrator
+confirms the error rate and signs off.
+
+48
+00:02:14,367 --> 00:02:16,157
+The swarm keeps the history.
+
+49
+00:02:16,210 --> 00:02:18,065
+Each agent reads what it needs.

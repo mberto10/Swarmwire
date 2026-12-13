@@ -9,7 +9,7 @@ A demonstration with real agents, run once on 10 December 2026. It shows the led
 Two groups of six Claude Sonnet agents got the same case and the same instructions, in two waves of three (the second wave started after the first had finished):
 
 - **No sharing:** each agent works alone.
-- **Ledger:** the agents share a Savant Ledger that already holds 1M tokens of other teams' history (4,030 entries of public agent traces). They were told the commands and asked to state their focus, look at their inbox before running a diagnostic, and record what they confirm.
+- **Ledger:** the agents share a Swarmwire log that already holds 1M tokens of other teams' history (4,030 entries of public agent traces). They were told the commands and asked to state their focus, look at their inbox before running a diagnostic, and record what they confirm.
 
 ## What happened
 

@@ -1,0 +1,128 @@
+[
+  {
+    "text": "When an agent’s session ends,\nwhich decisions still hold?",
+    "startMs": 230,
+    "endMs": 4250,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "At handoff, SubQ Savant checks the entire\nopen log for conflicts in one request.",
+    "startMs": 4640,
+    "endMs": 10460,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "The team sets a goal.",
+    "startMs": 11080,
+    "endMs": 12870,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Each agent adds its findings\nto a shared log.",
+    "startMs": 13020,
+    "endMs": 16380,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "SubQ Snap routes the test result\nto the rollout agent’s inbox.",
+    "startMs": 16440,
+    "endMs": 20710,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "The session ends.",
+    "startMs": 21050,
+    "endMs": 22590,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "The goal and its evidence stay.",
+    "startMs": 22870,
+    "endMs": 24910,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "When work resumes, Savant finds\nearlier reports.",
+    "startMs": 24910,
+    "endMs": 27900,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Snap checks them.",
+    "startMs": 27900,
+    "endMs": 29200,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "The agent gets the originals,\nword for word.",
+    "startMs": 29200,
+    "endMs": 32000,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "The lead links each completed step\nto its evidence.",
+    "startMs": 32040,
+    "endMs": 35490,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Here’s a recorded review.",
+    "startMs": 35970,
+    "endMs": 37760,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "One agent signed off on macOS.\nAnother reported a failure.",
+    "startMs": 37850,
+    "endMs": 41980,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Savant linked the reports\nwithout a search query.",
+    "startMs": 42010,
+    "endMs": 45060,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Both originals went to the agent\nwho signed off.",
+    "startMs": 45060,
+    "endMs": 47980,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Across four reviews, twenty of twenty-four\nplanted issues reached the right agents.",
+    "startMs": 48100,
+    "endMs": 53530,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Swarmwire.",
+    "startMs": 54080,
+    "endMs": 55360,
+    "timestampMs": null,
+    "confidence": null
+  },
+  {
+    "text": "Persistent collective intelligence\nfor long-running agent swarms.",
+    "startMs": 55360,
+    "endMs": 59900,
+    "timestampMs": null,
+    "confidence": null
+  }
+]

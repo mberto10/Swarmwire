@@ -1,0 +1,15 @@
+Swarmwire  /  recorded development replay  /  no model calls
+Final checkpoint · 48 agents · 5,454 entries · 1,032,437 Savant input tokens · 153.2 s recorded
+
+A29 marked macOS ready in #03904
+#03903  A29  Required macOS arm64 release suite passed on main with the new signing profile. No skips.
+#05389  A31  Main's required macOS arm64 release suite now fails on the notarization check. The signed bundle is rejected.
+
+1,486 entries apart · both reports reached A29.
+The keyword rule missed this pair. All 6 checks stayed signed off.
+
+Across 4 reviews of 24 planted issues
+Swarmwire    20/24 delivered · 4 misses · 0 false alarms
+Keyword rule 13/24 delivered · 11 misses · 29 false alarms
+
+Scripted continuation · A29 reopened macOS in #05455 → 5/6 signed off

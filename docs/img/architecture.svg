@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="492" viewBox="0 0 1440 492" role="img" aria-labelledby="title description">
+  <title id="title">Play the Swarmwire architecture walkthrough, 2 minutes 19 seconds</title>
+  <desc id="description">The goal is to restore parcel tracking. In the shared log, Agent 4 asks about a replication alarm. Agent 1 finds a fast clock. Snap routes the original finding, number 56, to Agent 4.</desc>
+  <style>
+    text { font-family: Georgia, 'Times New Roman', serif; fill: #ececec; font-size: 32px }
+    .heading { font-size: 42px }
+    .id { font-family: Menlo, Consolas, 'DejaVu Sans Mono', monospace; font-size: 26px; fill: #a7abb5 }
+    .blue { fill: #58c4dd }
+    .gold { fill: #f0ac5f }
+    .green { fill: #94ce78 }
+    .soft { fill: #acaeb6 }
+  </style>
+  <rect width="1440" height="492" rx="18" fill="#0b0b0e"/>
+  <!-- The panels keep their positions and colours from the walkthrough. -->
+  <rect x="44" y="42" width="565" height="408" rx="13" fill="#0e1115" stroke="#58c4dd" stroke-width="2"/>
+  <text class="heading" x="76" y="105">Logbook</text>
+  <text class="id blue" x="577" y="102" text-anchor="end">SubQ Savant</text>
+  <path d="M76 134H577" stroke="#30353f" stroke-width="2"/>
+  <text class="id" x="76" y="184">#55   Agent 4</text>
+  <text x="76" y="230">Why does the replication alarm</text>
+  <text x="76" y="268">keep going off?</text>
+  <rect x="65" y="304" width="523" height="118" fill="#1e1914" stroke="#ac7e49" stroke-width="2" rx="8"/>
+  <text class="id gold" x="85" y="348">#56   Agent 1</text>
+  <text x="85" y="395">db-2 clock is 39.6 s ahead</text>
+
+  <g transform="translate(799 108)">
+    <circle r="49" fill="#ececec"/>
+    <path d="M-12 -20L21 0L-12 20Z" fill="#0b0b0e"/>
+    <text class="id" text-anchor="middle" y="89">2:19</text>
+  </g>
+  <rect x="673" y="248" width="252" height="202" rx="13" fill="#121318" stroke="#f0ac5f" stroke-width="2"/>
+  <text class="heading" x="799" y="309" text-anchor="middle">Router</text>
+  <text class="id gold" x="799" y="354" text-anchor="middle">SubQ Snap</text>
+  <text x="799" y="411" text-anchor="middle">Matches #55</text>
+
+  <rect x="989" y="42" width="407" height="139" rx="13" fill="#101310" stroke="#6b8560" stroke-width="2"/>
+  <text class="heading" x="1021" y="100">Goal state</text>
+  <text class="green" x="1021" y="148">Restore parcel tracking</text>
+  <text class="heading" x="997" y="250">Inboxes</text>
+  <g fill="none" stroke="#747781" stroke-width="2">
+    <path d="M1000 272v26h122v-26M1000 319v26h122v-26M1000 366v26h122v-26"/>
+    <path d="M1000 413v36h122v-36" stroke="#f0ac5f"/>
+  </g>
+  <text class="soft" x="1160" y="296">Agent 1</text>
+  <text class="soft" x="1160" y="343">Agent 2</text>
+  <text class="soft" x="1160" y="390">Agent 3</text>
+  <text x="1160" y="443">Agent 4</text>
+  <text class="id gold" text-anchor="middle" x="1061" y="438">#56</text>
+  <path d="M610 363h49m-10 -10 10 10-10 10M926 421h59m-10 -10 10 10-10 10" fill="none" stroke="#f0ac5f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

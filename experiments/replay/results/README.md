@@ -1,6 +1,6 @@
 # Shared review on the v3 development replay
 
-We ran each development size once on 2026-12-12 with `subq-savant-1.4` at low reasoning effort and `subq-snap-1.3` at 0.8 support. The [reviewer freeze](https://github.com/mberto10/savant-ledger/commit/6f78a4e6e638e7e28b21c004c3dc5838faa3efb0) preceded the [v3 manifest](../manifest.json). The museum cases were written before this reviewer freeze. Both splits share an author and background. No model was run on the held-out split.
+We ran each development size once on 2026-12-12 with `subq-savant-1.4` at low reasoning effort and `subq-snap-1.3` at 0.8 support. The reviewer freeze at `6f78a4e6e638e7e28b21c004c3dc5838faa3efb0` preceded the [v3 manifest](../manifest.json). The museum cases were written before this reviewer freeze. The [current reviewer](../../../src/review.ts) and [saved development runs](dev-1m.jsonl) are included here. Historical commit IDs identify versions in the original repository. Both splits share an author and background. No model was run on the held-out split.
 
 | Record | Found | Exact recall 95% interval | Misses | False alarms | Duplicates | Median delay in entries |
 |---|---:|---:|---:|---:|---:|---:|
@@ -17,6 +17,18 @@ Delays cover discoveries only and include the wait until the next checkpoint. At
 | Conflict requiring a third source | 1/5 | 1/5 |
 
 The unchanged [no-model baseline](../README.md#no-model-baseline) found 14/24 events with 13 false alarms at 394K and 13/24 with 29 false alarms at 1M. The same 24 events occur at both sizes. The exact intervals assume independent events, which may be optimistic for related scenarios. These runs cannot establish a need for long context or a total cost advantage.
+
+## Short reports
+
+We tried a smaller input on the same four development checkpoints with Savant 1.4 at low effort. The filter keeps short, single-line action and result reports, removes commands and shell footers, and retains the first copy of each text. It preserves source labels, active focuses and the goal. The final request kept 1,297 of 5,454 entries and used 58,164 input tokens. The full request used 1,032,437.
+
+**Both runs proposed all 24 actionable ordered source pairs at some point.** The short run excluded its own earlier proposals. The full run excluded earlier deliveries. Only the full run used Snap and measured recipients. These results concern source identification. They do not compare end-to-end accuracy, total cost or retrieval performance.
+
+The [four saved responses](dev-short-reports.jsonl) include request hashes and provider usage. After `npm run demo:release`, run `node --import tsx --test test/release.test.ts` at the repository root to [rebuild the short prompts and check the pairs](../../../test/release.test.ts) without a model call.
+
+## A question summaries lost
+
+A separate 394K test asked [which agents had DNS edits rejected for syntax errors](../../dream/questions.ts#L21). Savant identified A02, A04 and A07 from the full record. Checked summaries omitted A04. Across 14 questions, the direct read was exact on 12, the summaries on nine, and the Sonnet file-search control on all 14. See the [complete scores](../../dream/results/scores.json).
 
 ## What happened to missed events
 
@@ -46,7 +58,7 @@ The JSON files contain delivered alerts. The JSONL files also contain Savant usa
 
 V1 leaked cases by report format. V2 marked all 24 events through the position of mid-record focus changes. In v3, those same adjacency rules select zero planted sources. The reviewer now excludes recent deliveries in the last message and filters already notified recipients before allocating the twelve verification slots. These changes and the new development cases mean a change in score cannot be attributed to a single cause.
 
-We checked the [v2 traces](https://github.com/mberto10/savant-ledger/tree/898adbc6a59ccc53a315fbbfe885e31f65244a74/experiments/replay/results) against the original v2 keys. **None of the ten missed repeat investigations was rejected by Snap.**
+We checked the historical v2 traces (commit `898adbc6a59ccc53a315fbbfe885e31f65244a74`) against the original v2 keys. The current snapshot includes the v3 traces only. **None of the ten missed repeat investigations was rejected by Snap.**
 
 | V2 record | Missed repeats | Trace diagnosis |
 |---|---:|---|
@@ -62,9 +74,9 @@ We checked the [v2 traces](https://github.com/mberto10/savant-ledger/tree/898adb
 
 The v3 394K run again shared seven and twelve leading messages at the second and third checkpoints. The service reported 0/187,779 and 51,328/297,638 cached tokens. The final 1M request used 1,032,437 provider input tokens against a record estimate of 995,262. The two replays ran concurrently in separate processes.
 
-The v2 394K second and third requests reused seven and twelve leading messages respectively in an offline reconstruction. The provider reported only 0/186,857 and 52,096/295,571 cached tokens. An identical prefix is eligible for reuse, with no guarantee of a cache hit. The traces cannot determine the provider-side cause. [MB90-4138](https://linear.app/ecosystem901209/issue/MB90-4138/explain-partial-prefix-cache-hits-and-measure-the-cost-of-shared) tracks controlled measurements. Use the reported cached tokens in cost estimates.
+The v2 394K second and third requests reused seven and twelve leading messages respectively in an offline reconstruction. The provider reported only 0/186,857 and 52,096/295,571 cached tokens. An identical prefix is eligible for reuse, with no guarantee of a cache hit. The traces cannot determine the provider-side cause. Use the reported cached tokens in cost estimates.
 
-The [adapter](../review.ts) refreshes goals and focuses at each checkpoint, carrying forward inboxes, review boundaries and delivery history. It measures Savant usage only. Snap, routing, inbox reads and worker responses are outside these numbers. The adapter copies the complete volume file, bypassing automatic rollover on append. The largest requests in v1 and v2 contained 1,016,481 and 1,032,194 provider input tokens respectively. The ledger rolls over at 1,000,000 estimated tokens. Rendering, prompt overhead and tokenization affect provider counts. [MB90-4137](https://linear.app/ecosystem901209/issue/MB90-4137/review-conflicting-evidence-across-volume-boundaries) tracks evidence spanning volumes.
+The [adapter](../review.ts) refreshes goals and focuses at each checkpoint, carrying forward inboxes, review boundaries and delivery history. It measures Savant usage only. Snap, routing, inbox reads and worker responses are outside these numbers. The adapter copies the complete volume file, bypassing automatic rollover on append. The largest requests in v1 and v2 contained 1,016,481 and 1,032,194 provider input tokens respectively. The ledger rolls over at 1,000,000 estimated tokens. Rendering, prompt overhead and tokenization affect provider counts. Shared review cannot pair sources across a volume boundary.
 
 ## Run a fresh development review
 

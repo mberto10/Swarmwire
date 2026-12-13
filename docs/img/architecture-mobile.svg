@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="486" viewBox="0 0 720 486" role="img" aria-labelledby="title description">
+  <title id="title">Play the Swarmwire architecture walkthrough, 2 minutes 19 seconds</title>
+  <desc id="description">To restore parcel tracking, the router matches a clock report in the logbook to Agent 4’s question and delivers it to that agent’s inbox.</desc>
+  <style>
+    text { font-family: Georgia, 'Times New Roman', serif; fill: #ececec; font-size: 33px }
+    .heading { font-size: 37px }
+    .id { font-family: Menlo, Consolas, 'DejaVu Sans Mono', monospace; font-size: 29px; fill: #a7abb5 }
+    .blue { fill: #58c4dd }
+    .gold { fill: #f0ac5f }
+    .green { fill: #94ce78 }
+  </style>
+  <rect width="720" height="486" rx="18" fill="#0b0b0e"/>
+  <circle cx="76" cy="79" r="44" fill="#ececec"/>
+  <path d="M66 60L98 79L66 98Z" fill="#0b0b0e"/>
+  <text class="id" x="143" y="89">2:19</text>
+  <rect x="268" y="24" width="424" height="112" rx="12" fill="#101310" stroke="#6b8560" stroke-width="2"/>
+  <text class="heading" x="292" y="68">Goal state</text>
+  <text class="green" x="292" y="112">Restore parcel tracking</text>
+  <rect x="28" y="159" width="664" height="133" rx="12" fill="#0e1115" stroke="#58c4dd" stroke-width="2"/>
+  <text class="heading" x="52" y="210">Logbook</text>
+  <text class="id blue" x="667" y="208" text-anchor="end">SubQ Savant</text>
+  <text class="id gold" x="52" y="262">#56</text>
+  <text x="135" y="262">db-2 clock is 39.6 s ahead</text>
+  <rect x="28" y="344" width="266" height="116" rx="12" fill="#121318" stroke="#f0ac5f" stroke-width="2"/>
+  <text class="heading" text-anchor="middle" x="161" y="391">Router</text>
+  <text class="id gold" text-anchor="middle" x="161" y="434">SubQ Snap</text>
+  <path d="M161 293v38m-10 -10 10 10 10 -10M295 405h71m-10 -10 10 10-10 10" fill="none" stroke="#f0ac5f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text class="heading" text-anchor="middle" x="536" y="391">Agent 4’s inbox</text>
+  <path d="M470 412v40h132v-40" fill="none" stroke="#f0ac5f" stroke-width="2"/>
+  <text class="id gold" text-anchor="middle" x="536" y="439">#56</text>
+</svg>

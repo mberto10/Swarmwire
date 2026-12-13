@@ -1,0 +1,83 @@
+1
+00:00:00,230 --> 00:00:04,250
+When an agent’s session ends,
+which decisions still hold?
+
+2
+00:00:04,640 --> 00:00:10,460
+At handoff, SubQ Savant checks the entire
+open log for conflicts in one request.
+
+3
+00:00:11,080 --> 00:00:12,870
+The team sets a goal.
+
+4
+00:00:13,020 --> 00:00:16,380
+Each agent adds its findings
+to a shared log.
+
+5
+00:00:16,440 --> 00:00:20,710
+SubQ Snap routes the test result
+to the rollout agent’s inbox.
+
+6
+00:00:21,050 --> 00:00:22,590
+The session ends.
+
+7
+00:00:22,870 --> 00:00:24,910
+The goal and its evidence stay.
+
+8
+00:00:24,910 --> 00:00:27,900
+When work resumes, Savant finds
+earlier reports.
+
+9
+00:00:27,900 --> 00:00:29,200
+Snap checks them.
+
+10
+00:00:29,200 --> 00:00:32,000
+The agent gets the originals,
+word for word.
+
+11
+00:00:32,040 --> 00:00:35,490
+The lead links each completed step
+to its evidence.
+
+12
+00:00:35,970 --> 00:00:37,760
+Here’s a recorded review.
+
+13
+00:00:37,850 --> 00:00:41,980
+One agent signed off on macOS.
+Another reported a failure.
+
+14
+00:00:42,010 --> 00:00:45,060
+Savant linked the reports
+without a search query.
+
+15
+00:00:45,060 --> 00:00:47,980
+Both originals went to the agent
+who signed off.
+
+16
+00:00:48,100 --> 00:00:53,530
+Across four reviews, twenty of twenty-four
+planted issues reached the right agents.
+
+17
+00:00:54,080 --> 00:00:55,360
+Swarmwire.
+
+18
+00:00:55,360 --> 00:00:59,900
+Persistent collective intelligence
+for long-running agent swarms.
