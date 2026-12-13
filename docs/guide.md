@@ -221,7 +221,7 @@ Recall on a 394K-token record of 48 public agent traces, with 24 questions worde
 
 ## Quick start
 
-Use Node 22 or later. Run commands at the repository root. The [saved replay](../README.md#run-the-replay) works without a key. The live examples below send the record to SubQ.
+Use Node 22 or later. Run commands at the repository root. The [saved replay](../README.md#run-it-without-an-api-key) works without a key. The live examples below send the record to SubQ.
 
 ```bash
 npm ci

@@ -1,6 +1,6 @@
 # Swarmwire · Transcript
 
-[Watch the 60-second overview](swarmwire-persistent-v2.mp4?raw=true) · [Timed captions](swarmwire-persistent-v2.srt) · [Scene notes](swarmwire-persistent-v2.md) · [Run the replay](../README.md#run-the-replay)
+[Watch the 60-second overview](swarmwire-persistent-v2.mp4?raw=true) · [Timed captions](swarmwire-persistent-v2.srt) · [Scene notes](swarmwire-persistent-v2.md) · [Run the replay](../README.md#run-it-without-an-api-key)
 
 The spoken words appear below. Italics describe visual information.
 
