@@ -1,6 +1,6 @@
 # Swarmwire guide
 
-[Watch the walkthrough](../video/swarmwire-architecture-v2.mp4?raw=true) · [Run the walkthrough](../README.md#run-the-walkthrough) · [Quick start](#quick-start) · [MCP tools](#for-any-agent-over-mcp) · [Development results](../experiments/replay/results/README.md)
+[Watch the walkthrough](../video/swarmwire-architecture-v2.mp4?raw=true) · [Run the walkthrough](../README.md#run-it-without-an-api-key) · [Quick start](#quick-start) · [MCP tools](#for-any-agent-over-mcp) · [Development results](../experiments/replay/results/README.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="img/hero-dark.svg">
@@ -256,7 +256,7 @@ npm run cli -- goal         # the goal, each criterion open or met
 npm run cli -- measure      # plant known notes in a copy of your record and report recall, time and cost
 ```
 
-Every command (after `npm run build` also as `swarmwire <command>`):
+Run any command with `npm run cli -- <command>`, or after `npm run build` with `node dist/cli.js <command>`:
 
 | Command | What it does |
 |---|---|

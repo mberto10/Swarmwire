@@ -1,6 +1,6 @@
 # Swarmwire architecture walkthrough
 
-[Watch the film](swarmwire-architecture-v2.mp4?raw=true) · [English subtitles](swarmwire-architecture-v2.srt) · [Run the example](../README.md#run-the-walkthrough)
+[Watch the film](swarmwire-architecture-v2.mp4?raw=true) · [English subtitles](swarmwire-architecture-v2.srt) · [Run the example](../README.md#run-it-without-an-api-key)
 
 *This transcript follows the narration. The incident and the 50-agent team are illustrative. The [cache measurement](../docs/findings.md#2-the-cache-follows-message-boundaries) comes from a separate test.*
 

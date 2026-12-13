@@ -279,8 +279,10 @@ if (phase === "resume") {
   show(ledger.get(ref.correction));
   show(ledger.get(ref.errors));
   console.log(
-    "  Goal reached. The three sign-offs cite " +
+    "  Goal reached. The sign-offs cite " +
       evidence().map(id).join(", ") +
-      ".",
+      "; " +
+      id(ref.correction) +
+      " confirms the rollout after the fix.",
   );
 }

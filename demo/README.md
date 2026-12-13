@@ -27,7 +27,7 @@ In the ledger group, each agent of the second wave stated its focus and opened i
 | eli | S5, report queue growing | #04035, ben's finding on S2: the shared pool.conf sets 5 connections | the same |
 | fay | S6, API answers 503 | #04035, ben's finding on S2 | the same |
 
-Those entries were found by Savant looking back over the whole 1M-token record when the agent stated its focus: the findings had been written before the second wave existed, so the forward routing by Snap could not have reached them. The three findings were among the 4,037 entries written before the second wave began.
+Those entries were found by Savant looking back over the whole 1M-token record when each second-wave agent first opened its inbox after stating its focus: the findings had been written before the second wave existed, so the forward routing by Snap could not have reached them. The three findings were among the 4,037 entries written before the second wave began.
 
 ## What this does and does not show
 

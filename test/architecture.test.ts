@@ -10,7 +10,7 @@ test("the walkthrough routes the finding and recovers the evidence pair across t
   const output = execFileSync(process.execPath, ["--import", "tsx", "video/scripts/architecture-demo.mjs"], { encoding: "utf8" });
   assert.match(output, /#56  A1  db-2 clock is 39\.6 s ahead/);
   assert.match(output, /A2 reads #59 and #62 from its inbox/);
-  assert.match(output, /Goal reached.*#58, #59, #64/);
+  assert.match(output, /Goal reached\. The sign-offs cite #58, #59, #64; #63 confirms the rollout after the fix\./);
 });
 
 test("architecture subtitles follow the narration and fit the film", () => {
