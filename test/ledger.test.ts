@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { messages, segments } from "../src/context.ts";
 import { Board } from "../src/board.ts";
-import { SavantLedger } from "../src/ledger.ts";
+import { Ledger } from "../src/ledger.ts";
 import { wordSearch } from "../src/measure.ts";
 import { label, LedgerRecord, parseLabel, render } from "../src/record.ts";
 import { Scheduler } from "../src/scheduler.ts";
@@ -98,7 +98,7 @@ function fakeSubq(named: string[], fits: (state: string, instructions: string) =
 
 test("recall returns entries word for word, drops what is not a label, not in the record, or under the gate", async () => {
   const { fake, calls } = fakeSubq(["#00003", "#00002", "9, 71"], (state) => (state.includes("the tests failed on the date parser") ? 0.97 : 0.02));
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   ledger.append({ writer: "A1", kind: "action", text: "ran the tests" });
   ledger.append({ writer: "A1", kind: "result", text: "the tests failed on the date parser" });
   ledger.append({ writer: "A2", kind: "note", text: "lunch is at noon" });
@@ -108,7 +108,7 @@ test("recall returns entries word for word, drops what is not a label, not in th
   assert.equal(r.entries[0]!.probability, 0.97);
   assert.deepEqual(r.dropped.map((d) => d.label).sort(), ["#00003", "9, 71"]);
   const ghost = fakeSubq(["#00099"], () => 1);
-  const other = new SavantLedger({ savant: { apiKey: "k", fetch: ghost.fake }, snap: { apiKey: "k", fetch: ghost.fake } });
+  const other = new Ledger({ savant: { apiKey: "k", fetch: ghost.fake }, snap: { apiKey: "k", fetch: ghost.fake } });
   other.append({ writer: "A1", kind: "note", text: "only entry" });
   const g = await other.recall("anything?");
   assert.equal(g.found, false);
@@ -121,7 +121,7 @@ test("recall returns entries word for word, drops what is not a label, not in th
 
 test("nothing named means not found, and the gate is not asked", async () => {
   const { fake, calls } = fakeSubq([], () => 1);
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   ledger.append(note(1));
   const r = await ledger.recall("anything?");
   assert.equal(r.found, false);
@@ -130,7 +130,7 @@ test("nothing named means not found, and the gate is not asked", async () => {
 
 test("a full volume is closed, and closed volumes are searched by the scan", async () => {
   const { fake, calls } = fakeSubq([], () => 0.9, { e2: 0.8 });
-  const ledger = new SavantLedger({ volumeTokens: 300, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ volumeTokens: 300, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   for (let i = 1; i <= 6; i++) ledger.append(note(i));
   assert.ok(ledger.stats().volumes >= 2);
   const r = await ledger.recall("what about topic 14?");
@@ -143,7 +143,7 @@ test("a full volume is closed, and closed volumes are searched by the scan", asy
 test("a scan of a closed volume cannot hide invalid look-back citations in the open volume", async () => {
   const named = ["garbled"];
   const { fake } = fakeSubq(named, state => state.includes("Entry number 2") ? 0.9 : 0.1, { e1: 0.8 });
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   const board = new Board(ledger);
   ledger.append(note(1));
   ledger.record.startVolume();
@@ -163,7 +163,7 @@ test("word search finds an entry by its words and misses a paraphrase", () => {
 
 test("ask returns Savant's own answer, marked as a reading, with the entries it rests on", async () => {
   const { fake, calls } = fakeSubq(["#00001", "#00003", "#00042", "all of them"], () => 1);
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   ledger.append({ writer: "A1", kind: "action", text: "ran the tests" });
   ledger.append({ writer: "A1", kind: "result", text: "the tests failed" });
   ledger.append({ writer: "A2", kind: "action", text: "ran the tests again" });
@@ -185,7 +185,7 @@ test("ask returns Savant's own answer, marked as a reading, with the entries it 
 
 test("ask on an empty record says so without asking Savant", async () => {
   const { fake, calls } = fakeSubq([], () => 1);
-  const r = await new SavantLedger({ savant: { apiKey: "k", fetch: fake } }).ask("anything?");
+  const r = await new Ledger({ savant: { apiKey: "k", fetch: fake } }).ask("anything?");
   assert.equal(r.enough, false);
   assert.equal(calls.length, 0);
 });
@@ -220,7 +220,7 @@ test("the board routes each new entry to the agents it concerns and to the quest
     if (/Does this entry answer the question/.test(asked)) return /so two tests fail/.test(entry) ? 0.9 : 0.1; // the second check
     return 0;
   });
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   const board = new Board(ledger, { snap: { apiKey: "k", fetch: fake } });
   board.focus("ana", "the date parser");
   board.focus("ben", "the invoice export");
@@ -252,7 +252,7 @@ test("the board routes each new entry to the agents it concerns and to the quest
 
 test("a watched question that the record already answers is answered at once and not kept open", async () => {
   const { fake } = fakeSubq(["#00001"], () => 0.9);
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   ledger.append({ writer: "cy", kind: "result", text: "1900 is treated as a leap year" });
   const w = await new Board(ledger, { snap: { apiKey: "k", fetch: fake } }).watch("ana", "Why do the date tests fail?");
   assert.equal(w.answered, true);
@@ -262,7 +262,7 @@ test("a watched question that the record already answers is answered at once and
 
 test("an agent that joins late hears what was found before it came: Savant looks back once per focus", async () => {
   const { fake, calls } = fakeSubq(["#00001", "#00002"], (entry, asked) => (/Does this entry answer the question/.test(asked) ? (/pool/.test(entry) ? 0.9 : 0.1) : 0));
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   const board = new Board(ledger, { snap: { apiKey: "k", fetch: fake } });
   ledger.append({ writer: "ben", kind: "finding", text: "E-4471 is the connection pool: max_connections is 5 in the shared pool.conf" });
   ledger.append({ writer: "cy", kind: "note", text: "lunch is at noon" });
@@ -290,7 +290,7 @@ test("the model is shown when an entry was written and what it replies to, and i
 });
 
 test("a thread is the entry it goes back to and every reply, and an entry can be read by its label", () => {
-  const ledger = new SavantLedger();
+  const ledger = new Ledger();
   ledger.append({ writer: "ana", kind: "question", text: "who owns the pool config?" });      // 1
   ledger.append({ writer: "ben", kind: "note", text: "unrelated" });                           // 2
   ledger.append({ writer: "cy", kind: "note", text: "the platform team", replyTo: 1 });        // 3
@@ -305,7 +305,7 @@ test("a thread is the entry it goes back to and every reply, and an entry can be
 
 test("a reply reaches the writer of the entry it replies to, without asking a model", async () => {
   const { fake, calls } = fakeSubq([], () => 0);
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   const board = new Board(ledger, { snap: { apiKey: "k", fetch: fake } });
   ledger.append({ writer: "ana", kind: "question", text: "who owns the pool config?" });
   ledger.append({ writer: "cy", kind: "note", text: "the platform team", replyTo: 1 });
@@ -316,7 +316,7 @@ test("a reply reaches the writer of the entry it replies to, without asking a mo
 
 test("a group larger than one request is routed in several, and nobody is left out", async () => {
   const { fake, calls } = fakeSubq([], (entry, asked) => (/working on this: topic 299$/m.test(asked) || /working on this: topic 7$/m.test(asked) ? 0.9 : 0));
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   const board = new Board(ledger, { snap: { apiKey: "k", fetch: fake } });
   for (let i = 1; i <= 300; i++) board.focus(`agent-${i}`, `topic ${i}`);
   await board.route();
@@ -334,7 +334,7 @@ test("routing that a process left unfinished is done again by another, and nothi
   const dir = mkdtempSync(join(tmpdir(), "ledger-route-"));
   const { fake } = fakeSubq([], (entry, asked) => (/working on this: the parser/.test(asked) ? 0.9 : 0));
   const options = { dir, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } };
-  const first = new Board(new SavantLedger(options), { snap: options.snap });
+  const first = new Board(new Ledger(options), { snap: options.snap });
   first.focus("ana", "the parser");
   await first.route();
   first.ledger.append({ writer: "cy", kind: "result", text: "the parser fails on leap years" });
@@ -342,7 +342,7 @@ test("routing that a process left unfinished is done again by another, and nothi
   const { readFileSync, writeFileSync } = await import("node:fs");
   const state = JSON.parse(readFileSync(join(dir, "board.json"), "utf8"));
   writeFileSync(join(dir, "board.json"), JSON.stringify({ ...state, claim: { to: 2, at: Date.now() - 120_000 } }));
-  const second = new Board(new SavantLedger(options), { snap: options.snap });
+  const second = new Board(new Ledger(options), { snap: options.snap });
   assert.deepEqual(await second.route(), { routed: 1, decisions: 1 });
   assert.deepEqual((await second.inbox("ana")).map((i) => i.label), ["#00002"]);
   // A claim that is still fresh is waited for, not repeated.
@@ -354,7 +354,7 @@ test("routing that a process left unfinished is done again by another, and nothi
 
 test("ask reads every volume separately and combines the answers; closed volumes are asked as parts", async () => {
   const { fake, calls } = fakeSubq(["#00001", "#00005"], () => 1);
-  const ledger = new SavantLedger({ volumeTokens: 300, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ volumeTokens: 300, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   for (let i = 1; i <= 6; i++) ledger.append(note(i));
   const volumes = ledger.stats().volumes;
   assert.ok(volumes >= 2);
@@ -377,7 +377,7 @@ test("ask reads every volume separately and combines the answers; closed volumes
 test("recalled entries come back best first by the gate, whichever model named them", async () => {
   // Savant names entry 4 from the current volume; the scan finds entry 2 in a closed one; the gate prefers entry 2.
   const { fake } = fakeSubq(["#00006"], (state) => (/topic 14\b/.test(state.slice(state.indexOf("named as the answer"))) ? 0.95 : 0.6), { e2: 0.8 });
-  const ledger = new SavantLedger({ volumeTokens: 300, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ volumeTokens: 300, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   for (let i = 1; i <= 6; i++) ledger.append(note(i));
   const r = await ledger.recall("what about topic 14?");
   assert.deepEqual(r.entries.map((e) => [e.label, e.from]), [["#00002", "scan"], ["#00006", "savant"]]);
@@ -387,7 +387,7 @@ test("a request that times out is tried again", async () => {
   let tries = 0;
   const base = fakeSubq(["#00001"], () => 0.9).fake;
   const flaky = (async (url: string, init: any) => { if (url.endsWith("/chat/completions") && tries++ === 0) throw new DOMException("The operation was aborted due to timeout", "TimeoutError"); return base(url, init); }) as unknown as typeof fetch;
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: flaky }, snap: { apiKey: "k", fetch: flaky } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: flaky }, snap: { apiKey: "k", fetch: flaky } });
   ledger.append(note(1));
   const r = await ledger.recall("topic 7?");
   assert.equal(tries, 2);

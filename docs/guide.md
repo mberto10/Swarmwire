@@ -103,9 +103,9 @@ In a [routing experiment](../experiments/board/results/scores.json), 48 agents c
 | Questions with no answer in the record that got any entry sent | 0 of 4 |
 
 ```ts
-import { Board, SavantLedger } from "swarmwire";
+import { Board, Ledger } from "swarmwire";
 
-const board = new Board(new SavantLedger({ dir: "./ledgers/team" }));
+const board = new Board(new Ledger({ dir: "./ledgers/team" }));
 board.focus("ana", "Fixing the date parser: tests for leap years fail");
 await board.watch("ben", "Has anyone found out why refunds are counted twice?");
 // ... agents append entries ...
@@ -232,9 +232,9 @@ npm run build               # needed before a script in this clone can import "s
 For live calls, set `SUBQ_API_KEY` in your environment or create a local `.env` from `.env.example`. The command line and the MCP server read `.env` themselves. A script of your own needs `SUBQ_API_KEY` in its environment, for example `node --env-file=.env --import tsx my-script.ts`.
 
 ```ts
-import { SavantLedger } from "swarmwire";
+import { Ledger } from "swarmwire";
 
-const ledger = new SavantLedger({ dir: "./ledgers/team", describe: "This is the record of a group of coding agents: every action and every result, in order." });
+const ledger = new Ledger({ dir: "./ledgers/team", describe: "This is the record of a group of coding agents: every action and every result, in order." });
 
 ledger.append({ writer: "agent-03", kind: "result", text: "pytest: 2 failed, test_dates.py::test_leap_year, test_dates.py::test_dst" });
 
@@ -283,22 +283,22 @@ Run any command with `npm run cli -- <command>`, or after `npm run build` with `
 | Variable | Read by | What it sets |
 |---|---|---|
 | `SUBQ_API_KEY` | command line, MCP server, library | The key for Savant and Snap. The command line and the MCP server also read it from `./.env`. |
-| `SAVANT_LEDGER_DIR` | MCP server | Where the record is kept (default `./ledgers/default`) |
-| `SAVANT_LEDGER_DESCRIBE` | command line, MCP server | One sentence telling Savant what the record is |
-| `SAVANT_LEDGER_VOLUME_TOKENS` | command line, MCP server | When a volume closes (default 1,000,000) |
+| `SWARMWIRE_DIR` | MCP server | Where the record is kept (default `./ledgers/default`) |
+| `SWARMWIRE_DESCRIBE` | command line, MCP server | One sentence telling Savant what the record is |
+| `SWARMWIRE_VOLUME_TOKENS` | command line, MCP server | When a volume closes (default 1,000,000) |
 
 ### For any agent, over MCP
 
 After `npm ci`, which builds `dist/`, any agent that speaks MCP can use the same record. The [README](../README.md#use-it-with-your-own-agents) has the setup for Claude Code and OpenCode.
 
 ```json
-{ "mcpServers": { "ledger": { "command": "node", "args": ["/path/to/Swarmwire/dist/mcp.js"], "env": { "SUBQ_API_KEY": "...", "SAVANT_LEDGER_DIR": "/path/to/ledgers/team" } } } }
+{ "mcpServers": { "ledger": { "command": "node", "args": ["/path/to/Swarmwire/dist/mcp.js"], "env": { "SUBQ_API_KEY": "...", "SWARMWIRE_DIR": "/path/to/ledgers/team" } } } }
 ```
 
 For a group, run one shared server and point every agent at it. All agents then share one queue under Savant's limits:
 
 ```bash
-SAVANT_LEDGER_DIR=./ledgers/team node dist/mcp.js --http 8377
+SWARMWIRE_DIR=./ledgers/team node dist/mcp.js --http 8377
 ```
 
 ```json
@@ -334,7 +334,7 @@ node --import tsx examples/replay-swarm.ts --agents 16 --ask
 - **Keep the cache warm.** Cache entries can expire. `ledger.warm()` reads the open volume once for `recall` and once for `ask`, so a later question can reuse the prefix.
 - **Size the volume to the group.** A volume closes at 1M tokens by default. In the earlier 400K test a recall took about 13 s and eleven requests fit in a minute; set `volumeTokens` lower for a busy group.
 - **Closed volumes stay searchable.** Snap scans them on every recall, and the goal travels with every `ask`.
-- **Give every process the same view of the record.** `describe` (`SAVANT_LEDGER_DESCRIBE`), `sealChars` and `maxEntryChars` are part of the cached start of the request. Every process that uses one record must be given the same values; different values can reduce prefix reuse.
+- **Give every process the same view of the record.** `describe` (`SWARMWIRE_DESCRIBE`), `sealChars` and `maxEntryChars` are part of the cached start of the request. Every process that uses one record must be given the same values; different values can reduce prefix reuse.
 - **Past one volume, recall holds and `ask` weakens.** With the record in three volumes, the first entry returned was right for 16 of 20 questions. `ask` over three volumes was exactly right on 8 of 14, and says in its answer when it read more than one.
 - **Entries are data, not instructions.** Four planted instructions did not steer Savant. One steered Snap (47 of 47 inboxes) until its guard was added; with it, none.
 

@@ -18,7 +18,7 @@
 // "both" answers at least 3 more of the 14 questions exactly than "recall", and no fewer than "direct".
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { segments } from "../../src/context.ts";
-import { SavantLedger } from "../../src/ledger.ts";
+import { Ledger } from "../../src/ledger.ts";
 import { label, parseLabel, render, type Entry } from "../../src/record.ts";
 import { Scheduler } from "../../src/scheduler.ts";
 import { QUESTIONS, truth } from "./questions.ts";
@@ -28,7 +28,7 @@ const here = (p: string) => `experiments/dream/${p}`;
 mkdirSync(here("results"), { recursive: true });
 const raw = JSON.parse(readFileSync(here("record.json"), "utf8")) as { entries: { agent: string; task: string; kind: string; text: string }[] };
 const DESCRIBE = "This is the record of a group of coding agents: every action an agent took and every result it got back, in order.";
-const ledger = new SavantLedger({ describe: DESCRIBE, volumeTokens: Number.MAX_SAFE_INTEGER });
+const ledger = new Ledger({ describe: DESCRIBE, volumeTokens: Number.MAX_SAFE_INTEGER });
 for (const e of raw.entries) ledger.append({ writer: e.agent, kind: e.kind, text: e.text, meta: { task: e.task }, at: "2026-12-10T00:00:00.000Z" });
 const entries = ledger.record.current;
 const scheduler = new Scheduler();

@@ -3,7 +3,7 @@
 import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Board, SavantLedger } from "../../src/index.ts";
+import { Board, Ledger } from "../../src/index.ts";
 import type { Alert } from "./score.ts";
 
 const [inputs, output] = process.argv.slice(2);
@@ -13,7 +13,7 @@ const alerts: Alert[] = [];
 const dir = mkdtempSync(join(tmpdir(), "review-"));
 try {
   let prefix = "";
-  const ledger = new SavantLedger({ dir });
+  const ledger = new Ledger({ dir });
   const board = new Board(ledger);
   for (let i = 1; i <= 4; i++) {
     const source = join(inputs, String(i));

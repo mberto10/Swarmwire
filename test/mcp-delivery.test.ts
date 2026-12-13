@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { Board, SavantLedger } from "../src/index.ts";
+import { Board, Ledger } from "../src/index.ts";
 
 const args = ["--import", import.meta.resolve("tsx"), "--import", new URL("./mcp-delivery-mock.mjs", import.meta.url).href, fileURLToPath(new URL("../src/mcp.ts", import.meta.url))];
 const inbox = { name: "board_inbox", arguments: { agent: "ana" } };
@@ -26,8 +26,8 @@ async function until(ready: () => boolean, what: string) {
 
 function setup(t: TestContext) {
   const cwd = mkdtempSync(join(tmpdir(), "ledger-delivery-"));
-  const env = { SUBQ_API_KEY: "mock", SAVANT_LEDGER_DIR: join(cwd, "record") };
-  const board = new Board(new SavantLedger({ dir: env.SAVANT_LEDGER_DIR }));
+  const env = { SUBQ_API_KEY: "mock", SWARMWIRE_DIR: join(cwd, "record") };
+  const board = new Board(new Ledger({ dir: env.SWARMWIRE_DIR }));
   const client = new Client({ name: "delivery-test", version: "0" });
   const marked = (file: string) => until(() => existsSync(join(cwd, file)), file);
   const release = () => writeFileSync(join(cwd, "release"), "");
@@ -55,7 +55,7 @@ function focusWithReply(board: Board) {
 }
 
 test("a reply to the first focus needs no model because nothing predates it", async () => {
-  const board = new Board(new SavantLedger({ savant: { apiKey: "" } }), { snap: { apiKey: "" } });
+  const board = new Board(new Ledger({ savant: { apiKey: "" } }), { snap: { apiKey: "" } });
   board.focus("ana", "Check the release");
   board.ledger.append({ writer: "ci", kind: "result", text: "Build passed", replyTo: 1 });
   assert.deepEqual((await board.inbox("ana")).map(item => item.label), ["#00002"]);

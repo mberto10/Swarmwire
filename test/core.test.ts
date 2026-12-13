@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { messages, segments } from "../src/context.ts";
-import { SavantLedger } from "../src/ledger.ts";
+import { Ledger } from "../src/ledger.ts";
 import { measure } from "../src/measure.ts";
 import { LedgerRecord, LockLost, render } from "../src/record.ts";
 import { point, read, SavantError } from "../src/savant.ts";
@@ -120,11 +120,11 @@ test("a line a writer did not finish costs that line only: the next entry starts
   assert.equal(record.append(note("four")).n, 4);
   assert.deepEqual(lines(dir).slice(2).map((l) => l.slice(0, 8)), ['{"n":3,"', '{"n":3,"', '{"n":4,"'], "the half line was ended, not written into");
   assert.equal(record.damaged, 1);
-  const other = new SavantLedger({ dir });
+  const other = new Ledger({ dir });
   assert.equal(other.record.size, 4, "another process can open the folder");
   assert.equal(other.get(3)!.text, "three");
   assert.equal(other.stats().damaged, 1);
-  assert.equal(new SavantLedger().stats().damaged, 0);
+  assert.equal(new Ledger().stats().damaged, 0);
 });
 
 test("a line that does not parse is passed over and counted once, and no entry is read twice", () => {
@@ -171,7 +171,7 @@ test("numbers that do not continue are an error that names the place", () => {
 test("whether a volume is full is decided under the lock: a second process does not close the volume another has just started", () => {
   const dir = folder("close");
   const text = "some words that make the entry longer. ".repeat(4);
-  const p1 = new SavantLedger({ dir, volumeTokens: 500 }), p2 = new SavantLedger({ dir, volumeTokens: 500 });
+  const p1 = new Ledger({ dir, volumeTokens: 500 }), p2 = new Ledger({ dir, volumeTokens: 500 });
   while (p1.stats().currentTokens < 500) p1.append({ writer: "p1", kind: "note", text });
   // Both have seen the volume full (p2's count is as old as p1's). p1 closes it and appends; then p2 appends.
   assert.ok(p2.stats().currentTokens >= 500);
@@ -250,9 +250,9 @@ test("sizes given as options are numbers above zero", () => {
   const record = new LedgerRecord();
   record.append(note("one"));
   for (const bad of [NaN, 0, -5, Infinity, "60000" as unknown as number]) {
-    assert.throws(() => new SavantLedger({ volumeTokens: bad }), /volumeTokens must be a number above zero/);
-    assert.throws(() => new SavantLedger({ sealChars: bad }), /sealChars must be a number above zero/);
-    assert.throws(() => new SavantLedger({ maxEntryChars: bad }), /maxEntryChars must be a number above zero/);
+    assert.throws(() => new Ledger({ volumeTokens: bad }), /volumeTokens must be a number above zero/);
+    assert.throws(() => new Ledger({ sealChars: bad }), /sealChars must be a number above zero/);
+    assert.throws(() => new Ledger({ maxEntryChars: bad }), /maxEntryChars must be a number above zero/);
     assert.throws(() => segments(record.current, bad), RangeError);
     assert.throws(() => messages(record.current, "q", { maxEntryChars: bad }), RangeError);
     assert.throws(() => render(record.get(1)!, bad), RangeError);
@@ -354,15 +354,15 @@ test("every attempt of a request goes through the scheduler, and the wait betwee
   assert.equal(waitedInside, false);
   // In the ledger: two requests were sent, and the scheduler has counted two.
   const two = replies(() => new Response("busy", { status: 503 }), answer);
-  const ledger = new SavantLedger({ savant: two.options, gateAt: false });
+  const ledger = new Ledger({ savant: two.options, gateAt: false });
   ledger.append(note("one"));
   assert.equal((await ledger.recall("q")).found, true);
-  const counted = (l: SavantLedger) => (l as unknown as { scheduler: { sent: unknown[] } }).scheduler.sent.length;
+  const counted = (l: Ledger) => (l as unknown as { scheduler: { sent: unknown[] } }).scheduler.sent.length;
   assert.deepEqual([two.sent.requests, counted(ledger)], [2, 2]);
   // A request that cannot be sent is not counted.
   const key = process.env.SUBQ_API_KEY; delete process.env.SUBQ_API_KEY;
   try {
-    const none = new SavantLedger({ savant: { fetch: two.options.fetch } });
+    const none = new Ledger({ savant: { fetch: two.options.fetch } });
     none.append(note("one"));
     await assert.rejects(none.recall("q"), /SUBQ_API_KEY is not set/);
     assert.equal(counted(none), 0);
@@ -448,14 +448,14 @@ test("a label named twice counts once, and the time covers every attempt", async
 // ---- the ledger
 
 test("recall and ask work on the volume as it was when Savant was asked", async () => {
-  let ledger!: SavantLedger;
+  let ledger!: Ledger;
   const fake = (async (url: string, init: { body: string }) => {
     if (!url.endsWith("/chat/completions")) return new Response(JSON.stringify({ answers: {} }), { status: 200 });
     ledger.append({ writer: "late", kind: "note", text: "written while Savant was reading" });
     const reading = !!JSON.parse(init.body).response_format.json_schema.schema.properties.answer;
     return new Response(sse([said(reading ? { enough: true, answer: "One.", entries: ["#00001", "#00003"] } : { found: true, entries: ["#00002", "#00001"] }), "[DONE]"]), { status: 200 });
   }) as unknown as typeof fetch;
-  ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, gateAt: false });
+  ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, gateAt: false });
   ledger.append(note("one"));
   const r = await ledger.recall("q");
   assert.deepEqual(r.entries.map((e) => e.label), ["#00001"]);
@@ -466,7 +466,7 @@ test("recall and ask work on the volume as it was when Savant was asked", async 
 });
 
 test("ask told to read the current volume only, on one that was just closed, does not call the record empty", async () => {
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: (async () => { throw new Error("Savant is not asked"); }) as unknown as typeof fetch } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: (async () => { throw new Error("Savant is not asked"); }) as unknown as typeof fetch } });
   ledger.append(note("one")); ledger.append(note("two"));
   ledger.record.startVolume();
   const r = await ledger.ask("what happened?", { currentOnly: true });

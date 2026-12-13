@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { test, type TestContext } from "node:test";
-import { Board, label, SavantError, SavantLedger, SnapError, type LedgerOptions } from "../src/index.ts";
+import { Board, label, SavantError, Ledger, SnapError, type LedgerOptions } from "../src/index.ts";
 
 const pair = (a: number, b: number, also: string[] = []) => ({ kind: "conflict", claim: label(a), observation: label(b), also });
 const folder = (t: TestContext) => {
@@ -36,7 +36,7 @@ function setup(findings: unknown[], options: LedgerOptions = {}, hooks: {
     return Response.json({ answers: Object.fromEntries(Object.entries(scores).map(([id, noul]) => [id, { noul }])) });
   };
   const transport = { fetch: fake, apiKey: "test" };
-  const ledger = new SavantLedger({ ...options, savant: { ...transport, sleep: async () => {} }, snap: transport });
+  const ledger = new Ledger({ ...options, savant: { ...transport, sleep: async () => {} }, snap: transport });
   const board = new Board(ledger);
   const write = (writer: string, text: string) => ledger.append({ writer, kind: "result", text });
   return { ledger, board, write, requests, checks };

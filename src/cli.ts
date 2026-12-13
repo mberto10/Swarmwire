@@ -19,11 +19,11 @@
 // The record is kept in --dir <folder> (default ./ledgers/default). A flag needs a value, and a value does not start
 // with "--". Everything after a lone "--" is text, so text may hold words that look like flags.
 // recall, ask, review, inbox, watch and measure call a model: SUBQ_API_KEY is read from the environment or ./.env.
-// SAVANT_LEDGER_DESCRIBE: one sentence on what the record is. SAVANT_LEDGER_VOLUME_TOKENS: when a volume closes (a whole number above 0).
+// SWARMWIRE_DESCRIBE: one sentence on what the record is. SWARMWIRE_VOLUME_TOKENS: when a volume closes (a whole number above 0).
 // What is asked for goes to stdout. A command that cannot be carried out says why on stderr in one line and exits with 1.
 import { existsSync } from "node:fs";
 import { Board } from "./board.ts";
-import { SavantLedger } from "./ledger.ts";
+import { Ledger } from "./ledger.ts";
 import { measure } from "./measure.ts";
 import { label } from "./record.ts";
 import { reviewHeader } from "./review.ts";
@@ -63,11 +63,11 @@ async function main(): Promise<void> {
   const done = given["--done"] ?? [], within = given["--within"] ?? [];
 
   // The record is opened by the command that uses it, so the usage text and a mistyped command leave no folder behind.
-  let opened: SavantLedger | undefined, pinned: Board | undefined;
+  let opened: Ledger | undefined, pinned: Board | undefined;
   const ledger = () => {
-    const volume = process.env.SAVANT_LEDGER_VOLUME_TOKENS;
-    if (volume && !/^[1-9]\d*$/.test(volume.trim())) throw new Error(`SAVANT_LEDGER_VOLUME_TOKENS must be a whole number above 0, not "${volume}".`);
-    return (opened ??= new SavantLedger({ dir: given["--dir"]?.[0] ?? "./ledgers/default", ...(process.env.SAVANT_LEDGER_DESCRIBE ? { describe: process.env.SAVANT_LEDGER_DESCRIBE } : {}), ...(volume ? { volumeTokens: Number(volume) } : {}) }));
+    const volume = process.env.SWARMWIRE_VOLUME_TOKENS;
+    if (volume && !/^[1-9]\d*$/.test(volume.trim())) throw new Error(`SWARMWIRE_VOLUME_TOKENS must be a whole number above 0, not "${volume}".`);
+    return (opened ??= new Ledger({ dir: given["--dir"]?.[0] ?? "./ledgers/default", ...(process.env.SWARMWIRE_DESCRIBE ? { describe: process.env.SWARMWIRE_DESCRIBE } : {}), ...(volume ? { volumeTokens: Number(volume) } : {}) }));
   };
   const board = () => (pinned ??= new Board(ledger()));
   const shown = (e: { writer: string; kind: string; text: string }) => `${e.writer} | ${e.kind}\n${e.text}`;

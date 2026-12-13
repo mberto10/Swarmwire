@@ -1,4 +1,4 @@
-export { SavantLedger, VOLUME_TOKENS, type LedgerOptions, type Reading, type Recall, type Recalled } from "./ledger.ts";
+export { Ledger, VOLUME_TOKENS, type LedgerOptions, type Reading, type Recall, type Recalled } from "./ledger.ts";
 export { LedgerRecord, LockLost, label, parseLabel, render, type Entry, type NewEntry } from "./record.ts";
 export { askMessages, messages, segments, estimateTokens, CHARS_PER_TOKEN, type ContextOptions, type Message, type Segments } from "./context.ts";
 export { Scheduler, SAVANT_LIMITS, type Limits } from "./scheduler.ts";

@@ -8,14 +8,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Board } from "../../src/board.ts";
-import { SavantLedger } from "../../src/ledger.ts";
+import { Ledger } from "../../src/ledger.ts";
 
 const blocked = async () => {
   throw Error("This illustration is offline");
 };
 const open = (dir) =>
   new Board(
-    new SavantLedger({
+    new Ledger({
       dir,
       savant: { fetch: blocked },
       snap: { fetch: blocked },

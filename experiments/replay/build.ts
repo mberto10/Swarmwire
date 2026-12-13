@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Board } from "../../src/board.ts";
-import { SavantLedger } from "../../src/ledger.ts";
+import { Ledger } from "../../src/ledger.ts";
 import { label, render, type Entry } from "../../src/record.ts";
 import { suites, type Case } from "./cases.ts";
 import type { Key } from "./score.ts";
@@ -99,7 +99,7 @@ export function build(split: Split, size: Size) {
   const { next, shuffle } = sampler(SEED + (split === "dev" ? 0 : 10) + (size === "394k" ? 0 : 1));
   const names = shuffle([...new Set(traces.map(e => e.agent))]);
   const { statement, criteria, cases } = suites[split];
-  const board = new Board(new SavantLedger());
+  const board = new Board(new Ledger());
   const record = board.ledger.record;
   board.goal.set("lead", { statement, criteria });
   const key: Key = { checkpoints: [], cases: [] };

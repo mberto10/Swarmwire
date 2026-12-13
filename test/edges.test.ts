@@ -12,7 +12,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { Board, SavantLedger } from "../src/index.ts";
+import { Board, Ledger } from "../src/index.ts";
 
 // Each process runs in a folder of its own: a ./.env beside the sources (which may hold a real key) is not read, and
 // a ./ledgers/default that should not be there can be looked for. tsx is named by its address, since the folder has no node_modules.
@@ -21,7 +21,7 @@ const CLI = fileURLToPath(new URL("../src/cli.ts", import.meta.url));
 const MCP = fileURLToPath(new URL("../src/mcp.ts", import.meta.url));
 const VERSION = (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version;
 const folder = () => mkdtempSync(join(tmpdir(), "ledger-edges-"));
-const env = (extra: Record<string, string> = {}) => { const e: Record<string, string | undefined> = { ...process.env, ...extra }; delete e.SUBQ_API_KEY; if (!("SAVANT_LEDGER_VOLUME_TOKENS" in extra)) delete e.SAVANT_LEDGER_VOLUME_TOKENS; return e as NodeJS.ProcessEnv; };
+const env = (extra: Record<string, string> = {}) => { const e: Record<string, string | undefined> = { ...process.env, ...extra }; delete e.SUBQ_API_KEY; if (!("SWARMWIRE_VOLUME_TOKENS" in extra)) delete e.SWARMWIRE_VOLUME_TOKENS; return e as NodeJS.ProcessEnv; };
 
 interface Ran { code: number; out: string; err: string }
 const run = (file: string, cwd: string, args: string[], extra: Record<string, string> = {}) => new Promise<Ran>((done) => {
@@ -141,13 +141,13 @@ test("cli: a criterion is named by digits only, and the volume size must be a nu
   assert.equal(entries(join(cwd, "r")).length, 2);
   assert.equal((await cli(cwd, "--dir", "r", "goal", "met", "ana", "1", "#00002")).out, "#00003\n");
 
-  for (const v of ["abc", "-5", "0", "1e6", "400000.5"]) refused(await run(CLI, cwd, ["--dir", "r", "stats"], { SAVANT_LEDGER_VOLUME_TOKENS: v }), /^SAVANT_LEDGER_VOLUME_TOKENS must be a whole number above 0, not "/, `a volume size of ${v}`);
-  assert.equal(JSON.parse((await run(CLI, cwd, ["--dir", "r", "stats"], { SAVANT_LEDGER_VOLUME_TOKENS: "400000" })).out).volumeTokens, 400_000);
+  for (const v of ["abc", "-5", "0", "1e6", "400000.5"]) refused(await run(CLI, cwd, ["--dir", "r", "stats"], { SWARMWIRE_VOLUME_TOKENS: v }), /^SWARMWIRE_VOLUME_TOKENS must be a whole number above 0, not "/, `a volume size of ${v}`);
+  assert.equal(JSON.parse((await run(CLI, cwd, ["--dir", "r", "stats"], { SWARMWIRE_VOLUME_TOKENS: "400000" })).out).volumeTokens, 400_000);
 });
 
 // One MCP server over stdio, spoken to in JSON lines.
 function stdio(cwd: string, dir: string) {
-  const p = spawn(process.execPath, ["--import", TSX, MCP], { cwd, env: env({ SAVANT_LEDGER_DIR: dir }), stdio: ["pipe", "pipe", "pipe"] });
+  const p = spawn(process.execPath, ["--import", TSX, MCP], { cwd, env: env({ SWARMWIRE_DIR: dir }), stdio: ["pipe", "pipe", "pipe"] });
   started.push(p);
   const waiting = new Map<number, (m: any) => void>();
   let buffer = "", id = 0;
@@ -233,7 +233,7 @@ test("cli and MCP inboxes show both original sources of a review from a differen
     return new Response(`data: ${JSON.stringify({ choices: [{ delta: { content: JSON.stringify({ findings }) } }] })}\n\n`);
   };
   const transport = { apiKey: "test", fetch: fake };
-  const ledger = new SavantLedger({ dir: join(cwd, "r"), savant: transport, snap: transport });
+  const ledger = new Ledger({ dir: join(cwd, "r"), savant: transport, snap: transport });
   const board = new Board(ledger);
   ledger.append({ writer: "ana", kind: "decision", text: "Ship because main passes" });
   ledger.append({ writer: "ben", kind: "finding", text: "Main passed the release suite" });
@@ -253,11 +253,11 @@ test("cli and MCP inboxes show both original sources of a review from a differen
 
 test("mcp: a start that cannot work ends with one line and exit code 1", async () => {
   const cwd = folder();
-  const mcp = (args: string[], extra: Record<string, string> = {}) => run(MCP, cwd, args, { SAVANT_LEDGER_DIR: "r", ...extra });
-  const [word, zero, high, fraction, stray, volume, dir] = await Promise.all([mcp(["--http", "abc"]), mcp(["--http", "0"]), mcp(["--http", "99999"]), mcp(["--http", "80.5"]), mcp(["--htpp", "8377"]), mcp([], { SAVANT_LEDGER_VOLUME_TOKENS: "many" }), mcp([], { SAVANT_LEDGER_DIR: "/dev/null/x" })]);
+  const mcp = (args: string[], extra: Record<string, string> = {}) => run(MCP, cwd, args, { SWARMWIRE_DIR: "r", ...extra });
+  const [word, zero, high, fraction, stray, volume, dir] = await Promise.all([mcp(["--http", "abc"]), mcp(["--http", "0"]), mcp(["--http", "99999"]), mcp(["--http", "80.5"]), mcp(["--htpp", "8377"]), mcp([], { SWARMWIRE_VOLUME_TOKENS: "many" }), mcp([], { SWARMWIRE_DIR: "/dev/null/x" })]);
   for (const [r, what] of [[word, "abc"], [zero, "0"], [high, "99999"], [fraction, "80.5"]] as const) refused(r, new RegExp(`^swarmwire: --http takes a port from 1 to 65535, not "${what.replace(".", "\\.")}"\\.`), `--http ${what}`);
   refused(stray, /^swarmwire: unknown argument --htpp\./, "an unknown argument");
-  refused(volume, /^swarmwire: SAVANT_LEDGER_VOLUME_TOKENS must be a whole number above 0, not "many"\./, "a volume size that is no number");
+  refused(volume, /^swarmwire: SWARMWIRE_VOLUME_TOKENS must be a whole number above 0, not "many"\./, "a volume size that is no number");
   refused(dir, /^swarmwire: the record in \/dev\/null\/x cannot be opened: /, "a folder that cannot be made");
   assert.ok(!existsSync(join(cwd, "r")), "no record was opened by a start that failed on its arguments");
 });
@@ -265,7 +265,7 @@ test("mcp: a start that cannot work ends with one line and exit code 1", async (
 // The shared server over HTTP, on a port that is free now.
 const freePort = () => new Promise<number>((done) => { const s = createServer(); s.listen(0, "127.0.0.1", () => { const { port } = s.address() as { port: number }; s.close(() => done(port)); }); });
 function serve(cwd: string, port: number) {
-  const p = spawn(process.execPath, ["--import", TSX, MCP, "--http", String(port)], { cwd, env: env({ SAVANT_LEDGER_DIR: "r" }), stdio: ["ignore", "ignore", "pipe"] });
+  const p = spawn(process.execPath, ["--import", TSX, MCP, "--http", String(port)], { cwd, env: env({ SWARMWIRE_DIR: "r" }), stdio: ["ignore", "ignore", "pipe"] });
   started.push(p);
   let err = "";
   const up = new Promise<void>((done, fail) => { p.stderr!.on("data", (d) => { err += d; if (err.includes("one shared record")) done(); }); p.on("exit", (code) => fail(new Error(`the server ended with ${code}: ${err}`))); });
@@ -340,7 +340,7 @@ test("mcp over http: a local client is served; a foreign host, a foreign page an
   assert.deepEqual(entries(join(cwd, "r")).map((e) => e.writer), ["ana", "ana"]);
 
   // A second server on the same port says so in one line.
-  const second = await run(MCP, cwd, ["--http", String(port)], { SAVANT_LEDGER_DIR: "r" });
+  const second = await run(MCP, cwd, ["--http", String(port)], { SWARMWIRE_DIR: "r" });
   refused(second, new RegExp(`^swarmwire: port ${port} on 127\\.0\\.0\\.1 is in use\\.`), "a port that is taken");
   p.kill();
 });

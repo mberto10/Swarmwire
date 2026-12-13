@@ -88,7 +88,7 @@ export interface Reading {
   savant: { inputTokens: number; cachedTokens: number; seconds: number };
 }
 
-export class SavantLedger {
+export class Ledger {
   readonly record: LedgerRecord;
   /** Shared with boards that do not supply their own Snap configuration. */
   get snapOptions(): Readonly<SnapOptions> | undefined { return this.options.snap; }

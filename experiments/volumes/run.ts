@@ -13,7 +13,7 @@
 //                          most 1 of the 4 questions without an answer.
 //   ask across volumes:    at least 11 of 14 exactly right. Asked as one 2M request, the same questions had 9.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { SavantLedger } from "../../src/ledger.ts";
+import { Ledger } from "../../src/ledger.ts";
 import type { Entry } from "../../src/record.ts";
 import { QUESTIONS as RECALL } from "../board/questions.ts";
 import { QUESTIONS as ASK, truth } from "../dream/questions.ts";
@@ -24,11 +24,11 @@ mkdirSync(here("results"), { recursive: true });
 const DESCRIBE = "This is the record of a group of coding agents: every action an agent took and every result it got back, in order.";
 function build(size: string, volumeTokens: number) {
   const raw = (JSON.parse(readFileSync(`experiments/data/record-${size}.json`, "utf8")) as { entries: { agent: string; task: string; kind: string; text: string }[] }).entries;
-  const ledger = new SavantLedger({ describe: DESCRIBE, volumeTokens });
+  const ledger = new Ledger({ describe: DESCRIBE, volumeTokens });
   for (const e of raw) ledger.append({ writer: e.agent, kind: e.kind, text: e.text, meta: { task: e.task }, at: "2026-12-10T10:00:00.000Z" });
   return ledger;
 }
-const all = (l: SavantLedger): Entry[] => [...l.record.older.flat(), ...l.record.current];
+const all = (l: Ledger): Entry[] => [...l.record.older.flat(), ...l.record.current];
 const command = process.argv[2];
 
 if (command === "recall") {

@@ -29,7 +29,7 @@
 // claim, and when it writes its results it adds only those for entries nobody has written results for yet.
 import { createHash, randomUUID } from "node:crypto";
 import { addEvidence, Goal, GOAL_KINDS, goalText, openCriteria, readGoal } from "./goal.ts";
-import type { SavantLedger, Recalled } from "./ledger.ts";
+import type { Ledger, Recalled } from "./ledger.ts";
 import { label, parseLabel, type Entry } from "./record.ts";
 import type { Review, ReviewFinding, ReviewSource } from "./review.ts";
 import { gate, route, type Reader, type SnapOptions } from "./snap.ts";
@@ -109,7 +109,7 @@ export class Board {
   /** What the group is working towards. Its open criteria are checked against every new entry, like standing questions. */
   readonly goal: Goal;
   private readonly parallel: number;
-  constructor(readonly ledger: SavantLedger, private readonly options: BoardOptions = {}) {
+  constructor(readonly ledger: Ledger, private readonly options: BoardOptions = {}) {
     this.parallel = options.parallel ?? 8;
     if (!Number.isSafeInteger(this.parallel) || this.parallel < 1) throw new RangeError("Board parallelism must be a positive integer.");
     this.goal = new Goal(ledger);

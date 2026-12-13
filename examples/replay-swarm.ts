@@ -4,7 +4,7 @@
 // is one agent; their steps are appended in turns, as they would arrive from a live group. With --ask, a few recall
 // questions are asked while the record grows, to show the cache carrying over each append.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { SavantLedger } from "../src/index.ts";
+import { Ledger } from "../src/index.ts";
 
 if (!process.env.SUBQ_API_KEY && existsSync(".env")) process.loadEnvFile(".env");
 const args = process.argv.slice(2);
@@ -26,7 +26,7 @@ for (let i = rows.length / 8; rows.length < agents; i++) {
 }
 
 rmSync(dir, { recursive: true, force: true });
-const ledger = new SavantLedger({ dir, describe: "This is the record of a group of coding agents: every action an agent took and every result it got back, in order." });
+const ledger = new Ledger({ dir, describe: "This is the record of a group of coding agents: every action an agent took and every result it got back, in order." });
 const queues = rows.slice(0, agents).map((r, i) => r.row.trajectory.filter((s) => s.role !== "system" && s.text).map((s, j) => ({ writer: `agent-${String(i + 1).padStart(2, "0")}`, kind: j === 0 ? "task" : s.role === "ai" ? "action" : "result", text: s.text!, meta: { task: r.row.instance_id } })));
 const QUESTIONS = [
   "Has any agent seen the DNS hosting provider's API refuse a request as not permitted? Name a tool result that shows it.",

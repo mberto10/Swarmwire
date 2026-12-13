@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Board, SavantLedger, label, type Review } from "../../src/index.ts";
+import { Board, Ledger, label, type Review } from "../../src/index.ts";
 import { baseline } from "./baseline.ts";
 import { build } from "./build.ts";
 import { score, type Alert } from "./score.ts";
@@ -46,7 +46,7 @@ try {
   const { files } = checkpoints.at(-1)!;
   for (const [name, data] of Object.entries(files)) writeFileSync(join(dir, name), data);
   const offline = async (): Promise<never> => { throw Error("No model calls in this demonstration."); };
-  const ledger = new SavantLedger({ dir, savant: { fetch: offline }, snap: { fetch: offline } });
+  const ledger = new Ledger({ dir, savant: { fetch: offline }, snap: { fetch: offline } });
   const board = new Board(ledger);
   const goal = board.goal.get()!;
   const signoff = goal.criteria[1]!.met!;

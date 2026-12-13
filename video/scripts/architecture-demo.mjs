@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Board, SavantLedger, label } from "../../src/index.ts";
+import { Board, Ledger, label } from "../../src/index.ts";
 import {
   entries,
   approvals,
@@ -162,7 +162,7 @@ const mock = async (url, init) => {
 const client = { apiKey: "offline", fetch: mock };
 // Use a short segment to make the screen example's #57 boundary reproducible.
 // This checks the request structure, never a provider cache hit.
-const ledger = new SavantLedger({
+const ledger = new Ledger({
   dir,
   savant: client,
   snap: client,

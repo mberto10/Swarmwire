@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { Board } from "../src/board.ts";
 import { addEvidence, Goal } from "../src/goal.ts";
-import { SavantLedger } from "../src/ledger.ts";
+import { Ledger } from "../src/ledger.ts";
 
 // A stand-in for SubQ: Savant answers a reading and names nothing; Snap gives each decision the probability the test sets.
 function fakeSubq(fits: (state: string, instructions: string) => number) {
@@ -29,7 +29,7 @@ const GOAL = { statement: "Ship the date parser fix", criteria: ["The date tests
 
 test("a goal is an entry of the record, and a change replies to the goal before", () => {
   const dir = mkdtempSync(join(tmpdir(), "ledger-goal-"));
-  const ledger = new SavantLedger({ dir });
+  const ledger = new Ledger({ dir });
   const goal = new Goal(ledger);
   assert.equal(goal.get(), null);
   ledger.append({ writer: "ana", kind: "note", text: "starting" });
@@ -40,7 +40,7 @@ test("a goal is an entry of the record, and a change replies to the goal before"
   assert.deepEqual(g.criteria.map((c) => [c.number, c.text, !!c.met]), [[1, "The date tests pass", false], [2, "The fix is deployed to production", false]]);
   assert.equal(g.reached, false);
   // Another process sees the same goal: it is kept beside the volumes, not in memory.
-  assert.equal(new Goal(new SavantLedger({ dir })).get()!.statement, "Ship the date parser fix");
+  assert.equal(new Goal(new Ledger({ dir })).get()!.statement, "Ship the date parser fix");
   const changed = goal.set("lead", { statement: "Ship the date parser fix this week", criteria: ["The date tests pass", "The release notes name the fix"] });
   assert.equal(changed.label, "#00003");
   assert.equal(changed.entry.re, 2, "the new goal replies to the old one, which stays in the record");
@@ -51,7 +51,7 @@ test("a goal is an entry of the record, and a change replies to the goal before"
 });
 
 test("a criterion is met when someone says so in the record, naming the entry that shows it", () => {
-  const ledger = new SavantLedger();
+  const ledger = new Ledger();
   const goal = new Goal(ledger);
   assert.throws(() => goal.met("ana", 1, 1), /No goal/);
   goal.set("lead", GOAL);                                                                     // 1
@@ -79,7 +79,7 @@ test("a criterion is met when someone says so in the record, naming the entry th
 
 test("ask tells Savant the goal with the question, and recall does not; the record messages stay as they were", async () => {
   const { fake, calls } = fakeSubq(() => 0);
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   ledger.append({ writer: "cy", kind: "result", text: "pytest tests/test_dates.py: 14 passed" });
   const without = await ledger.ask("How far are we?");
   assert.equal(without.goal, undefined);
@@ -97,7 +97,7 @@ test("ask tells Savant the goal with the question, and recall does not; the reco
   await ledger.recall("did the date tests pass?");
   assert.match(calls.filter((c) => c.url.endsWith("/chat/completions"))[2]!.body.messages.at(-1).content, /^It is now .* UTC\.\nQuestion: did the date tests pass\?/);
   // A goal set in a volume that has closed is still told.
-  const small = new SavantLedger({ volumeTokens: 60, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const small = new Ledger({ volumeTokens: 60, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   new Goal(small).set("lead", GOAL);
   for (let i = 0; i < 6; i++) small.append({ writer: "cy", kind: "note", text: `note ${i} `.repeat(30) });
   assert.ok(small.stats().volumes >= 2);
@@ -106,7 +106,7 @@ test("ask tells Savant the goal with the question, and recall does not; the reco
   const lateCall = calls.at(-1)!.body.messages;
   assert.ok(!JSON.stringify(lateCall.slice(0, -1)).includes("Goal: Ship"), "the goal's entry is in a closed volume");
   assert.match(lateCall.at(-1).content, /Ship the date parser fix/);
-  assert.equal((await new SavantLedger({ goalInAsk: false, savant: { apiKey: "k", fetch: fake } }).ask("x")).goal, undefined);
+  assert.equal((await new Ledger({ goalInAsk: false, savant: { apiKey: "k", fetch: fake } }).ask("x")).goal, undefined);
 });
 
 test("the board checks each new entry against the open criteria, keeps what passes both checks as evidence, and closes nothing", async () => {
@@ -118,7 +118,7 @@ test("the board checks each new entry against the open criteria, keeps what pass
     return 0;
   });
   const options = { dir, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } };
-  const ledger = new SavantLedger(options);
+  const ledger = new Ledger(options);
   const board = new Board(ledger, { snap: options.snap });
   ledger.append({ writer: "cy", kind: "result", text: "pytest: 14 passed (last week's run)" }); // 1: before the goal
   await board.route();
@@ -160,7 +160,7 @@ test("the board checks each new entry against the open criteria, keeps what pass
 
 test("a criterion keeps only the most probable entries as evidence", async () => {
   const { fake } = fakeSubq((entry, asked) => (/among other things/.test(asked) ? 0.9 : /Does this entry answer/.test(asked) ? 0.5 + (Number(/run (\d+)/.exec(entry)?.[1] ?? 0) % 7) / 20 : 0));
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   const board = new Board(ledger, { snap: { apiKey: "k", fetch: fake }, maxEvidence: 3 });
   board.goal.set("lead", { statement: "Green build", criteria: ["The tests pass"] });
   for (let i = 1; i <= 10; i++) ledger.append({ writer: "ci", kind: "result", text: `run ${i}: passed` });
@@ -174,13 +174,13 @@ test("a criterion keeps only the most probable entries as evidence", async () =>
 // Run a few lines in a process of its own, against the record in `dir`: `goal` and `ledger` are there. Prints what the lines return, or "error: ...".
 const SRC = join(import.meta.dirname, "..", "src");
 const inProcess = (dir: string, lines: string) => new Promise<string>((done) => execFile(process.execPath, ["--import", "tsx", "--input-type=module", "-e",
-  `import { Goal } from ${JSON.stringify(join(SRC, "goal.ts"))}; import { SavantLedger } from ${JSON.stringify(join(SRC, "ledger.ts"))};
-   const ledger = new SavantLedger({ dir: ${JSON.stringify(dir)} }); const goal = new Goal(ledger);
+  `import { Goal } from ${JSON.stringify(join(SRC, "goal.ts"))}; import { Ledger } from ${JSON.stringify(join(SRC, "ledger.ts"))};
+   const ledger = new Ledger({ dir: ${JSON.stringify(dir)} }); const goal = new Goal(ledger);
    try { console.log(String((() => { ${lines} })())); } catch (e) { console.log("error: " + e.message); }`], { cwd: join(SRC, "..") }, (_, out, err) => done((out + err).trim())));
 
 test("several processes say at once that a criterion is met: one entry is written, the others are told it is met already", async () => {
   const dir = mkdtempSync(join(tmpdir(), "ledger-goal-met-"));
-  const ledger = new SavantLedger({ dir });
+  const ledger = new Ledger({ dir });
   const goal = new Goal(ledger);
   goal.set("lead", GOAL);                                                                     // 1
   ledger.append({ writer: "cy", kind: "result", text: "pytest tests/test_dates.py: 14 passed" }); // 2
@@ -201,7 +201,7 @@ test("several processes set a goal at once: each replies to the one before it, a
   const dir = mkdtempSync(join(tmpdir(), "ledger-goal-set-"));
   const who = ["ana", "ben", "cy", "dee", "eli"];
   const set = await Promise.all(who.map((w) => inProcess(dir, `const g = goal.set("${w}", { statement: "The goal of ${w}", criteria: ["Shared criterion", "Criterion of ${w}"] }); return g.label + " " + g.statement + " | " + g.entry.writer;`)));
-  const ledger = new SavantLedger({ dir });
+  const ledger = new Ledger({ dir });
   assert.equal(ledger.record.size, 5);
   for (let n = 1; n <= 5; n++) assert.equal(ledger.get(n)!.re, n === 1 ? undefined : n - 1, "a goal replies to the goal that was current when it was written");
   const current = new Goal(ledger).get()!;
@@ -214,7 +214,7 @@ test("several processes set a goal at once: each replies to the one before it, a
 
 test("the entry that says a criterion is met names the goal and the number as they are when it is written", () => {
   const dir = mkdtempSync(join(tmpdir(), "ledger-goal-now-"));
-  const mine = new Goal(new SavantLedger({ dir })), theirs = new Goal(new SavantLedger({ dir }));
+  const mine = new Goal(new Ledger({ dir })), theirs = new Goal(new Ledger({ dir }));
   mine.set("lead", { statement: "Green", criteria: ["The tests pass", "Deployed"] });            // 1
   mine.ledger.append({ writer: "cy", kind: "result", text: "14 passed" });                       // 2
   assert.equal(mine.get()!.criteria[0]!.text, "The tests pass");                                  // this process has read the goal
@@ -227,7 +227,7 @@ test("the entry that says a criterion is met names the goal and the number as th
 });
 
 test("only an entry that can show something, written after the criterion was set or opened again, is taken as showing it", () => {
-  const ledger = new SavantLedger();
+  const ledger = new Ledger();
   const goal = new Goal(ledger);
   ledger.append({ writer: "cy", kind: "result", text: "14 passed (last week)" });                // 1
   goal.set("lead", GOAL);                                                                        // 2
@@ -251,7 +251,7 @@ test("only an entry that can show something, written after the criterion was set
 });
 
 test("evidence found for a goal that was replaced meanwhile is kept where the new goal words the criterion the same", () => {
-  const ledger = new SavantLedger();
+  const ledger = new Ledger();
   const goal = new Goal(ledger);
   const first = goal.set("lead", { statement: "Green", criteria: ["The tests pass", "Deployed"] }); // 1
   ledger.append({ writer: "cy", kind: "result", text: "14 passed; deploy 412 is live" });        // 2

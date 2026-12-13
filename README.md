@@ -68,7 +68,7 @@ npm ci
 **Claude Code.** Add the server once per project. Every session pointed at the same folder joins the same log:
 
 ```sh
-claude mcp add swarmwire -e SUBQ_API_KEY=your-key -e SAVANT_LEDGER_DIR="$HOME/ledgers/team" -- node "$PWD/dist/mcp.js"
+claude mcp add swarmwire -e SUBQ_API_KEY=your-key -e SWARMWIRE_DIR="$HOME/ledgers/team" -- node "$PWD/dist/mcp.js"
 ```
 
 **OpenCode.** In `opencode.json`:
@@ -80,7 +80,7 @@ claude mcp add swarmwire -e SUBQ_API_KEY=your-key -e SAVANT_LEDGER_DIR="$HOME/le
     "swarmwire": {
       "type": "local",
       "command": ["node", "/path/to/Swarmwire/dist/mcp.js"],
-      "environment": { "SUBQ_API_KEY": "your-key", "SAVANT_LEDGER_DIR": "/path/to/ledgers/team" }
+      "environment": { "SUBQ_API_KEY": "your-key", "SWARMWIRE_DIR": "/path/to/ledgers/team" }
     }
   }
 }
@@ -89,7 +89,7 @@ claude mcp add swarmwire -e SUBQ_API_KEY=your-key -e SAVANT_LEDGER_DIR="$HOME/le
 **A whole swarm.** Run one shared server so all agents share one queue to Savant, and point each agent at it. Give it ten minutes per call, because a review of a long log can take several:
 
 ```sh
-SUBQ_API_KEY=your-key SAVANT_LEDGER_DIR="$HOME/ledgers/team" node dist/mcp.js --http 8377
+SUBQ_API_KEY=your-key SWARMWIRE_DIR="$HOME/ledgers/team" node dist/mcp.js --http 8377
 ```
 
 ```json
@@ -124,7 +124,7 @@ All four misses needed [evidence from a third entry](experiments/replay/results/
 
 `npm test` runs [164 tests](test/). Five of them need the traces that `npm run demo:release` downloads and are skipped without them.
 
-Swarmwire is not published to npm: the npm package `swarmwire` is an unrelated project. Install from this repository. The class `SavantLedger` and the `SAVANT_LEDGER_*` variables keep the project's first name.
+Swarmwire is not published to npm: the npm package `swarmwire` is an unrelated project. Install from this repository.
 
 Entered in the Contextmaxxing Competition under **Best Agent Workflow**.
 

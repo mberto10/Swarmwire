@@ -10,7 +10,7 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "bin": { "swarmwire": "dist/cli.js", "swarmwire-mcp": "dist/mcp.js", "savant-ledger": "dist/cli.js", "savant-ledger-mcp": "dist/mcp.js" },
+  "bin": { "swarmwire": "dist/cli.js", "swarmwire-mcp": "dist/mcp.js" },
   "files": ["dist", "README.md", "LICENSE"],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",

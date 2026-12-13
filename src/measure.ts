@@ -3,7 +3,7 @@
 // notes do not use. Three more questions have no answer. The same questions go to a word search (BM25), which
 // stands for the cheapest alternative. It does not stand for an agent that searches: in our own tests a capable
 // agent with file search matched Savant's recall, and you should expect that here too.
-import { SavantLedger, type LedgerOptions } from "./ledger.ts";
+import { Ledger, type LedgerOptions } from "./ledger.ts";
 import { label, type Entry } from "./record.ts";
 
 export const PLANTS: { note: string; ask: string }[] = [
@@ -58,7 +58,7 @@ export function wordSearch(entries: readonly Pick<Entry, "n" | "text">[], query:
 
 /** Plant, ask, and report. The record given is not changed: the test runs on a copy in memory. */
 export async function measure(entries: readonly Entry[], options: LedgerOptions & { parallel?: number; log?: (line: string) => void } = {}): Promise<Measured> {
-  const copy = new SavantLedger({ ...options, dir: undefined, volumeTokens: Number.MAX_SAFE_INTEGER });
+  const copy = new Ledger({ ...options, dir: undefined, volumeTokens: Number.MAX_SAFE_INTEGER });
   const every = Math.max(1, Math.floor(entries.length / PLANTS.length));
   const planted = new Map<number, number>(); // plant index -> entry number in the copy
   let next = 0;

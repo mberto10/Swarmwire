@@ -20,7 +20,7 @@
 //
 // set, met and reopen each read the goal, write their entry and write goal.json under one lock. Two agents who say
 // the same criterion is met at the same moment get one entry and one error, not two entries of which one counts.
-import type { SavantLedger } from "./ledger.ts";
+import type { Ledger } from "./ledger.ts";
 import { label, parseLabel, type Entry, type LedgerRecord, type NewEntry } from "./record.ts";
 
 const FILE = "goal.json";
@@ -123,7 +123,7 @@ const clean = (list: readonly string[] | undefined) => (list ?? []).map((x) => S
 const SHOWS_NOTHING: readonly string[] = [...GOAL_KINDS, "focus", "question"];
 
 export class Goal {
-  constructor(readonly ledger: SavantLedger) {}
+  constructor(readonly ledger: Ledger) {}
   private get record() { return this.ledger.record; }
   private stored(): StoredGoal | null { return this.record.locked(() => readGoal(this.record)); }
   /**

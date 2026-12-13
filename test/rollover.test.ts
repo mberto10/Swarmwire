@@ -3,7 +3,7 @@ import { appendFileSync, mkdtempSync, readFileSync, rmSync, truncateSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { Board, CHARS_PER_TOKEN, render, SavantLedger } from "../src/index.ts";
+import { Board, CHARS_PER_TOKEN, render, Ledger } from "../src/index.ts";
 
 const folder = (t: TestContext) => {
   const dir = mkdtempSync(join(tmpdir(), "ledger-rollover-"));
@@ -13,7 +13,7 @@ const folder = (t: TestContext) => {
 const note = (text: string) => ({ writer: "a", kind: "note", text });
 const goal = { statement: "Ship", criteria: ["Tests pass"] };
 function setup(dir?: string) {
-  const ledger = new SavantLedger({ dir, volumeTokens: 30 });
+  const ledger = new Ledger({ dir, volumeTokens: 30 });
   ledger.recall = async question => ({ question, found: false, entries: [], dropped: [], scannedVolumes: 0, seconds: 0 });
   return new Board(ledger);
 }

@@ -7,9 +7,9 @@
 //                                     this machine only and has no sign-in: do not expose it to a network. It
 //                                     answers only requests addressed to 127.0.0.1 or localhost on its port, refuses
 //                                     a browser page from elsewhere (403) and a body over 4 MB (413).
-//   SAVANT_LEDGER_DIR  where the record is kept (default ./ledgers/default)
-//   SAVANT_LEDGER_DESCRIBE  one sentence telling Savant what the record is
-//   SAVANT_LEDGER_VOLUME_TOKENS  when a volume closes (default 1,000,000); a whole number above 0
+//   SWARMWIRE_DIR  where the record is kept (default ./ledgers/default)
+//   SWARMWIRE_DESCRIBE  one sentence telling Savant what the record is
+//   SWARMWIRE_VOLUME_TOKENS  when a volume closes (default 1,000,000); a whole number above 0
 //   SUBQ_API_KEY  read from the environment or ./.env. Without it the tools that need no model still work.
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -20,7 +20,7 @@ import { createServer, type ServerResponse } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 import { Board } from "./board.ts";
-import { SavantLedger } from "./ledger.ts";
+import { Ledger } from "./ledger.ts";
 import { label, parseLabel } from "./record.ts";
 import { reviewHeader } from "./review.ts";
 
@@ -37,12 +37,12 @@ if (stray.length) fail(`unknown argument ${stray[0]}. Usage: swarmwire-mcp [--ht
 // A port that was given and is not one is an error: falling back to 8377 would start a server nobody is looking for.
 const port = http >= 0 && flags[http + 1] !== undefined ? Number(/^\d{1,5}$/.test(flags[http + 1]!) ? flags[http + 1] : NaN) : 8377;
 if (!(port >= 1 && port <= 65535)) fail(`--http takes a port from 1 to 65535, not "${flags[http + 1]}".`);
-const volume = process.env.SAVANT_LEDGER_VOLUME_TOKENS;
-if (volume && !/^[1-9]\d*$/.test(volume.trim())) fail(`SAVANT_LEDGER_VOLUME_TOKENS must be a whole number above 0, not "${volume}".`);
+const volume = process.env.SWARMWIRE_VOLUME_TOKENS;
+if (volume && !/^[1-9]\d*$/.test(volume.trim())) fail(`SWARMWIRE_VOLUME_TOKENS must be a whole number above 0, not "${volume}".`);
 
-let opened: SavantLedger;
-try { opened = new SavantLedger({ dir: process.env.SAVANT_LEDGER_DIR ?? "./ledgers/default", ...(process.env.SAVANT_LEDGER_DESCRIBE ? { describe: process.env.SAVANT_LEDGER_DESCRIBE } : {}), ...(volume ? { volumeTokens: Number(volume) } : {}) }); }
-catch (e) { fail(`the record in ${process.env.SAVANT_LEDGER_DIR ?? "./ledgers/default"} cannot be opened: ${e instanceof Error ? e.message : e}`); }
+let opened: Ledger;
+try { opened = new Ledger({ dir: process.env.SWARMWIRE_DIR ?? "./ledgers/default", ...(process.env.SWARMWIRE_DESCRIBE ? { describe: process.env.SWARMWIRE_DESCRIBE } : {}), ...(volume ? { volumeTokens: Number(volume) } : {}) }); }
+catch (e) { fail(`the record in ${process.env.SWARMWIRE_DIR ?? "./ledgers/default"} cannot be opened: ${e instanceof Error ? e.message : e}`); }
 const ledger = opened!;
 const board = new Board(ledger);
 const show = (text: string) => ({ content: [{ type: "text" as const, text }] });

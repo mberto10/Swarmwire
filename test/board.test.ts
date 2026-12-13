@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { Board } from "../src/board.ts";
-import { SavantLedger } from "../src/ledger.ts";
+import { Ledger } from "../src/ledger.ts";
 import { gate, route, scan, SnapError, type SnapOptions } from "../src/snap.ts";
 
 type Hooks = { savant?: () => Response | void | Promise<Response | void>; snap?: (body: any) => Response | void | Promise<Response | void> };
@@ -29,7 +29,7 @@ function fakeSubq(named: string[], fits: (state: string, instructions: string) =
   }) as unknown as typeof fetch;
   return { fake, calls };
 }
-const board = (fake: typeof fetch, options: { dir?: string; maxAnswers?: number } = {}) => new Board(new SavantLedger({ dir: options.dir, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } }), { maxAnswers: options.maxAnswers });
+const board = (fake: typeof fetch, options: { dir?: string; maxAnswers?: number } = {}) => new Board(new Ledger({ dir: options.dir, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } }), { maxAnswers: options.maxAnswers });
 const stored = (dir: string) => JSON.parse(readFileSync(join(dir, "board.json"), "utf8"));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // A Snap whose requests wait until the test lets them through, one at a time or all.
@@ -348,7 +348,7 @@ test("status marks a question that is paused, and the board's file is written on
 
 test("a focus or a question closes a full volume like any other entry", async () => {
   const { fake } = fakeSubq([], () => 0);
-  const ledger = new SavantLedger({ volumeTokens: 200, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ volumeTokens: 200, savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   const b = new Board(ledger, { snap: { apiKey: "k", fetch: fake } });
   for (let i = 0; i < 12; i++) b.focus(`agent-${i}`, `topic ${i}: ${"words about the work. ".repeat(10)}`);
   for (let i = 0; i < 6; i++) b.goal.set("lead", { statement: `goal ${i}: ${"words about the goal. ".repeat(10)}` });
@@ -371,7 +371,7 @@ test("a Snap answer that is not what was asked for is a failed request, not a 0 
   assert.deepEqual(await route(E(1), readers, [{ question: "q?" }, { question: "c", criterion: true }], answering({ answers: { r0: { noul: 0.9 }, r1: { noul: 0 }, s0: { noul: 1 }, s1: { noul: 0.5 } } })), { readers: [0.9, 0], standing: [1, 0.5] });
   // Through the ledger: a gate answer that is not a number does not let the entry pass.
   const { fake } = fakeSubq(["#00001"], () => "high");
-  const ledger = new SavantLedger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ savant: { apiKey: "k", fetch: fake }, snap: { apiKey: "k", fetch: fake } });
   ledger.append({ writer: "cy", kind: "note", text: "only entry" });
   await assert.rejects(ledger.recall("anything?"), SnapError);
   // And through the board: an entry Snap did not decide about is not marked as routed.
@@ -386,7 +386,7 @@ test("a Snap answer that is not what was asked for is a failed request, not a 0 
 
 test("invalid worker counts cannot consume a batch or silently skip Snap checks", async () => {
   const { fake, calls } = fakeSubq([], () => 0.9);
-  const ledger = new SavantLedger({ snap: { apiKey: "k", fetch: fake } });
+  const ledger = new Ledger({ snap: { apiKey: "k", fetch: fake } });
   new Board(ledger).focus("a", "builds");
   ledger.append({ writer: "b", kind: "result", text: "The build failed." });
   for (const parallel of [0, -1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
@@ -403,7 +403,7 @@ test("invalid worker counts cannot consume a batch or silently skip Snap checks"
 
 test("a board can override the ledger's Snap adapter for routing and second checks", async () => {
   const base = fakeSubq([], () => 0), override = fakeSubq([], () => 0.9);
-  const ledger = new SavantLedger({ snap: { apiKey: "k", fetch: base.fake } });
+  const ledger = new Ledger({ snap: { apiKey: "k", fetch: base.fake } });
   const b = new Board(ledger, { snap: { apiKey: "k", fetch: override.fake } });
   await b.watch("a", "How is the build?");
   ledger.append({ writer: "b", kind: "result", text: "The build failed." });
