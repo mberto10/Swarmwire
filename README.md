@@ -1,6 +1,10 @@
 # Swarmwire
 
-https://github.com/user-attachments/assets/388b447b-59b6-4d8f-8c5d-ed162c5b786c
+
+
+https://github.com/user-attachments/assets/68e50c4c-ac4d-4928-b2e5-ddcd87657758
+
+
 
 A **memory and coordination layer for long-running agent swarms**, built on [SubQ](https://docs.subq.ai/using-the-api/models/).
 
