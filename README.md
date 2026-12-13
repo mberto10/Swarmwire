@@ -4,6 +4,8 @@ A **memory and coordination layer for long-running agent swarms**, built on [Sub
 
 **Snap** routes new findings to the agents who need them. **Savant** can review the whole open log in one request. The team’s goal, evidence and inboxes stay on disk across sessions.
 
+**Coordinating 48 agents over a 1M-token log costs cents.** One cached Savant request reads the whole log at each handoff, about **$0.03 per review** once the cache is warm. No vector database, no index, no summaries, and nobody has to know what to ask.
+
 <a href="video/swarmwire-architecture-v2.mp4?raw=true">
   <picture>
     <source media="(max-width: 600px)" srcset="docs/img/architecture-mobile.svg">
@@ -45,7 +47,14 @@ Every Savant request carries the whole open volume (up to 1M tokens) as fixed me
 | [`recall`](src/ledger.ts) | The open log and a question in any wording | The entries that answer it, word for word | [19 of 20 right at 1M tokens](docs/findings.md#9-asking-the-whole-record-holds-at-1m-tokens-and-falls-at-2m) |
 | [`ask`](src/ledger.ts) | The open log and a question that needs many entries combined | An answer with the labels it rests on | 13 of 14 exactly right at 1M tokens |
 
-**Why not retrieval.** A review has no query: nobody knows in advance which two entries contradict each other, so there is nothing to embed or search for. On recall, word search (BM25) found [1 of 12 planted notes](docs/guide.md#how-savant-and-snap-are-used) where Savant found 11, and [summaries written ahead of time](docs/findings.md#7-pages-written-in-a-background-pass-do-not-beat-asking-the-record-directly) did not beat asking the record directly. The trade-off is time: a request on a 1M-token volume takes from about half a minute to a few minutes, which is why reviews run at handoffs and Snap does the per-entry routing.
+**Why it is cheap and simple.** The log is the prompt. It is sent as fixed messages with the question last, so each review pays full price only for what was added since the last one. A review needs no query: nobody knows in advance which two entries contradict each other, and Savant reads all of them. Snap does the per-entry routing between reviews, because a request on a 1M-token volume takes from about half a minute to a few minutes.
+
+| What it cost in the [1M-token replay](experiments/replay/results/README.md#usage-and-cost-limits) (48 agents, list prices) | |
+| :--- | ---: |
+| All four handoff reviews, Savant tokens (2.75M input, 62% from cache) | about $0.13 |
+| One review with a warm cache (1,032,437 input tokens, 874,752 cached) | about $0.03 |
+| [Routing every entry to all 48 agents](docs/guide.md#board-and-inboxes) (94,643 Snap decisions) | $0.42 |
+| Infrastructure | one folder on disk |
 
 Swarmwire is entered in the Contextmaxxing Competition under **Best Agent Workflow**.
 
