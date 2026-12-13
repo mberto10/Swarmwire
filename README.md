@@ -2,9 +2,9 @@
 
 A **memory and coordination layer for long-running agent swarms**, built on [SubQ](https://docs.subq.ai/using-the-api/models/).
 
-**Snap** routes new findings to the agents who need them. **Savant** can review the whole open log in one request. The team’s goal, evidence and inboxes stay on disk across sessions.
+**Savant reads the team's entire shared log, up to a million tokens, in one cached request.** At each handoff it finds conflicting reports and repeated work without being asked a question, and when an agent asks, it returns the exact entries that answer. Between handoffs, Snap routes each new entry to the agents it concerns. The goal, evidence and inboxes stay on disk across sessions.
 
-**Coordinating 48 agents over a 1M-token log costs cents.** One cached Savant request reads the whole log at each handoff, about **$0.03 per review** once the cache is warm. No vector database, no index, no summaries, and nobody has to know what to ask.
+**Coordinating 48 agents over a 1M-token log costs cents:** about **$0.03 per review** once the cache is warm. No vector database, no index, no summaries, and nobody has to know what to ask.
 
 <a href="video/swarmwire-architecture-v2.mp4?raw=true">
   <picture>
@@ -15,30 +15,43 @@ A **memory and coordination layer for long-running agent swarms**, built on [Sub
 
 [**Watch the walkthrough (2:19)**](video/swarmwire-architecture-v2.mp4?raw=true) · [Transcript](video/architecture.md) · [Run it locally](#run-the-walkthrough) · [Connect an agent](docs/guide.md#for-any-agent-over-mcp)
 
-## How it works
+## Architecture
 
-Imagine 50 agents working on one codebase, each with its own context window. The orchestrator records the goal **“Restore parcel tracking”** and three success criteria in entry `#01`. Each agent states its focus and logs what it tries.
+```mermaid
+flowchart LR
+    A["Agents<br/>over MCP, CLI or TypeScript"] -->|append, no model call| L[("Logbook<br/>one folder on disk<br/>numbered entries")]
+    L -->|each new entry| SN{{"Snap router<br/>one yes/no per agent,<br/>question and criterion"}}
+    SN --> IN["Inboxes"]
+    SN --> G["Goal state<br/>criteria and the entries<br/>behind each sign-off"]
+    L ==>|whole open volume,<br/>one cached request| SV{{"Savant<br/>review · look-back<br/>recall · ask"}}
+    SV -->|entry labels| C["Code checks the labels,<br/>Snap verifies each pair"]
+    C --> IN
+    IN -->|original entries, with why| A
+```
 
-| Component | What it does |
+Every agent writes to one append-only **logbook**: numbered entries with author and time, kept in a folder on disk. Writing never waits for a model. Two models then read it in two directions.
+
+- **Forward, entry by entry: Snap.** About a second after an entry is written, Snap decides in one request which agents it concerns, which open questions it may answer and which goal criteria it supports. Each decision is a cheap yes/no, so routing keeps up with a busy swarm.
+- **Back, over everything: Savant.** At a handoff, when an agent states a new focus, or when someone asks a question, Savant reads the whole open volume at once. The log is sent as fixed messages with the question last, so repeated reads come from the cache. Savant answers with entry labels only. Code checks that each label exists and returns the original text, and Snap verifies what Savant paired, so nothing reaches an inbox in the model's own words.
+
+| Part | What it does |
 | :--- | :--- |
-| [Logbook](src/record.ts) | Saves each numbered entry with its author and time. Writing needs no model call. |
-| [Router](src/board.ts) | Snap matches new findings to tasks, open questions and goal criteria. |
-| [Inboxes](docs/guide.md#board-and-inboxes) | Agents pull the original reports and see why each one arrived. |
-| [Goal state](src/goal.ts) | Records which checks are complete and which entries support each sign-off. |
+| [Logbook](src/record.ts) | Numbered entries with author and time. Several processes can write to one folder. A volume closes at 1M tokens and a new one opens. |
+| [Router](src/board.ts) | Snap matches each new entry to agents' focuses, open questions and goal criteria. |
+| [Review](src/review.ts) | Savant reads the open volume, the goal and every focus, and names pairs of entries that conflict or repeat work. |
+| [Inboxes](docs/guide.md#board-and-inboxes) | Agents pull the original entries and see why each one arrived. Inboxes survive restarts. |
+| [Goal state](src/goal.ts) | The goal and its criteria, which are met, and which entries support each sign-off. Reopening one takes an explicit decision. |
+| [MCP server](src/mcp.ts) | 14 tools (`ledger_*`, `board_*`, `goal_*`) so any agent can join. Routing runs in the background. |
 
-**Avoiding duplicate work.** Agent 4 asks why the replication alarm keeps going off. In `#56`, Agent 1 reports that the database clock is 39.6 seconds fast. Snap double-checks the match. Agent 4 gets the original report and fixes the clock without repeating the diagnostic.
+## A handoff, step by step
 
-**Catching a contradiction.** Agent 2 reports that every server allows 32 connections (`#59`), then goes offline. Agent 3 finds one still limited to five (`#62`). At handoff, the orchestrator calls `board_review`. Savant links the reports without a search query. Code checks the references, Snap verifies the conflict, and both originals wait in Agent 2’s inbox. Reopening the check takes an explicit decision.
+Imagine 50 agents working on one incident, each with its own context window. The orchestrator records the goal **“Restore parcel tracking”** and three success criteria in entry `#01`. Each agent states its focus and logs what it tries.
 
-## Why keep the full log?
+**Avoiding duplicate work.** Agent 4 asks why the replication alarm keeps going off. In `#56`, Agent 1 reports that the database clock is 39.6 seconds fast. Snap routes the report to Agent 4, who fixes the clock without repeating the diagnostic.
 
-**The logbook doubles as Savant’s prompt.** The team can ask questions nobody anticipated when writing the entries. A [review](docs/guide.md#shared-review-at-a-handoff) reads the open volume directly, without a vector database or a separate retrieval step. By default, a volume holds about a million tokens, with up to 6,000 characters per entry shown to the model.
-
-Swarmwire puts the question last so Savant can reuse unchanged sections. In [one cache test](docs/findings.md#2-the-cache-follows-message-boundaries), changing the question left only **112 of 2,690,288 input tokens** uncached.
+**Catching a contradiction.** Agent 2 reports that every server allows 32 connections (`#59`), then goes offline. Agent 3 finds one still limited to five (`#62`). At handoff, the orchestrator calls `board_review`. Savant links the two reports without a search query. Code checks the references, Snap verifies the conflict, and both originals wait in Agent 2’s inbox when it comes back.
 
 ## How Swarmwire uses Savant
-
-Every Savant request carries the whole open volume (up to 1M tokens) as fixed messages, with the question last. Savant answers with entry labels, code checks each label exists and returns the original text, and Snap 1.3 verifies what Savant named.
 
 | Call | What Savant reads in one request | What comes back | Measured |
 | :--- | :--- | :--- | :--- |
@@ -47,7 +60,7 @@ Every Savant request carries the whole open volume (up to 1M tokens) as fixed me
 | [`recall`](src/ledger.ts) | The open log and a question in any wording | The entries that answer it, word for word | [19 of 20 right at 1M tokens](docs/findings.md#9-asking-the-whole-record-holds-at-1m-tokens-and-falls-at-2m) |
 | [`ask`](src/ledger.ts) | The open log and a question that needs many entries combined | An answer with the labels it rests on | 13 of 14 exactly right at 1M tokens |
 
-**Why it is cheap and simple.** The log is the prompt. It is sent as fixed messages with the question last, so each review pays full price only for what was added since the last one. A review needs no query: nobody knows in advance which two entries contradict each other, and Savant reads all of them. Snap does the per-entry routing between reviews, because a request on a 1M-token volume takes from about half a minute to a few minutes.
+**Why it is cheap and simple.** The log is the prompt. Because it is sent as fixed messages with the question last, each review pays full price only for what was added since the last one. Each entry shows the model up to 6,000 characters. A review needs no query: nobody knows in advance which two entries contradict each other, and Savant reads all of them. Snap does the per-entry routing between reviews, because a request on a 1M-token volume takes from about half a minute to a few minutes.
 
 | What it cost in the [1M-token replay](experiments/replay/results/README.md#usage-and-cost-limits) (48 agents, list prices) | |
 | :--- | ---: |
