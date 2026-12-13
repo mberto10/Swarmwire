@@ -93,7 +93,63 @@ npm run demo:release        # Savant's recorded decisions on the 1M-token log, s
 
 The [walkthrough](video/scripts/architecture-demo.mjs) runs three processes on a shared folder. The last one recovers both reports from Agent 2’s inbox and completes the goal. The [replay](docs/replay.txt) downloads public agent traces from Hugging Face once, rebuilds the exact review inputs and scores the saved decisions without calling a model.
 
-For live use, set `SUBQ_API_KEY` and point your agents at the same folder via [MCP](docs/guide.md#for-any-agent-over-mcp), [TypeScript or the CLI](docs/guide.md#quick-start). Use `ledger_recall` for an original entry and `ledger_ask` for [an answer with citations](docs/guide.md#memory-and-recall).
+For live use, set `SUBQ_API_KEY` and point your agents at the same folder: [with Claude Code or OpenCode](#use-it-with-your-own-agents), or from [TypeScript or the CLI](docs/guide.md#quick-start). Use `ledger_recall` for an original entry and `ledger_ask` for [an answer with citations](docs/guide.md#memory-and-recall).
+
+## Use it with your own agents
+
+Clone and install. `npm ci` also builds the MCP server in `dist/`:
+
+```sh
+git clone https://github.com/mberto10/Swarmwire && cd Swarmwire
+npm ci
+```
+
+**Claude Code.** Add the server once per project. Every session pointed at the same folder joins the same log:
+
+```sh
+claude mcp add swarmwire -e SUBQ_API_KEY=your-key -e SAVANT_LEDGER_DIR="$HOME/ledgers/team" -- node "$PWD/dist/mcp.js"
+```
+
+**OpenCode.** In `opencode.json`:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "swarmwire": {
+      "type": "local",
+      "command": ["node", "/path/to/Swarmwire/dist/mcp.js"],
+      "environment": { "SUBQ_API_KEY": "your-key", "SAVANT_LEDGER_DIR": "/path/to/ledgers/team" }
+    }
+  }
+}
+```
+
+**A whole swarm.** Run one shared server so all agents share one queue to Savant, and point each agent at it. Give it ten minutes per call, because a review of a long log can take several:
+
+```sh
+SUBQ_API_KEY=your-key SAVANT_LEDGER_DIR="$HOME/ledgers/team" node dist/mcp.js --http 8377
+```
+
+```json
+{ "mcpServers": { "swarmwire": { "type": "http", "url": "http://127.0.0.1:8377/mcp", "timeout": 600000 } } }
+```
+
+That is `.mcp.json` for Claude Code. In OpenCode use `{ "type": "remote", "url": "http://127.0.0.1:8377/mcp" }`.
+
+**What the agents are told.** The server sends these instructions to every agent that connects. If your client does not pass them on, paste them into `CLAUDE.md` or `AGENTS.md`:
+
+```text
+You share this record with other agents. Work with it like this:
+- When you start, and whenever your work changes, call board_focus with what you are working on.
+- Before you start anything slow or costly, call board_inbox: someone may already have done it or found it.
+- Record what you did and what came back with ledger_append, in full. Answer an entry with reply_to.
+- To find out whether something was already tried, use ledger_recall. To get an answer later, use board_watch.
+- At a handoff, call board_review once: it reads the whole record and sends conflicting reports and repeated work to the inboxes they concern.
+- When an entry shows that a criterion of the goal holds, read it with ledger_get and call goal_met.
+```
+
+Without a key, the tools that need no model still work, such as writing an entry and reading one by its label. The [guide](docs/guide.md#for-any-agent-over-mcp) lists all fourteen tools.
 
 ## What we measured
 

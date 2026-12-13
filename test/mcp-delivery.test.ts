@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -184,4 +184,15 @@ test("HTTP cancellation only stops the client that sent it, even with identical 
   assert.deepEqual(board.status().waiting, { ana: 1, ben: 0 });
   assert.match(await call(inbox), /Earlier failure/);
   assert.equal(await call(inbox), "Nothing new for you.");
+});
+
+test("the server tells a connecting agent how to work with the record, naming only tools it has", async t => {
+  const { client, connect } = setup(t);
+  await connect();
+  const instructions = client.getInstructions() ?? "";
+  const tools = new Set((await client.listTools()).tools.map(tool => tool.name));
+  const named = [...new Set(instructions.match(/\b(?:ledger|board|goal)_[a-z]+\b/g) ?? [])];
+  assert.ok(named.includes("board_focus") && named.includes("board_inbox") && named.includes("board_review"), instructions);
+  for (const name of named) assert.ok(tools.has(name), `${name} is named in the instructions but is not a tool`);
+  assert.ok(readFileSync(new URL("../README.md", import.meta.url), "utf8").includes(instructions), "the README shows the instructions the server sends");
 });

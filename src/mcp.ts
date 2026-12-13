@@ -62,7 +62,16 @@ let routing: NodeJS.Timeout | undefined;
 const kick = () => { clearTimeout(routing); routing = setTimeout(() => { void board.route({ waitMs: 0 }).catch((e) => console.error(`swarmwire: routing failed: ${e instanceof Error ? e.message : e}`)); }, 1000); };
 
 function build(): McpServer {
-const server = new McpServer({ name: "swarmwire", version: VERSION });
+// How an agent should work with the record. Clients that show a server's instructions to the model give it this
+// without any setup; the README has the same text to paste into CLAUDE.md or AGENTS.md for clients that do not.
+const INSTRUCTIONS = `You share this record with other agents. Work with it like this:
+- When you start, and whenever your work changes, call board_focus with what you are working on.
+- Before you start anything slow or costly, call board_inbox: someone may already have done it or found it.
+- Record what you did and what came back with ledger_append, in full. Answer an entry with reply_to.
+- To find out whether something was already tried, use ledger_recall. To get an answer later, use board_watch.
+- At a handoff, call board_review once: it reads the whole record and sends conflicting reports and repeated work to the inboxes they concern.
+- When an entry shows that a criterion of the goal holds, read it with ledger_get and call goal_met.`;
+const server = new McpServer({ name: "swarmwire", version: VERSION }, { instructions: INSTRUCTIONS });
 
 server.registerTool("ledger_append", {
   description: "Write an entry to the shared record: something you did, a result you got, or a note for the others. Entries are never changed. Write what happened in full; do not summarise. The kinds goal, goal-met and goal-reopened are written by goal_set, goal_met and goal_reopen only.",

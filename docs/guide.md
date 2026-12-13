@@ -289,7 +289,7 @@ Run any command with `npm run cli -- <command>`, or after `npm run build` with `
 
 ### For any agent, over MCP
 
-After `npm run build`, any agent that speaks MCP can use the same record:
+After `npm ci`, which builds `dist/`, any agent that speaks MCP can use the same record. The [README](../README.md#use-it-with-your-own-agents) has the setup for Claude Code and OpenCode.
 
 ```json
 { "mcpServers": { "ledger": { "command": "node", "args": ["/path/to/Swarmwire/dist/mcp.js"], "env": { "SUBQ_API_KEY": "...", "SAVANT_LEDGER_DIR": "/path/to/ledgers/team" } } } }
